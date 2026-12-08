@@ -92,6 +92,9 @@
   .card:hover .wm { opacity: .16; transition: opacity .2s ease; }
   @keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
   @keyframes fall { from { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(18px); opacity: 0; } }
+  .drop { display: inline-block; width: 6px; height: 11px; border-radius: 50% 50% 60% 60%;
+          background: linear-gradient(180deg, #7dd3fc, #38bdf8); margin-right: 3px;
+          animation: fall 1.4s linear infinite; }
   @keyframes spinrays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   .cloud { animation: drift 9s ease-in-out infinite alternate; }
   .raindrop { animation: fall 1.4s linear infinite; }
@@ -498,16 +501,56 @@ function lineChart(series, color, unit, withNight) {
 function barChart(series, color, unit) {
   const w = 1000, h = 200, n = series.length;
   const max = Math.max(...series.map(p => p.v || 0), 1), bw = (w - 40) / n, pad = 20;
+  const gid = "g" + Math.abs(hashStr(color + unit)).toString(36);
   let bars = "";
   series.forEach((p, i) => {
     const bh = ((p.v || 0) / max) * (h - 2 * pad);
-    bars += `<rect x="${20 + i * bw}" y="${h - pad - bh}" width="${Math.max(bw - 1, 1)}" height="${Math.max(bh, 0)}" fill="${color}" rx="2"/>`;
+    if (bh > 0.5) bars += `<rect x="${20 + i * bw}" y="${h - pad - bh}" width="${Math.max(bw - 1.5, 1)}" height="${Math.max(bh, 0)}" fill="url(#${gid})" rx="3"><title>${p.t}: ${p.v} ${unit}</title></rect>`;
+    else bars += `<rect x="${20 + i * bw}" y="${h - pad - 1.5}" width="${Math.max(bw - 1.5, 1)}" height="1.5" fill="#334155" rx="1"><title>${p.t}: ${p.v} ${unit}</title></rect>`;
   });
+  let grid = "";
+  for (let k = 1; k <= 3; k++) {
+    const y = h - pad - (k / 4) * (h - 2 * pad);
+    grid += `<line x1="16" y1="${y}" x2="${w - 16}" y2="${y}" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 5"/>`;
+  }
   let labels = "";
   for (let i = 0; i < n; i += 8) {
     labels += `<text x="${20 + i * bw}" y="${h - 5}" fill="#64748b" font-size="10">${series[i].t}</text>`;
   }
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:220px">${bars}${labels}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:220px">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${color}" stop-opacity=".95"/>
+      <stop offset="1" stop-color="${color}" stop-opacity=".35"/>
+    </linearGradient></defs>
+    ${grid}${bars}${labels}
+    <line x1="16" y1="${h - pad}" x2="${w - 16}" y2="${h - pad}" stroke="#334155" stroke-width="2"/>
+  </svg>`;
+}
+
+function hashStr(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return h;
+}
+
+function rainCard(v) {
+  v = v ?? 0;
+  const stufe = v >= 7.5 ? { l: "Starkregen", e: "🌧️", c: "#38bdf8" }
+    : v >= 2.5 ? { l: "Regen", e: "🌧️", c: "#7dd3fc" }
+    : v > 0 ? { l: "Leichter Regen", e: "🌦️", c: "#7dd3fc" }
+    : { l: "Trocken", e: "🌤️", c: "#94a3b8" };
+  const bg = v > 0
+    ? "radial-gradient(120px 60px at 70% 10%, #1d3a5c 0%, transparent 60%), linear-gradient(180deg, #12233d, #0c1425)"
+    : "radial-gradient(120px 60px at 70% 10%, #2c436b 0%, transparent 60%), linear-gradient(180deg, #17263f, #0c1425)";
+  const drops = v > 0 ? `<div style="height:16px;margin-top:2px">${'<span class="drop" style="animation-delay:0s"></span>'}<span class="drop" style="animation-delay:.35s"></span><span class="drop" style="animation-delay:.7s"></span><span class="drop" style="animation-delay:1.05s"></span></div>` : "";
+  return `<div class="card" style="background:${bg}">
+    <span class="wm" style="font-size:2.6rem">${stufe.e}</span>
+    <h3>${stufe.e} Niederschlag</h3>
+    <div class="big" style="color:${stufe.c}">${fmt(v)}<span style="font-size:1rem;font-weight:400;color:#94a3b8"> mm</span></div>
+    <span class="badge" style="background:${stufe.c}">${stufe.l}</span>
+    ${drops}
+    <div class="hint">Aktuelle Stunde · bis 2,5 leicht, bis 7,5 mäßig, darüber stark</div>
+  </div>`;
 }
 
 function ampel(v, g, y) {
@@ -791,7 +834,7 @@ function render() {
     `<div class="scene">${weatherScene(wc.weather_code, isNight)}</div>` +
     sunCard +
     `<div class="grid" style="margin-bottom:12px">` +
-    card("Temperatur", fmt(wc.temperature_2m) + "°C", "", null, null, EXP.temp, null, "🌡️") + card("Niederschlag", fmt(wc.precipitation), "mm", null, null, EXP.rain, null, "🌧️") +
+    card("Temperatur", fmt(wc.temperature_2m) + "°C", "", null, null, EXP.temp, null, "🌡️") + rainCard(wc.precipitation) +
     card("Luftfeuchte", fmt(wc.relative_humidity_2m, 0), "%", null, null, EXP.humidity, null, "💧") + card("Luftdruck", fmt(wc.surface_pressure, 0), "hPa", null, null, EXP.pressure, null, "⚖️") +
     `</div>` +
     `<div class="sec">🗓️ Vorhersage</div>` +
@@ -869,35 +912,3 @@ $("tabs").addEventListener("click", (e) => {
 });
 $("p-wetter").classList.add("active");
 $("loc").addEventListener("change", loadAll);
-const REFRESH_MS = 5 * 60 * 1000;
-let arTimer = null, cdTimer = null, nextAt = 0;
-
-function updateCountdown() {
-  const s = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
-  $("countdown").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  if (s <= 0) $("countdown").textContent = "jetzt…";
-}
-
-function toggleAutoRefresh() {
-  if (arTimer) {
-    clearInterval(arTimer); clearInterval(cdTimer);
-    arTimer = null; cdTimer = null;
-    $("autorefresh").style.display = "none";
-    $("arToggle").textContent = "▶ Auto-Refresh: aus";
-  } else startAutoRefresh();
-}
-
-function startAutoRefresh() {
-  if (arTimer) return;
-  nextAt = Date.now() + REFRESH_MS;
-  arTimer = setInterval(() => { loadAll(); nextAt = Date.now() + REFRESH_MS; }, REFRESH_MS);
-  cdTimer = setInterval(updateCountdown, 1000);
-  $("autorefresh").style.display = "inline";
-  $("arToggle").textContent = "⏸ Auto-Refresh: an";
-}
-
-loadAll();
-startAutoRefresh();
-</script>
-</body>
-</html>
