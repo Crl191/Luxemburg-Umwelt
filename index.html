@@ -91,6 +91,14 @@
         opacity: .09; pointer-events: none; user-select: none; filter: saturate(1.4); }
   .card:hover .wm { opacity: .16; transition: opacity .2s ease; }
   @keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
+  .star { animation: twinkle 2.6s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: .85; } 50% { opacity: .15; } }
+  .hcloud { animation: hslide 70s linear infinite; }
+  @keyframes hslide { from { transform: translateX(-140px); } to { transform: translateX(880px); } }
+  .spin { display: inline-block; animation: spinit 1.3s linear infinite; }
+  @keyframes spinit { to { transform: rotate(360deg); } }
+  .ampel .dot.on-g, .ampel .dot.on-y, .ampel .dot.on-r { animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
   @keyframes fall { from { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(18px); opacity: 0; } }
   .drop { display: inline-block; width: 6px; height: 11px; border-radius: 50% 50% 60% 60%;
           background: linear-gradient(180deg, #7dd3fc, #38bdf8); margin-right: 3px;
@@ -121,6 +129,16 @@
         <stop offset="0" stop-color="#12244d"/><stop offset="1" stop-color="#0b1120"/>
       </linearGradient></defs>
       <rect width="800" height="140" fill="url(#hsky)"/>
+      <circle cx="120" cy="30" r="1.4" fill="#fff" class="star"/>
+      <circle cx="230" cy="52" r="1" fill="#fff" class="star" style="animation-delay:.7s"/>
+      <circle cx="380" cy="22" r="1.2" fill="#fff" class="star" style="animation-delay:1.3s"/>
+      <circle cx="520" cy="44" r="1" fill="#fff" class="star" style="animation-delay:.4s"/>
+      <circle cx="600" cy="18" r="1.3" fill="#fff" class="star" style="animation-delay:1.8s"/>
+      <circle cx="760" cy="60" r="1" fill="#fff" class="star" style="animation-delay:1s"/>
+      <g class="hcloud" opacity=".25">
+        <ellipse cx="40" cy="34" rx="42" ry="14" fill="#94a3b8"/>
+        <ellipse cx="72" cy="28" rx="26" ry="11" fill="#a8b6c9"/>
+      </g>
       <circle cx="690" cy="38" r="16" fill="#f1f5f9" opacity=".85"/>
       <circle cx="684" cy="34" r="16" fill="#12244d"/>
       <g fill="#1e293b" opacity=".9">
@@ -227,7 +245,7 @@ function latToTileY(lat, z) { const r = Math.sin(lat * Math.PI / 180); return Ma
 async function renderNowcast(lat, lon) {
   const el = $("nowcast");
   if (!el) return;
-  el.innerHTML = "<p style='color:#94a3b8;font-size:.85rem'>Nowcast wird geladen…</p>";
+  el.innerHTML = "<p style='color:#94a3b8;font-size:.85rem'><span class='spin'>🔄</span> Nowcast wird geladen…</p>";
   try {
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&minutely_15=precipitation&forecast_days=1&timezone=Europe%2FLuxembourg`;
     const r = await fetch(u);
@@ -272,7 +290,7 @@ async function loadRadar(lat, lon) {
       </details>`;
     return;
   }
-  el.innerHTML = "<p style='color:#94a3b8;font-size:.85rem'>Karten-Radar wird geladen…</p>";
+  el.innerHTML = "<p style='color:#94a3b8;font-size:.85rem'><span class='spin'>🔄</span> Karten-Radar wird geladen…</p>";
   try {
     const keyQ = `?key=${encodeURIComponent(rvKey)}`;
     const r = await fetch("https://api.rainviewer.com/public/weather-maps.json" + keyQ);
@@ -669,7 +687,7 @@ async function loadAll() {
     loc = LOCS.find(l => l.key === sel) || LOCS[0];
   }
   $("banner").style.display = "none";
-  $("updated").textContent = "Lade Daten…";
+  $("updated").innerHTML = '<span class="spin">🔄</span> Lade Daten…';
   const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}` +
     `&current=european_aqi,pm10,pm2_5,nitrogen_dioxide,ozone,carbon_monoxide,uv_index,dust,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen` +
     `&hourly=european_aqi,uv_index,pm2_5,pm10,nitrogen_dioxide,ozone&past_days=7&forecast_days=3&timezone=Europe%2FLuxembourg`;
