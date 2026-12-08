@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """RadiaCode 103 -> Umwelt-Server: liest Dosisrate (+ stuendlich Spektrum)
-per Bluetooth/USB und pusht sie an die /push-API des Hetzner-Servers.
+per USB/Bluetooth und pusht sie an die /push-API des Servers.
 
 Vorbereitung (einmalig):
-    pip3 install --user radiacode
-    (Bluetooth: Geraet vorher koppeln, siehe README)
+    python3 -m pip install --user --break-system-packages radiacode
+    (USB: udev-Regel siehe server/README.md)
 
 Start:
     python3 radiacode-sync.py
 
-Konfiguration: die drei Werte unten anpassen (SERVER, TOKEN)."""
+Konfiguration: die Werte unten anpassen (SERVER, TOKEN, optional BT_ADDR).
+"""
 import json
 import sys
 import time
@@ -17,11 +18,11 @@ import urllib.request
 from datetime import datetime, timezone
 
 # ============ KONFIGURATION ============
-SERVER = "http://2.31.160.82"   # spaeter: https://umwelt.hupu.lu
+SERVER = "https://umwelt.hupu.lu"
 TOKEN = "HIER-DEIN-PUSH-TOKEN-EINFUEGEN"
 INTERVAL = 60                   # Sekunden zwischen Dosisrate-Messungen
 SPECTRUM_EVERY = 3600           # Sekunden zwischen Spektrum-Uebertragungen
-BT_ADDR = None                  # z.B. "AB:CD:12:34:EF:56", oder None fuer USB/automatisch
+BT_ADDR = None                  # z.B. "AB:CD:12:34:EF:56", oder None fuer USB
 # =======================================
 
 
@@ -43,27 +44,34 @@ def push(dose, cps, spectrum=None):
         return json.loads(r.read().decode())
 
 
+def read_now(rc):
+    """Aktuelle Dosisrate (uSv/h) und Count-Rate (cps) aus dem Geraet lesen.
+    data_buf() liefert die letzten Messpunkte; der letzte ist der aktuelle."""
+    buf = rc.data_buf()
+    if not buf:
+        raise RuntimeError("Geraet liefert keine Daten (data_buf leer)")
+    last = buf[-1]
+    return last.dose_rate, last.count_rate
+
+
 def main():
-    from radiacode import RadiaCode  # Erst nach pip-install verfuegbar
-    rc = RadiaCode()
-    if BT_ADDR:
-        rc.connect_bt_serial(BT_ADDR)
-    else:
-        rc.connect()  # USB oder bereits gekoppeltes Bluetooth-Geraet
-    print(f"Verbunden mit RadiaCode: {rc.serial_number() if hasattr(rc, 'serial_number') else 'OK'}")
+    from radiacode import RadiaCode
+
+    # Der Konstruktor oeffnet die Verbindung selbst (USB, oder Bluetooth
+    # bei gesetztem BT_ADDR) -- connect() existiert in neueren Version nicht mehr.
+    rc = RadiaCode(bluetooth_mac=BT_ADDR) if BT_ADDR else RadiaCode()
+    print(f"Verbunden mit RadiaCode: {rc.serial_number()}")
     print(f"Pushe alle {INTERVAL}s an {SERVER}, Spektrum alle {SPECTRUM_EVERY}s")
 
     last_spec = 0.0
     while True:
         try:
-            dose = rc.dose_rate()            # uSv/h
-            cps = rc.count_rate() if hasattr(rc, "count_rate") else None
+            dose, cps = read_now(rc)
             spectrum = None
             now = time.time()
             if now - last_spec >= SPECTRUM_EVERY:
-                s = rc.spectrum_accum() if hasattr(rc, "spectrum_accum") else rc.spectrum()
-                counts = list(s.counts())
-                spectrum = [[i, c] for i, c in enumerate(counts)]
+                s = rc.spectrum()          # aktuelles Spektrum (Kanalsummen)
+                spectrum = [[i, c] for i, c in enumerate(s.counts)]
                 last_spec = now
             resp = push(dose, cps, spectrum)
             extra = " + Spektrum" if spectrum else ""
@@ -72,6 +80,16 @@ def main():
             print(f"Server nicht erreichbar: {e}", file=sys.stderr)
         except Exception as e:
             print(f"Fehler beim Lesen/Senden: {e}", file=sys.stderr)
+            # Bei Verbindungsabbruch zum Geraet: neu verbinden
+            try:
+                rc.close()
+            except Exception:
+                pass
+            try:
+                rc = RadiaCode(bluetooth_mac=BT_ADDR) if BT_ADDR else RadiaCode()
+                print("Verbindung zum Geraet neu aufgebaut")
+            except Exception as e2:
+                print(f"Wiederverbindung fehlgeschlagen: {e2}", file=sys.stderr)
         time.sleep(INTERVAL)
 
 
