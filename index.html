@@ -175,6 +175,7 @@
   <div class="panel" id="p-wetter"></div>
   <div class="panel" id="p-strahlung"></div>
   <div class="panel" id="p-erde"></div>
+  <div class="panel" id="p-astro"></div>
   <div class="panel" id="p-verlauf"></div>
 
   <footer>
@@ -337,7 +338,7 @@ async function loadRadar(lat, lon) {
           <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern</button>
           <button onclick="if (confirm('RainViewer-Key löschen und Karte ausblenden?')) { localStorage.removeItem('rvkey'); loadRadar(${lat}, ${lon}); }" style="border-color:#7f1d1d;color:#fca5a5">Key entfernen</button>
         </div>
-        <div class="hint" style="font-size:.75rem;margin-top:4px">Falls das Radar „API key required" meldet: Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich. Er wird nur lokal in deinem Browser gespeichert und beim Laden übergeben.</div>`;
+        <div class="hint" style="font-size:.75rem;margin-top:4px">Falls das Radar „API key required“ meldet: Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich. Er wird nur lokal in deinem Browser gespeichert und beim Laden übergeben.</div>`;
       const framesDiv = $("radarFrames");
       let degraded = false;
       const fallback = () => {
@@ -550,6 +551,238 @@ async function fetchFloodWarns() {
   } catch (e) { /* Hochwasser-API optional - ohne sie laeuft die App normal weiter */ }
 }
 
+/* ===== Astro & Weltraum: Sternenhimmel, Sonne, Meteore, ISS, Asteroiden ===== */
+const METEOR_SCHAUER = [
+  { n: "Quadrantiden", s: "12-28", e: "01-12", p: "01.01.", z: 110 },
+  { n: "Lyriden", s: "04-14", e: "04-30", p: "22.04.", z: 18 },
+  { n: "Eta-Aquariiden", s: "04-19", e: "05-28", p: "05.05.", z: 50 },
+  { n: "Perseiden", s: "07-17", e: "08-24", p: "12.08.", z: 100 },
+  { n: "Orioniden", s: "10-02", e: "11-07", p: "21.10.", z: 20 },
+  { n: "Leoniden", s: "11-06", e: "11-30", p: "17.11.", z: 15 },
+  { n: "Geminiden", s: "12-04", e: "12-17", p: "14.12.", z: 150 },
+  { n: "Ursiden", s: "12-17", e: "12-26", p: "22.12.", z: 10 },
+];
+
+function mondPhase(d = new Date()) {
+  const lp = 2551443; // synodische Periode in Sekunden
+  const basis = Date.UTC(1970, 0, 7, 20, 35, 0); // Referenz-Neumond 7.1.1970
+  let phase = (((d.getTime() - basis) / 1000) % lp) / lp;
+  if (phase < 0) phase += 1;
+  const ill = (1 - Math.cos(2 * Math.PI * phase)) / 2; // 0..1 beleuchtet
+  let name, icon;
+  if (phase < 0.03 || phase > 0.97) { name = "Neumond"; icon = "🌑"; }
+  else if (phase < 0.22) { name = "Zunehmende Sichel"; icon = "🌒"; }
+  else if (phase < 0.28) { name = "Erstes Viertel"; icon = "🌓"; }
+  else if (phase < 0.47) { name = "Zunehmender Mond"; icon = "🌔"; }
+  else if (phase < 0.53) { name = "Vollmond"; icon = "🌕"; }
+  else if (phase < 0.72) { name = "Abnehmender Mond"; icon = "🌖"; }
+  else if (phase < 0.78) { name = "Letztes Viertel"; icon = "🌗"; }
+  else { name = "Abnehmende Sichel"; icon = "🌘"; }
+  return { phase, ill, name, icon };
+}
+
+async function renderAstro() {
+  const el = $("p-astro");
+  if (!el) return;
+  const q = (exp) => `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>`;
+  const ex = (e) => `<div class="exp" style="text-align:left">${e}</div>`;
+  const chip = (name, url) => `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
+
+  const m = mondPhase();
+  el.innerHTML = `
+    <div id="astro-box" class="card" style="margin-bottom:12px">
+      <h3>🔭 Astro-Wetter – Sternenklarheit heute Nacht ${q(EXP.astro)}</h3>
+      <p style="color:#94a3b8"><span class="spin">🔄</span> Wolkenprognose wird geladen…</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>${m.icon} Mond aktuell ${q(EXP.astro)}</h3>
+        <div style="font-size:2.6rem;line-height:1;margin:8px 0">${m.icon}</div>
+        <div><b>${m.name}</b> · ${Math.round(m.ill * 100)} % beleuchtet</div>
+        <div class="hint" style="font-size:.8rem;margin-top:6px">${m.ill > 0.7 ? "Hell – schwache Sterne und Milchstraße werden überstrahlt" : m.ill < 0.3 ? "Dunkel – bestes Fenster für Deep-Sky-Objekte (Galaxien, Nebel)" : "Mäßig – helle Objekte gut, schwache eingeschränkt"}</div>
+        ${ex(EXP.astro)}
+      </div>
+      <div class="card">
+        <h3>☄️ Sternschnuppen-Kalender ${q(EXP.meteore)}</h3>
+        <div id="meteor-box" style="margin-top:6px"></div>
+        ${ex(EXP.meteore)}
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h3>☀️ Sonne aktuell – Weltraumwetter &amp; Polarlicht-Chance ${q(EXP.sonne)}</h3>
+      <div id="sonne-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> NOAA-Weltraumwetter wird geladen…</p></div>
+      <div style="text-align:center;margin-top:10px">
+        <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0304.png" alt="Aktuelle Sonne (SDO 304 Å)" style="max-width:340px;width:100%;border-radius:12px;border:1px solid #334155" onerror="this.style.display='none';document.getElementById('sdo-cap').style.display='none'"/>
+        <div id="sdo-cap" class="hint" style="font-size:.78rem;margin-top:6px">Aktuelles Sonnenbild (NASA SDO, 304 Å): dunkle Flecken = Sonnenflecken, helle Zonen = aktive Regionen</div>
+      </div>
+      <div style="margin-top:8px">
+        ${chip("NOAA Weltraumwetter", "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings")}
+        ${chip("Aurora-Vorhersage (SpaceWeatherLive)", "https://www.spaceweatherlive.com/de/aurora-vorhersage.html")}
+      </div>
+      ${ex(EXP.sonne)}
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>🛰️ ISS – Live-Position ${q(EXP.iss)}</h3>
+        <div id="iss-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> ISS-Position wird ermittelt…</p></div>
+        ${chip("ISS live verfolgen", "https://wheretheiss.at/w/25544")}
+        ${chip("ISS-Sichtungen Luxemburg", "https://spotthestation.nasa.gov/location.cfm")}
+        ${ex(EXP.iss)}
+      </div>
+      <div class="card">
+        <h3>🪨 Asteroiden in Erdnähe (NASA) ${q(EXP.astros)}</h3>
+        <div id="astros-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> NASA-Katalog wird geladen…</p></div>
+        ${ex(EXP.astros)}
+      </div>
+    </div>`;
+
+  // --- Sternschnuppen: aktive/naechste Schauer markieren ---
+  const heute = new Date(), mmdd = (d) => String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const y = heute.getFullYear();
+  const aktiv = (s, e) => (s <= e) ? (mmdd(heute) >= s && mmdd(heute) <= e) : (mmdd(heute) >= s || mmdd(heute) <= e);
+  const metBox = $("meteor-box");
+  if (metBox) {
+    const jetzt = METEOR_SCHAUER.filter(x => aktiv(x.s, x.e));
+    metBox.innerHTML = (jetzt.length ? jetzt.map(x => `<div style="background:#4ade8022;border:1px solid #4ade8066;color:#4ade80;padding:8px 12px;border-radius:10px;margin-bottom:8px">✅ <b>${x.n}</b> aktiv · Maximum: <b>${x.p}</b> (${x.z}/h)</div>`).join("") : "")
+      + `<div class="hint" style="font-size:.8rem;margin:6px 0">Jahreskalender (Maximum · Sternschnuppen/h):</div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.85rem">
+      ${METEOR_SCHAUER.map(x => `<tr${aktiv(x.s, x.e) ? ' style="color:#4ade80;font-weight:600"' : ' style="color:#94a3b8"'}>
+        <td style="padding:4px 8px">${x.n}</td><td style="padding:4px 8px">${x.p}</td><td style="padding:4px 8px;text-align:right">${x.z}/h</td></tr>`).join("")}
+      </table></div>`;
+  }
+
+  // --- Astro-Wetter: Wolken/Sicht der kommenden Nacht (Open-Meteo, lokal) ---
+  (async () => {
+    const box = $("astro-box");
+    if (!box) return;
+    try {
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=49.6116&longitude=6.1319&hourly=cloud_cover,visibility,temperature_2m,precipitation_probability&forecast_days=2&timezone=auto");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const H = j.hourly || {};
+      const nowH = new Date().getHours();
+      const idxs = [];
+      H.time.forEach((t, i) => {
+        const h = new Date(t).getHours();
+        if ((h >= 20 || h <= 5) && i >= Math.min(nowH, 23)) idxs.push(i);
+      });
+      if (!idxs.length) throw new Error("keine Nachtstunden");
+      const werte = idxs.map(i => ({ h: new Date(H.time[i]).getHours(), w: H.cloud_cover[i], s: H.visibility?.[i] ?? 20000, p: H.precipitation_probability?.[i] ?? 0 }));
+      const avgW = werte.reduce((a, b) => a + b.w, 0) / werte.length;
+      const avgS = werte.reduce((a, b) => a + b.s, 0) / werte.length;
+      const score = Math.round(Math.max(0, Math.min(100, (100 - avgW) * (0.6 + 0.4 * Math.min(avgS / 20000, 1)) * (1 - 0.35 * m.ill))));
+      const best = werte.reduce((a, b) => (b.w < a.w ? b : a), werte[0]);
+      const sCol = score >= 70 ? "#4ade80" : score >= 40 ? "#f0c808" : "#f87171";
+      const sTxt = score >= 70 ? "Sehr gute Sternennacht!" : score >= 40 ? "Teilweise klar – lohnt sich" : "Wolken dominieren";
+      box.innerHTML = `<h3>🔭 Astro-Wetter – Sternenklarheit heute Nacht ${q(EXP.astro)}</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0">
+          <div style="font-size:2.4rem;font-weight:800;color:${sCol}">${score}<span style="font-size:1rem">/100</span></div>
+          <div><b style="color:${sCol}">${sTxt}</b><br>
+          <span style="color:#94a3b8;font-size:.85rem">Ø Wolken: ${Math.round(avgW)} % · Sicht: ${Math.round(avgS / 1000)} km · ${m.icon} ${m.name}</span></div>
+        </div>
+        <div class="hint" style="font-size:.85rem;margin:6px 0">${best ? `Bestes Zeitfenster: <b>${best.h} Uhr</b> (${best.w} % Wolken${best.p ? ", " + best.p + " % Regenrisiko" : ""})` : ""} · Score kombiniert Wolken, Sicht und Mondhelligkeit</div>
+        ${ex(EXP.astro)}`;
+    } catch (e) {
+      if (box) box.innerHTML = `<h3>🔭 Astro-Wetter</h3><div class="hint">Prognose nicht verfügbar (${e.message}). Manuell prüfen: Wolken am Abendhimmel 😊</div>`;
+    }
+  })();
+
+  // --- Sonne: Kp-Index + Sonnenwind (NOAA SWPC) ---
+  (async () => {
+    const box = $("sonne-box");
+    if (!box) return;
+    try {
+      const r = await fetch("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const last = j[j.length - 1];
+      const kp = typeof last.Kp !== "undefined" ? last.Kp : (Array.isArray(last) ? parseFloat(last[1]) : 0);
+      const kpTxt = kp >= 7 ? "Schwerer Sturm – Polarlichter bis Mitteleuropa!" : kp >= 5 ? "Sturm – Polarlicht-Chance bei klarem Himmel!" : kp >= 3 ? "Unruhig" : "Ruhig";
+      const kpCol = kp >= 5 ? "#f87171" : kp >= 3 ? "#f0c808" : "#4ade80";
+      let wind = "";
+      try {
+        const r2 = await fetch("https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json");
+        if (r2.ok) {
+          const j2 = await r2.json();
+          const row = j2[j2.length - 1];
+          const speed = Array.isArray(row) ? parseFloat(row[2]) : row.speed;
+          const dens = Array.isArray(row) ? parseFloat(row[1]) : row.density;
+          if (!isNaN(speed)) wind = ` · Sonnenwind: <b>${Math.round(speed)} km/s</b>${!isNaN(dens) ? " (" + Math.round(dens * 10) / 10 + "/cm³)" : ""} ${speed > 500 ? "⚡ erhöht!" : ""}`;
+        }
+      } catch (e2) { /* Sonnenwind optional */ }
+      box.innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <span style="display:inline-block;background:${kpCol}22;border:1px solid ${kpCol}66;color:${kpCol};padding:8px 16px;border-radius:12px;font-size:1.05rem"><b>Kp ${kp.toFixed ? kp.toFixed(1) : kp}</b> – ${kpTxt}</span>
+        <span style="color:#94a3b8;font-size:.9rem">Erdmagnetfeld${wind}</span>
+      </div>
+      <div class="hint" style="font-size:.8rem;margin-top:8px">Quelle: NOAA Space Weather Prediction Center (live)</div>`;
+    } catch (e) {
+      box.innerHTML = `<div class="hint">NOAA-Daten nicht erreichbar (${e.message}). <a href="https://www.swpc.noaa.gov" target="_blank" rel="noreferrer" style="color:#7dd3fc">swpc.noaa.gov ↗</a></div>`;
+    }
+  })();
+
+  // --- ISS: Live-Position alle 10 Sekunden (wheretheiss.at) ---
+  const issUpdate = async () => {
+    const box = $("iss-box");
+    if (!box) return;
+    try {
+      const r = await fetch("https://api.wheretheiss.at/v1/satellites/25544");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      box.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+          <span style="background:#7dd3fc22;border:1px solid #7dd3fc66;color:#7dd3fc;padding:6px 12px;border-radius:10px;font-size:.9rem">📍 ${j.latitude.toFixed(2)}°, ${j.longitude.toFixed(2)}°</span>
+          <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">⬆ ${Math.round(j.altitude)} km</span>
+          <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">💨 ${Math.round(j.velocity)} km/h</span>
+        </div>
+        <div class="hint" style="font-size:.8rem">Live-Position, aktualisiert alle 10 s</div>`;
+    } catch (e) {
+      box.innerHTML = `<div class="hint">ISS-Daten momentan nicht erreichbar. <a href="https://wheretheiss.at/w/25544" target="_blank" rel="noreferrer" style="color:#7dd3fc">Live-Karte öffnen ↗</a></div>`;
+    }
+  };
+  issUpdate();
+  if (window.issTimer) clearInterval(window.issTimer);
+  window.issTimer = setInterval(issUpdate, 10000);
+
+  // --- Asteroiden: NASA NeoWs (7 Tage ab heute) ---
+  (async () => {
+    const box = $("astros-box");
+    if (!box) return;
+    try {
+      const start = new Date().toISOString().slice(0, 10);
+      const endD = new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10);
+      const r = await fetch("https://api.nasa.gov/neo/rest/v1/feed?start_date=" + start + "&end_date=" + endD + "&api_key=DEMO_KEY");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const alle = [];
+      Object.values(j.near_earth_objects || {}).forEach(list => list.forEach(a => {
+        const ca = (a.close_approach_data || [])[0];
+        if (!ca) return;
+        alle.push({
+          name: (a.name || "").replace(/\(|\)/g, ""),
+          m: ca.miss_distance.lunar, km: ca.miss_distance.kilometers,
+          d: a.estimated_diameter.meters,
+          haz: a.is_potentially_hazardous_asteroid,
+          dat: ca.close_approach_date,
+          v: ca.relative_velocity.kilometers_per_hour,
+        });
+      }));
+      alle.sort((a, b) => a.m - b.m);
+      const top = alle.slice(0, 8);
+      box.innerHTML = `<div class="hint" style="font-size:.8rem;margin:4px 0">${alle.length} Objekte in den nächsten 7 Tagen – die 8 nächsten:</div>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.82rem">
+        <thead><tr style="color:#64748b;text-align:left"><th style="padding:4px 6px">Asteroid</th><th style="padding:4px 6px">Datum</th><th style="padding:4px 6px">Distanz (LD)</th><th style="padding:4px 6px">Größe</th></tr></thead>
+        <tbody>${top.map(a => `<tr>
+          <td style="padding:4px 6px;color:${a.haz ? "#f87171" : "#e2e8f0"}">${a.haz ? "⚠️ " : ""}${a.name}</td>
+          <td style="padding:4px 6px;color:#94a3b8">${a.dat.slice(5)}</td>
+          <td style="padding:4px 6px">${(Math.round(a.m * 100) / 100).toFixed(2)}<span style="color:#64748b;font-size:.75rem"> (${Math.round(a.km / 1e6)} Mio km)</span></td>
+          <td style="padding:4px 6px;color:#94a3b8">${Math.round(a.d.estimated_diameter_min)}–${Math.round(a.d.estimated_diameter_max)} m</td>
+        </tr>`).join("")}</tbody></table></div>
+        <div class="hint" style="font-size:.75rem;margin-top:4px">1 LD = Erde-Mond-Entfernung · ⚠️ = potentiell gefährlich (kein Grund zur Sorge, nur Beobachtungsliste)</div>`;
+    } catch (e) {
+      box.innerHTML = `<div class="hint">NASA-Katalog nicht erreichbar (${e.message}). <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noreferrer" style="color:#7dd3fc">NASA NEO-Portal ↗</a></div>`;
+    }
+  })();
+}
+
 function card(title, value, unit, b, hint, exp, amp, wm) {
   const badge = b ? `<span class="badge" style="background:${b.c}">${b.l}</span>` : "";
   const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
@@ -690,6 +923,11 @@ const EXP = {
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
   jagd: "<b>Treibjagden („Battues“):</b> Die Naturverwaltung (ANF) veröffentlicht angekündigte Treibjagden als amtlichen Karten-Layer auf geoportail.lu (Saison etwa November bis 31. Januar, Datenbasis: Angaben der Jagdpächter). Das direkte Einbetten der Flächen in diese App würde einen Geoportail-API-Schlüssel erfordern, den das Katasteramt (ACT) nur auf formelle Anfrage und servergebunden vergibt – deshalb führt der große Button direkt zum offiziellen Kartenviewer mit vorausgewähltem Jagd-Layer. Ausnahmen, die <b>nicht</b> veröffentlicht werden: Bewegungsjagden mit bis zu 12 Schützen und kurzfristig (<15 Tage) organisierte Schwarzwild-Jagden. Der Wald bleibt an Jagdtagen auf eigene Gefahr zugänglich, das absichtliche Stören der Jagd ist verboten. Die Rechtsgrundlage ist die Großherzogliche Verordnung vom 13. März 2015 über Sicherheitsmaßnahmen bei der Jagd.",
   flussampel: "<b>Fluss-Ampel (amtliche Messwerte):</b> Die Wasserwirtschaft (AGE) veröffentlicht die gemessenen Wasserstände aller Pegelstationen über die offizielle Héichwaasser-API (heichwaasser.lu), aktualisiert alle 15 Minuten. Die Ampel nutzt genau die <b>amtlichen Alarmstufen-Schwellen</b> je Station: <b>🟢 Grün</b> = Wasserstand unter Stufe 1 (alles normal), <b>🟡 Gelb</b> = Stufe 1 erreicht (Vorsicht, Wasser steigt in kritische Bereiche – aktuelle Lagen auf inondations.lu prüfen), <b>🔴 Rot</b> = Stufe 2 erreicht (Hochwasser-Alarmierung, offizielle Verlautbarungen beachten). Der Pfeil zeigt die Tendenz seit der letzten Messung (steigend/gleich/fallend). Zeitangaben der API gelten ganzjährig in Winterzeit (WET).",
+  astro: "<b>Astro-Wetter:</b> Der Sternenklar-Score (0–100) kombiniert die Wolkenprognose der kommenden Nacht (Open-Meteo, Stunde für Stunde zwischen 20 und 5 Uhr), die Sichtweite und die Mondhelligkeit: 100 = wolkenfrei, klare Luft, Neumond – perfekte Nacht. Die Mondphase wird astronomisch berechnet (synodische Periode, Basis: Referenz-Neumond 7.1.1970). Faustregel: Um den Vollmond verschwinden schwache Sterne und die Milchstraße, um den Neumond ist der Himmel am dunkelsten – Deep-Sky-Objekte nur dann.",
+  sonne: "<b>Weltraumwetter:</b> Der Kp-Index (0–9, NOAA) misst das Störungsniveau des Erdmagnetfelds. Bis Kp 3 ruhig; ab Kp 5 = geomagnetischer Sturm, dann sind <b>Polarlichter</b> auch in Mitteleuropa möglich (bei Kp 7+ sogar von Luxemburg aus!); die Sonnenwind-Geschwindigkeit liegt normal bei 300–450 km/s – steigt sie über 500, transportiert der Wind mehr Energie Richtung Erde. Das Sonnenbild zeigt die Emissionen der Chromosphäre (304 Å, ca. 50.000 °C) – dunkle Flecken = Sonnenflecken, helle Zonen = aktive Regionen. Bei erhöhtem Kp lohnt der Blick nach Norden!",
+  meteore: "<b>Sternschnuppen:</b> Meteorschauer entstehen, wenn die Erde jährlich durch die Staubspuren von Kometen fliegt (Geminiden: Asteroid Phaethon). In der Sternschnuppen-Nacht (Peak) sind je Stunde 50–150 Sternschnuppen sichtbar. Beste Beobachtungszeit: nach Mitternacht, wenn die Erde der Staubwolke „entgegenfährt“. Auge: 20 Minuten Dunkeladaption. Die Mondphase entscheidet über die Sichtbarkeit: Bei Vollmond überstrahlt sie die schwächeren Sternschnuppen.",
+  iss: "<b>ISS:</b> Die Raumstation fliegt rund 400 km hoch mit etwa 27.600 km/h – ein Erdumlauf dauert ca. 93 Minuten, die Crew sieht 16 Sonnenauf- und -untergänge pro Tag. Die Position wird hier alle 10 Sekunden live abgerufen (wheretheiss.at). Überflüge über Luxemburg: kurz nach Abenddämmerung oder vor Morgengrauen – die ISS sieht dann aus wie ein sehr helles, gleichmäßig ziehendes „Sternchen“.",
+  astros: "<b>Erdastreroide:</b> Die NASA listet alle Asteroiden, die dem Erd-Mond-System nahekommen (Katalog NeoWs, Standardeinheit: 1 LD = Erde-Mond-Entfernung = 384.400 km). Die rote Markierung „potentiell gefährlich“ heißt nicht, dass ein Einschlag droht – nur, dass die Bahn künftig genau beobachtet wird. Alles über 19,5 LD Distanz ist völlig alltäglich; unter 1 LD wird es in Fachkreisen spannend.",
   lesen: "<b>So liest du dieses Diagramm:</b> Die X-Achse zeigt die Zeit, die Y-Achse den Wert. <b>Dunkle Streifen</b> = Nachtstunden, <b>rote gestrichelte Linie „jetzt“</b> = aktueller Zeitpunkt, links davon 7 Tage Messung, rechts 3 Tage Prognose. Fahre/tippe auf Punkte, um exakte Werte zu sehen.",
   chartAqi: "<b>Was das Diagramm verrät:</b> Der Verlauf zeigt den Tagesrhythmus: niedriger am Morgen, Spitzen im Berufsverkehr (NO₂) und bei Sonne (O₃). Steigt die Kurve über die gelbe Zone (60), ist die Luft für Empfindliche belastend. Kanten im Verlauf kommen vom Modellraster.",
   chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
@@ -1091,7 +1329,7 @@ async function renderRadiacodeLive() {
   if (!base) {
     el.innerHTML = `<div class="card" style="margin-bottom:12px;border:1px solid #334155">
       <h3>📡 Mein RadiaCode</h3>
-      <div class="hint">Trage im Tab „📈 Verlauf" die Adresse deines Servers ein (<code>https://umwelt.hupu.lu</code>) – dann erscheint hier die Live-Messung deines eigenen Strahlungsdetektors.</div>
+      <div class="hint">Trage im Tab „📈 Verlauf“ die Adresse deines Servers ein (<code>https://umwelt.hupu.lu</code>) – dann erscheint hier die Live-Messung deines eigenen Strahlungsdetektors.</div>
     </div>`;
     return;
   }
@@ -1190,14 +1428,14 @@ async function renderErde(force) {
 
   const jagdCard = `
     <div class="card" style="margin-bottom:12px;border:1px solid #f0801266">
-      <h3>🧡 Treibjagden („Battues") – Saison bis 31. Januar ${q(EXP.jagd)}</h3>
+      <h3>🧡 Treibjagden („Battues“) – Saison bis 31. Januar ${q(EXP.jagd)}</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
         <span style="display:inline-block;background:#f0801222;border:1px solid #f0801266;color:#fdba74;padding:3px 12px;border-radius:999px;font-size:.85rem">🍂 Aktuelle Jagdsaison</span>
         <span style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:3px 12px;border-radius:999px;font-size:.85rem">Offizielle Quelle: Naturverwaltung (ANF)</span>
       </div>
       <div class="hint" style="margin:6px 0">Wo und wann Treibjagden stattfinden, steht amtlich im Geoportail. Ein Klick öffnet die offizielle Jagd-Karte mit allen angekündigten Flächen (orange dargestellt):</div>
       <a href="https://map.geoportail.lu/theme/main?version=3&zoom=10&X=678662&Y=6411219&lang=de&layers=444&opacities=0.75&bgLayer=topo_bw_jpeg" target="_blank" rel="noreferrer" style="display:block;text-align:center;background:linear-gradient(135deg,#f0801255,#f0801222);border:1px solid #f0801266;color:#fdba74;text-decoration:none;font-size:1.05rem;font-weight:700;padding:14px 18px;border-radius:12px;margin:10px 0">🏹 Offizielle Treibjagd-Karte öffnen ↗</a>
-      <div class="hint" style="font-size:.8rem;color:#94a3b8;margin-top:8px">Wichtig für Spaziergänger: Jagden mit <b>bis zu 12 Schützen</b> und kurzfristig organisierte Schwarzwild-Jagden (&lt;15 Tage Vorlauf) werden <b>nicht</b> veröffentlicht. Der Wald ist an Jagdtagen auf eigene Gefahr zugänglich; das Stören der Jagd ist verboten. Schilder „Chasse en cours" beachten.</div>
+      <div class="hint" style="font-size:.8rem;color:#94a3b8;margin-top:8px">Wichtig für Spaziergänger: Jagden mit <b>bis zu 12 Schützen</b> und kurzfristig organisierte Schwarzwild-Jagden (&lt;15 Tage Vorlauf) werden <b>nicht</b> veröffentlicht. Der Wald ist an Jagdtagen auf eigene Gefahr zugänglich; das Stören der Jagd ist verboten. Schilder „Chasse en cours“ beachten.</div>
       ${ex(EXP.jagd)}
     </div>`;
 
@@ -1225,7 +1463,7 @@ async function renderErde(force) {
       </div>
       <div class="card">
         <h3>🏊 Badewasser-Qualität ${q(EXP.baden)}</h3>
-        <div style="display:inline-block;background:#4ade8022;border:1px solid #4ade8066;color:#4ade80;padding:3px 12px;border-radius:999px;font-size:.85rem;margin:4px 0">≥90 % „ausgezeichnet" (EEA)</div>
+        <div style="display:inline-block;background:#4ade8022;border:1px solid #4ade8066;color:#4ade80;padding:3px 12px;border-radius:999px;font-size:.85rem;margin:4px 0">≥90 % „ausgezeichnet“ (EEA)</div>
         <div class="hint" style="margin:6px 0">Luxemburgs Badegewässer sind europäische Spitzengruppe: alle erfüllen die EU-Mindestanforderungen. Gemessen werden E. coli und intestinale Enterokokken. Aktuelle Messwerte je Badestelle:</div>
         ${chip("baignade.lu · Badestellen", "https://baignade.lu")}
         ${chip("EEA-Badewasserbericht", "https://www.eea.europa.eu/en/topics/in-depth/water-bathing-quality")}
@@ -1234,7 +1472,7 @@ async function renderErde(force) {
       </div>
       <div class="card">
         <h3>⚡ Blitzortung live ${q(EXP.blitz)}</h3>
-        <div class="hint" style="margin:6px 0">So funktioniert's: tausende Hobby-Empfänger weltweit erfassen die Funkwellen jedes Blitzes („Sferics"). Ein Server berechnet aus den Laufzeit-Differenzen den Einschlagpunkt. Die Live-Karte wird <b>jede Minute</b> neu gerechnet und zeigt die letzten <b>2 Stunden</b> – Gewitterzüge ziehen sichtbar übers Land.</div>
+        <div class="hint" style="margin:6px 0">So funktioniert's: tausende Hobby-Empfänger weltweit erfassen die Funkwellen jedes Blitzes („Sferics“). Ein Server berechnet aus den Laufzeit-Differenzen den Einschlagpunkt. Die Live-Karte wird <b>jede Minute</b> neu gerechnet und zeigt die letzten <b>2 Stunden</b> – Gewitterzüge ziehen sichtbar übers Land.</div>
         ${chip("Blitzortung · Live-Karte", "https://map.blitzortung.org")}
         ${chip("Lightningmaps · Detailkarte", "https://www.lightningmaps.org")}
         ${chip("Blitzer erkennen (Blitzortung-Doku)", "https://docs.lightningmaps.org")}
@@ -1516,7 +1754,7 @@ async function renderVerlauf() {
   }
 }
 
-const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "Luftqualität"], ["p-uv", "UV & Strahlung"], ["p-pollen", "Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde & Wasser"], ["p-verlauf", "📈 Verlauf"]];
+const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "Luftqualität"], ["p-uv", "UV & Strahlung"], ["p-pollen", "Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde & Wasser"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
 $("tabs").addEventListener("click", (e) => {
@@ -1569,6 +1807,7 @@ loadAll();
 startAutoRefresh();
 renderErde(false);
 fetchFloodWarns();
+renderAstro();
 </script>
 </body>
 </html>
