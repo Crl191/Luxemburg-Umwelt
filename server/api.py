@@ -5,8 +5,8 @@ import json
 import os
 import secrets
 import sqlite3
-from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -73,6 +73,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path in ("/", "/index.html"):
+            self.send_response(302)
+            self.send_header("Location",
+                             "https://crl191.github.io/Luxemburg-Umwelt")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            return None
         if u.path == "/health":
             with sqlite3.connect(DB) as con:
                 n = con.execute("SELECT COUNT(*) FROM measurements").fetchone()[0]
@@ -145,5 +152,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ensure_db()
     print(f"API laeuft auf http://{BIND}:{PORT}")
-    print("Pfade: /health, /history?days=N, /radiacode?days=N, /spectrum, POST /push")
+    print("Pfade: /, /health, /history?days=N, /radiacode?days=N, /spectrum, POST /push")
     ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()
