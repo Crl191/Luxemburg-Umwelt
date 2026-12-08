@@ -86,6 +86,10 @@
   .sec { font-size: 1.05rem; font-weight: 600; color: #e2e8f0; margin: 18px 0 10px; display: flex; align-items: center; gap: 8px; }
   .sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .panel .card { margin-bottom: 12px; }
+  .card { position: relative; overflow: hidden; }
+  .wm { position: absolute; right: 6px; bottom: 2px; font-size: 3rem; line-height: 1;
+        opacity: .09; pointer-events: none; user-select: none; filter: saturate(1.4); }
+  .card:hover .wm { opacity: .16; transition: opacity .2s ease; }
   @keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
   @keyframes fall { from { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(18px); opacity: 0; } }
   @keyframes spinrays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -432,11 +436,12 @@ function computeWarnings(H) {
   return warns;
 }
 
-function card(title, value, unit, b, hint, exp, amp) {
+function card(title, value, unit, b, hint, exp, amp, wm) {
   const badge = b ? `<span class="badge" style="background:${b.c}">${b.l}</span>` : "";
   const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
   const ex = exp ? `<div class="exp">${exp}</div>` : "";
-  return `<div class="card"><h3>${title} ${q}</h3><div class="big" style="color:${b ? b.c : "#e2e8f0"}">${value}${unit ? ` <span style="font-size:1rem;font-weight:400;color:#94a3b8">${unit}</span>` : ""}</div>${badge}${amp ? amp : ""}${hint ? `<div class="hint">${hint}</div>` : ""}${ex}</div>`;
+  const w = wm ? `<span class="wm">${wm}</span>` : "";
+  return `<div class="card"><h3>${title} ${q}</h3><div class="big" style="color:${b ? b.c : "#e2e8f0"}">${value}${unit ? ` <span style="font-size:1rem;font-weight:400;color:#94a3b8">${unit}</span>` : ""}</div>${badge}${amp ? amp : ""}${hint ? `<div class="hint">${hint}</div>` : ""}${ex}${w}</div>`;
 }
 
 function lineChart(series, color, unit, withNight) {
@@ -523,7 +528,7 @@ const EXP = {
 const WCODES = { 0: ["☀️", "Klar"], 1: ["🌤️", "Überwiegend klar"], 2: ["⛅", "Teilweise wolkig"], 3: ["☁️", "Bedeckt"], 45: ["🌫️", "Nebel"], 48: ["🌫️", "Reifnebel"], 51: ["🌦️", "Leichter Sprühregen"], 53: ["🌦️", "Sprühregen"], 55: ["🌧️", "Starker Sprühregen"], 61: ["🌦️", "Leichter Regen"], 63: ["🌧️", "Regen"], 65: ["🌧️", "Starker Regen"], 71: ["🌨️", "Leichter Schnee"], 73: ["🌨️", "Schnee"], 75: ["❄️", "Starker Schnee"], 80: ["🌦️", "Regenschauer"], 81: ["🌧️", "Regenschauer"], 82: ["⛈️", "Heftige Schauer"], 95: ["⛈️", "Gewitter"], 96: ["⛈️", "Gewitter mit Hagel"], 99: ["⛈️", "Schweres Gewitter"] };
 const weatherIcon = (code) => WCODES[code] || ["🌡️", "Wetter"];
 
-function gauge(title, value, max, b, sub, exp, amp) {
+function gauge(title, value, max, b, sub, exp, amp, wm) {
   const frac = Math.min((value ?? 0) / max, 1);
   const R = 42, C = 2 * Math.PI * R;
   const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
@@ -536,7 +541,7 @@ function gauge(title, value, max, b, sub, exp, amp) {
     </svg>
     <span class="badge" style="background:${b.c}">${b.l}</span>
     ${amp ? amp : ""}
-    <div class="hint">${sub}</div>${ex}</div>`;
+    <div class="hint">${sub}</div>${ex}${wm ? `<span class="wm">${wm}</span>` : ""}</div>`;
 }
 
 function legendRow(bands, minV, maxV, unit) {
@@ -654,17 +659,17 @@ function render() {
     warnBox.innerHTML = `<b>⚠️ Wetterwarnungen (nächste 48 h):</b> ` + warns.map(w => `${w.icon} ${w.txt} <span style="opacity:.7">(${w.when})</span>`).join(" · ");
   } else { warnBox.style.display = "none"; }
   $("topcards").innerHTML =
-    gauge("Europäischer AQI", c.european_aqi ?? 0, 120, aqiB, "GD-AQI: PM2.5, PM10, NO₂, O₃", EXP.aqi, ampel(c.european_aqi, 40, 60)) +
-    gauge("UV-Index", c.uv_index ?? 0, 12, uvB, "Solare UV-Belastung", EXP.uv, ampel(c.uv_index, 3, 7)) +
+    gauge("Europäischer AQI", c.european_aqi ?? 0, 120, aqiB, "GD-AQI: PM2.5, PM10, NO₂, O₃", EXP.aqi, ampel(c.european_aqi, 40, 60), "🏙️") +
+    gauge("UV-Index", c.uv_index ?? 0, 12, uvB, "Solare UV-Belastung", EXP.uv, ampel(c.uv_index, 3, 7), "☀️") +
     card(wi[0] + " " + wi[1], fmt(wc.temperature_2m) + "°C", "", null, "Gefühlt wie im Freien · Wind " + fmt(wc.wind_speed_10m) + " km/h", EXP.temp) +
-    card("Wind", fmt(wc.wind_speed_10m), "km/h", null, "10 m über Grund", EXP.wind);
+    card("Wind", fmt(wc.wind_speed_10m), "km/h", null, "10 m über Grund", EXP.wind, null, "🌬️");
 
-  const pollutants = card("PM2.5", fmt(c.pm2_5), "µg/m³", null, "Feinstaub < 2,5 µm", EXP.pm25, ampel(c.pm2_5, 10, 25)) +
-    card("PM10", fmt(c.pm10), "µg/m³", null, "Feinstaub < 10 µm", EXP.pm10, ampel(c.pm10, 20, 45)) +
-    card("NO₂", fmt(c.nitrogen_dioxide), "µg/m³", null, "Stickstoffdioxid", EXP.no2, ampel(c.nitrogen_dioxide, 25, 50)) +
-    card("O₃", fmt(c.ozone), "µg/m³", null, "Ozon", EXP.o3, ampel(c.ozone, 100, 180)) +
-    card("CO", fmt(c.carbon_monoxide), "µg/m³", null, "Kohlenmonoxid", EXP.co, ampel(c.carbon_monoxide, 500, 1000)) +
-    card("Staub", fmt(c.dust), "µg/m³", null, "Wüstenstaub (CAMS)", EXP.dust, ampel(c.dust, 10, 50));
+  const pollutants = card("PM2.5", fmt(c.pm2_5), "µg/m³", null, "Feinstaub < 2,5 µm", EXP.pm25, ampel(c.pm2_5, 10, 25), "🌫️") +
+    card("PM10", fmt(c.pm10), "µg/m³", null, "Feinstaub < 10 µm", EXP.pm10, ampel(c.pm10, 20, 45), "💨") +
+    card("NO₂", fmt(c.nitrogen_dioxide), "µg/m³", null, "Stickstoffdioxid", EXP.no2, ampel(c.nitrogen_dioxide, 25, 50), "🚗") +
+    card("O₃", fmt(c.ozone), "µg/m³", null, "Ozon", EXP.o3, ampel(c.ozone, 100, 180), "☀️") +
+    card("CO", fmt(c.carbon_monoxide), "µg/m³", null, "Kohlenmonoxid", EXP.co, ampel(c.carbon_monoxide, 500, 1000), "🔥") +
+    card("Staub", fmt(c.dust), "µg/m³", null, "Wüstenstaub (CAMS)", EXP.dust, ampel(c.dust, 10, 50), "🏜️");
 
   $("p-aqi").innerHTML =
     `<div class="grid" style="margin-bottom:12px">${pollutants}</div>` +
@@ -682,8 +687,8 @@ function render() {
     `<div style="margin-bottom:12px">${legendRow(UV_BANDS, 0, 11, "")}</div>` +
     `<div class="card"><h3>☀️ UV-Schutz-Tipp</h3><p style="font-size:1rem;margin-top:6px;color:#94a3b8">${uvTip}</p></div>`;
 
-  const polTypes = [["alder_pollen", "Erle"], ["birch_pollen", "Birke"], ["grass_pollen", "Gräser"], ["mugwort_pollen", "Beifuß"], ["olive_pollen", "Olive"], ["ragweed_pollen", "Ambrosia"]];
-  const polCards = polTypes.map(([k, n]) => card(n, fmt(c[k]), "grains/m³", null, "Heutige Belastung (CAMS)", EXP.pollen, ampel(c[k], 1, 10))).join("");
+  const polTypes = [["alder_pollen", "Erle", "🌳"], ["birch_pollen", "Birke", "🌲"], ["grass_pollen", "Gräser", "🌾"], ["mugwort_pollen", "Beifuß", "🌿"], ["olive_pollen", "Olive", "🫒"], ["ragweed_pollen", "Ambrosia", "🌾"]];
+  const polCards = polTypes.map(([k, n, e]) => card(n, fmt(c[k]), "grains/m³", null, "Heutige Belastung (CAMS)", EXP.pollen, ampel(c[k], 1, 10), e)).join("");
   $("p-pollen").innerHTML = `<div class="grid">${polCards}</div>`;
 
   const windDir = wc.wind_direction_10m;
@@ -724,18 +729,18 @@ function render() {
 
   const sunCard = days[0]
     ? `<div class="grid" style="margin-bottom:12px">
-        ${card("🌅 Sonnenaufgang", (days[0].up || "–").slice(11, 16), "Uhr", null, "Heute, lokale Zeit")}
+        ${card("🌅 Sonnenaufgang", (days[0].up || "–").slice(11, 16), "Uhr", null, "Heute, lokale Zeit", null, null, "🌄")}
         ${card("🌇 Sonnenuntergang", (days[0].down || "–").slice(11, 16), "Uhr", null, "Tageslänge: " + (() => {
             if (!days[0].up || !days[0].down) return "–";
             const a = new Date(days[0].up), b = new Date(days[0].down);
             const m = Math.round((b - a) / 60000);
             return Math.floor(m / 60) + " h " + (m % 60) + " min";
-          })())}
-        ${card("🌡️ Gefühlte Temperatur", fmt(wc.apparent_temperature) + "°C", "", null, null, EXP.temp)}
+          })(), null, null, "🌇")}
+        ${card("🌡️ Gefühlte Temperatur", fmt(wc.apparent_temperature) + "°C", "", null, null, EXP.temp, null, "🤗")}
         ${card("🧭 Windrichtung", dirName + " (" + fmt(windDir, 0) + "°)", "", null, null,
-          `<div style="display:inline-block;font-size:1.4rem;color:#38bdf8;transform:rotate(${(windDir ?? 0)}deg)">↑</div> Richtung, aus der der Wind kommt`)}
+          `<div style="display:inline-block;font-size:1.4rem;color:#38bdf8;transform:rotate(${(windDir ?? 0)}deg)">↑</div> Richtung, aus der der Wind kommt`, null, "🧭")}
         ${card("🌙 " + moonName, moonIll + " %", "beleuchtet", null,
-          `<div style="display:flex;gap:2px">${drawMoon(moonP, 64)}</div> Aktueller Mondstand – Schattenanschlag der Sonne, lokal berechnet`)}
+          `<div style="display:flex;gap:2px">${drawMoon(moonP, 64)}</div> Aktueller Mondstand – Schattenanschlag der Sonne, lokal berechnet`, null, "🌌")}
       </div>`
     : "";
 
@@ -754,8 +759,8 @@ function render() {
     `<div class="scene">${weatherScene(wc.weather_code, isNight)}</div>` +
     sunCard +
     `<div class="grid" style="margin-bottom:12px">` +
-    card("Temperatur", fmt(wc.temperature_2m) + "°C", "", null, null, EXP.temp) + card("Niederschlag", fmt(wc.precipitation), "mm", null, null, EXP.rain) +
-    card("Luftfeuchte", fmt(wc.relative_humidity_2m, 0), "%", null, null, EXP.humidity) + card("Luftdruck", fmt(wc.surface_pressure, 0), "hPa", null, null, EXP.pressure) +
+    card("Temperatur", fmt(wc.temperature_2m) + "°C", "", null, null, EXP.temp, null, "🌡️") + card("Niederschlag", fmt(wc.precipitation), "mm", null, null, EXP.rain, null, "🌧️") +
+    card("Luftfeuchte", fmt(wc.relative_humidity_2m, 0), "%", null, null, EXP.humidity, null, "💧") + card("Luftdruck", fmt(wc.surface_pressure, 0), "hPa", null, null, EXP.pressure, null, "⚖️") +
     `</div>` +
     `<div class="sec">🗓️ Vorhersage</div>` +
     `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">📅 7-Tage-Vorhersage</h3><div class="grid">${dayCards}</div></div>` +
@@ -798,9 +803,9 @@ function renderStrahlung() {
   const srcChip = (name, url) => `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
   $("p-strahlung").innerHTML = `
     <div class="grid" style="margin-bottom:12px">
-      ${gauge("Gamma-Ortsdosisleistung", 0.1, 1, gb, "Typisch für Luxemburg: 0,05–0,2 µSv/h · BfS-Informationsschwelle 0,6 · Warnwert 1,0", EXP.gamma, ampel(0.1, 0.3, 0.6))}
-      ${card("☢️ Beta-Strahlung", "Laboranalysen", "", { c: "#f0c808", l: "Keine Echtzeitwerte" }, "Ortsfeste Netze messen Gamma; Beta nur aus Aerosol-Proben, mit Tagen Verzögerung", EXP.beta)}
-      ${card("🛡️ Wer misst offiziell?", "4 Behörden", "", { c: "#38bdf8", l: "Live-Quellen unten" }, "BfS (bis an die Grenze) · IRSN · FANC/AFCN · Direction de la radioprotection")}
+      ${gauge("Gamma-Ortsdosisleistung", 0.1, 1, gb, "Typisch für Luxemburg: 0,05–0,2 µSv/h · BfS-Informationsschwelle 0,6 · Warnwert 1,0", EXP.gamma, ampel(0.1, 0.3, 0.6), "☢️")}
+      ${card("☢️ Beta-Strahlung", "Laboranalysen", "", { c: "#f0c808", l: "Keine Echtzeitwerte" }, "Ortsfeste Netze messen Gamma; Beta nur aus Aerosol-Proben, mit Tagen Verzögerung", EXP.beta, "🧪")}
+      ${card("🛡️ Wer misst offiziell?", "4 Behörden", "", { c: "#38bdf8", l: "Live-Quellen unten" }, "BfS (bis an die Grenze) · IRSN · FANC/AFCN · Direction de la radioprotection", null, "🛡️")}
     </div>
     ${chartCard("Strahlenexposition im Vergleich – was bedeuten die Zahlen? (logisch gruppiert, in Mikrosievert)",
       `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${bars}</svg>
