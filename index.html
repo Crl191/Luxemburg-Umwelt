@@ -193,6 +193,8 @@
   </footer>
 </div>
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const LOCS = [
   { key: "lux", lat: 49.6116, lon: 6.1319, name: "Luxemburg-Stadt" },
@@ -623,6 +625,7 @@ const EXP = {
   pegel: "<b>Flusspegel:</b> Die Administration de la gestion de l'eau (AGE) betreibt über 50 Messstationen an Sûre, Mosel, Our, Alzette & Co. Die Live-Graphen auf inondations.lu zeigen Wasserstand und Abfluss je Pegel. Schönes Zusammenspiel mit deiner Regenkurve im Verlauf: Starkregen im Einzugsgebiet lässt die Pegel oft erst 1–2 Tage später ansteigen.",
   baden: "<b>Badewasser-Qualität:</b> Luxemburgs Badegewässer gehören laut Europäischer Umweltagentur (EEA) zur europäischen Spitzengruppe: mindestens 90 % der Binnen-Badestellen sind „ausgezeichnet“, alle erfüllen die EU-Mindestanforderungen. Gemessen werden vor allem E. coli und intestinale Enterokokken (Hinweis auf fäkale Verunreinigung). Aktuelle Messwerte der Badestellen liefert baignade.lu des Gesundheitsministeriums.",
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
+  jagd: "<b>Treibjagden („Battues“):</b> Die Naturverwaltung (ANF) veröffentlicht angekündigte Treibjagden als offiziellen Karten-Layer auf geoportail.lu (Saison etwa November bis 31. Januar). Die App zeigt diese Flächen als Overlay auf der verschiebbaren Karte. Wichtig zu wissen: Bewegungsjagden von bis zu 12 Schützen und kurzerfristig organisierte Schwarzwild-Jagden (unter 15 Tage Vorlauf) können ohne Publikation stattfinden – der Wald ist an Jagdtagen trotzdem auf eigene Gefahr zugänglich, das Stören der Jagd ist verboten. Die Flächen erscheinen automatisch, sobald die Behörde sie veröffentlicht; eine leere Karte heißt: keine Treibjagd angekündigt.",
   lesen: "<b>So liest du dieses Diagramm:</b> Die X-Achse zeigt die Zeit, die Y-Achse den Wert. <b>Dunkle Streifen</b> = Nachtstunden, <b>rote gestrichelte Linie „jetzt“</b> = aktueller Zeitpunkt, links davon 7 Tage Messung, rechts 3 Tage Prognose. Fahre/tippe auf Punkte, um exakte Werte zu sehen.",
   chartAqi: "<b>Was das Diagramm verrät:</b> Der Verlauf zeigt den Tagesrhythmus: niedriger am Morgen, Spitzen im Berufsverkehr (NO₂) und bei Sonne (O₃). Steigt die Kurve über die gelbe Zone (60), ist die Luft für Empfindliche belastend. Kanten im Verlauf kommen vom Modellraster.",
   chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
@@ -1070,55 +1073,123 @@ async function renderErde(force) {
   const now = Date.now();
   if (!force && el.innerHTML && now - erdeLast < 10 * 60 * 1000) return;
   erdeLast = now;
-
-  const chip = (name, url) => `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
-  const q = (exp) => `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>`;
-  const ex = (e) => `<div class="exp" style="text-align:left">${e}</div>`;
-
-  el.innerHTML = `
-    <div class="card" style="margin-bottom:12px"><p style="color:#94a3b8"><span class="spin">🔄</span> Erdbeben-Daten werden geladen…</p></div>
-    <div class="grid">
-      <div class="card">
-        <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
-        <div class="hint" style="margin:6px 0">Über 50 Messstationen der AGE an Sûre, Mosel, Our &amp; Alzette – Live-Graphen je Pegel:</div>
-        ${chip("inondations.lu · Alle Pegel", "https://www.inondations.lu/?lang=de")}
-        ${chip("Sûre-Becken", "https://www.inondations.lu/basins/sauer?show-all-graphs=")}
-        ${chip("Mosel", "https://www.inondations.lu/basins/moselle?show-all-graphs=")}
-        ${chip("Our-Becken", "https://www.inondations.lu/basins/our?show-all-graphs=")}
-        ${chip("Alzette-Becken", "https://www.inondations.lu/basins/alzette?show-all-graphs=")}
-        ${chip("Wasserstände-Karte (Geoportail)", "https://map.geoportail.lu/theme/main?version=3&zoom=10&X=678662&Y=6411219&lang=de&layers=655&opacities=0.75&bgLayer=topo_bw_jpeg")}
-        ${ex(EXP.pegel)}
-      </div>
-      <div class="card">
-        <h3>🏊 Badewasser-Qualität ${q(EXP.baden)}</h3>
-        <div style="display:inline-block;background:#4ade8022;border:1px solid #4ade8066;color:#4ade80;padding:3px 12px;border-radius:999px;font-size:.85rem;margin:4px 0">≥90 % „ausgezeichnet" (EEA)</div>
-        <div class="hint" style="margin:6px 0">Alle luxemburgischen Badestellen erfüllen die EU-Mindestanforderungen – Binnengewässer-Spitzengruppe in Europa. Aktuelle Messwerte:</div>
-        ${chip("baignade.lu · Badestellen", "https://baignade.lu")}
-        ${chip("EEA-Badewasserbericht", "https://www.eea.europa.eu/en/topics/in-depth/water-bathing-quality")}
-        ${ex(EXP.baden)}
-      </div>
-      <div class="card">
-        <h3>⚡ Blitzortung live ${q(EXP.blitz)}</h3>
-        <div class="hint" style="margin:6px 0">Community-Netzwerk aus tausenden Empfängern – Blitze der letzten 2 Stunden, jede Minute neu:</div>
-        ${chip("Blitzortung · Live-Karte", "https://map.blitzortung.org")}
-        ${chip("Lightningmaps.org", "https://www.lightningmaps.org")}
-        ${ex(EXP.blitz)}
-      </div>
-    </div>`;
-
-  // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
-  // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
-  const bebenBox = `<div id="beben-box" class="card" style="margin-bottom:12px">
-    <h3>🌍 Erdbeben – 500 km um Luxemburg (90 Tage) ${q(EXP.beben)}</h3>
-    <p style="color:#94a3b8"><span class="spin">🔄</span> Katalog wird abfragt (bis 12 s)…</p>
-  </div>`;
-  el.innerHTML = bebenBox + el.innerHTML.replace(`<div class="card" style="margin-bottom:12px"><p style="color:#94a3b8"><span class="spin">🔄</span> Erdbeben-Daten werden geladen…</p></div>`, "");
-  const box = $("beben-box");
   const withTimeout = (url, ms) => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), ms);
     return fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(t));
   };
+
+  const chip = (name, url) => `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
+  const q = (exp) => `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>`;
+  const ex = (e) => `<div class="exp" style="text-align:left">${e}</div>`;
+
+  const bebenBox = `<div id="beben-box" class="card" style="margin-bottom:12px">
+    <h3>🌍 Erdbeben – 500 km um Luxemburg (90 Tage) ${q(EXP.beben)}</h3>
+    <p style="color:#94a3b8"><span class="spin">🔄</span> Katalog wird abfragt (bis 12 s)…</p>
+  </div>`;
+
+  const karteCard = `
+    <div class="card" style="margin-bottom:12px">
+      <h3>🗺️ Live-Karte Luxemburg: Treibjagden &amp; Flusspegel ${q(EXP.jagd)}</h3>
+      <div class="hint" style="margin:6px 0">Karte verschieben und zoomen (Maus/Touch). <b style="color:#f08012">Orange Flächen</b> = angekündigte Treibjagden (offizieller Geoportail-Layer „Battues" der Naturverwaltung). <b style="color:#38bdf8">Blaue Punkte</b> = Pegel-Stationen – anklicken für Details.</div>
+      <div id="erde-map" style="height:400px;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+        <span id="jagd-toggle" class="tab active" style="cursor:pointer;padding:6px 14px">🧡 Treibjagd-Flächen</span>
+        <span id="pegel-toggle" class="tab active" style="cursor:pointer;padding:6px 14px">🔵 Pegel-Stationen</span>
+        <span id="map-status" style="color:#94a3b8;font-size:.8rem"></span>
+      </div>
+      <div style="margin-top:8px">
+        ${chip("Geoportail · Treibjagden direkt", "https://map.geoportail.lu/theme/main?version=3&zoom=10&X=678662&Y=6411219&lang=de&layers=444&opacities=0.75&bgLayer=topo_bw_jpeg")}
+        ${chip("Geoportail · Wasserstände (Layer 655)", "https://map.geoportail.lu/theme/main?version=3&zoom=10&X=678662&Y=6411219&lang=de&layers=655&opacities=0.75&bgLayer=topo_bw_jpeg")}
+      </div>
+      ${ex(EXP.jagd)}
+    </div>`;
+
+  el.innerHTML = bebenBox + karteCard + `
+    <div class="grid">
+      <div class="card">
+        <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
+        <div class="hint" style="margin:6px 0">Die <b>AGE</b> betreibt über 50 Messstationen. Live-Graphen je Pegel, basinweise sortiert:</div>
+        ${chip("inondations.lu · Alle Pegel", "https://www.inondations.lu/?lang=de")}
+        ${chip("Sûre-Becken", "https://www.inondations.lu/basins/sauer?show-all-graphs=")}
+        ${chip("Mosel", "https://www.inondations.lu/basins/moselle?show-all-graphs=")}
+        ${chip("Our-Becken", "https://www.inondations.lu/basins/our?show-all-graphs=")}
+        ${chip("Alzette-Becken", "https://www.inondations.lu/basins/alzette?show-all-graphs=")}
+        ${chip("Wiltz &amp; Clerve", "https://www.inondations.lu/basins/wiltz?show-all-graphs=")}
+        <div class="hint" style="font-size:.8rem;margin-top:8px;color:#94a3b8">Tipp: Vergleiche mal deine Regenkurve im 📈 Verlauf mit den Pegeln – Starkregen lässt die Kurve oft erst 1–2 Tage später ansteigen.</div>
+        ${ex(EXP.pegel)}
+      </div>
+      <div class="card">
+        <h3>🏊 Badewasser-Qualität ${q(EXP.baden)}</h3>
+        <div style="display:inline-block;background:#4ade8022;border:1px solid #4ade8066;color:#4ade80;padding:3px 12px;border-radius:999px;font-size:.85rem;margin:4px 0">≥90 % „ausgezeichnet" (EEA)</div>
+        <div class="hint" style="margin:6px 0">Luxemburgs Badegewässer sind europäische Spitzengruppe: alle erfüllen die EU-Mindestanforderungen. Gemessen werden E. coli und intestinale Enterokokken. Aktuelle Messwerte je Badestelle:</div>
+        ${chip("baignade.lu · Badestellen", "https://baignade.lu")}
+        ${chip("EEA-Badewasserbericht", "https://www.eea.europa.eu/en/topics/in-depth/water-bathing-quality")}
+        ${chip("Memorial: Badegewässer-Verordnung", "https://data.legilux.public.lu/eli/etat/leg/memorial/2024/")}
+        ${ex(EXP.baden)}
+      </div>
+      <div class="card">
+        <h3>⚡ Blitzortung live ${q(EXP.blitz)}</h3>
+        <div class="hint" style="margin:6px 0">So funktioniert's: tausende Hobby-Empfänger weltweit erfassen die Funkwellen jedes Blitzes („Sferics"). Ein Server berechnet aus den Laufzeit-Differenzen den Einschlagpunkt. Die Live-Karte wird <b>jede Minute</b> neu gerechnet und zeigt die letzten <b>2 Stunden</b> – Gewitterzüge ziehen sichtbar übers Land.</div>
+        ${chip("Blitzortung · Live-Karte", "https://map.blitzortung.org")}
+        ${chip("Lightningmaps · Detailkarte", "https://www.lightningmaps.org")}
+        ${chip("Blitzer erkennen (Blitzortung-Doku)", "https://docs.lightningmaps.org")}
+        <div class="hint" style="font-size:.8rem;margin-top:8px;color:#94a3b8">Tipp: Wenn dein Gewitter-Radar im 🌤️ Wetter-Tab Bewegung zeigt, hier nachschauen, wohin die Züge ziehen.</div>
+        ${ex(EXP.blitz)}
+      </div>
+    </div>`;
+
+  // Interaktive Karte: Leaflet mit Treibjagd-WMS-Overlay + Pegel-Stationen
+  try {
+    if (typeof L === "undefined") throw new Error("Leaflet nicht geladen (CDN blockiert?)");
+    const map = L.map("erde-map", { zoomControl: true, attributionControl: true }).setView([49.75, 6.1], 9);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      maxZoom: 18, subdomains: "abcd",
+      attribution: "© OpenStreetMap, © CARTO · Daten: geoportail.lu"
+    }).addTo(map);
+    // Treibjagd-Flaechen: offizieller Geoportail-WMS-Layer 444 (Battues, ANF)
+    const jagdLayer = L.tileLayer.wms("https://wms.geoportail.lu/public_map_layers/service", {
+      layers: "444", format: "image/png", transparent: true, uppercase: true,
+      attribution: "Battues © ANF/geoportail.lu"
+    }).addTo(map);
+    let jagdOn = true;
+    $("jagd-toggle").onclick = () => {
+      jagdOn = !jagdOn;
+      $("jagd-toggle").classList.toggle("active", jagdOn);
+      if (jagdOn) jagdLayer.addTo(map); else map.removeLayer(jagdLayer);
+    };
+    // Pegel-Stationen: OGC-API-Features (GeoJSON), Marker mit Popup
+    const pegelGroup = L.layerGroup().addTo(map);
+    let pegelOn = true;
+    $("pegel-toggle").onclick = () => {
+      pegelOn = !pegelOn;
+      $("pegel-toggle").classList.toggle("active", pegelOn);
+      if (pegelOn) pegelGroup.addTo(map); else map.removeLayer(pegelGroup);
+    };
+    withTimeout("https://features.geoportail.lu/collections/655/items?limit=100", 10000)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))
+      .then(j => {
+        const feats = (j.features || []).filter(f => f.geometry);
+        feats.forEach(f => {
+          const p = f.properties || {};
+          const link = p["Hyperlinks"] || p["Hyperlin_1"] || p.hyperlinks || null;
+          const name = p["Nom"] || p.nom || p.name || "Pegel";
+          const etat = p["Etat_de_se"] || p.etat_de_se || "";
+          L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]])
+            .bindPopup(`<b>🔵 ${name}</b><br>${etat ? "Status: " + etat + "<br>" : ""}${link ? `<a href="${link}" target="_blank" rel="noreferrer" style="color:#38bdf8">Messdaten ↗</a>` : "Details: siehe inondations.lu"}`)
+            .addTo(pegelGroup);
+        });
+        $("map-status").textContent = feats.length + " Pegel-Stationen geladen";
+      })
+      .catch(e => { $("map-status").textContent = "Pegel-Punkte nicht ladbar (" + e.message + ") – Basins-Links unten nutzen"; });
+  } catch (e) {
+    const m = $("erde-map");
+    if (m) m.innerHTML = `<div style="padding:20px;color:#94a3b8">Karte nicht verfügbar (${e.message}). Nutze die Geoportail-Links darunter ↗</div>`;
+  }
+
+  // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
+  // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
+  const box = $("beben-box");
   try {
     const start = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
     const r = await withTimeout("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=" + ERDE_REF.lat + "&longitude=" + ERDE_REF.lon + "&maxradiuskm=500&starttime=" + start + "&minmagnitude=1.0&orderby=time&limit=60", 12000);
