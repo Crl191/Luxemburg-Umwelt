@@ -584,6 +584,7 @@ function mondPhase(d = new Date()) {
 }
 
 // ===================== Sternkarte: aktuelle Sicht aus 4 Himmelsrichtungen =====================
+// Weitwinkel-Ansicht (stereografische Projektion, formtreu wie ein Fernglas-Blick).
 // Positionsrechnung komplett lokal im Browser (Sternzeit + Horizontkoordinaten).
 // Katalog: circa 150 hellste Sterne (vereinfachte Koordinaten) + Planeten (mittlere Bahnelemente).
 const SKY_STARS = [["Sirius",6.752,-16.72,-1.46],["Canopus",6.399,-52.70,-0.74],["Rigil Kentaurus",14.660,-60.83,-0.27],["Arcturus",14.261,19.18,-0.05],["Vega",18.616,38.78,0.03],["Capella",5.278,46.00,0.08],["Rigel",5.242,-8.20,0.13],["Procyon",7.655,5.22,0.34],["Betelgeuse",5.919,7.41,0.42],["Achernar",1.629,-57.24,0.46],["Hadar",14.064,-60.37,0.61],["Altair",19.846,8.87,0.76],["Acrux",12.443,-63.10,0.77],["Aldebaran",4.599,16.51,0.86],["Spica",13.420,-11.16,0.97],["Antares",16.490,-26.43,1.06],["Pollux",7.755,28.03,1.14],["Fomalhaut",22.961,-29.62,1.16],["Deneb",20.690,45.28,1.25],["Mimosa",12.795,-59.69,1.25],["Regulus",10.139,11.97,1.35],["Adhara",6.977,-29.30,1.50],["Castor",7.577,31.89,1.58],["Shaula",17.560,-37.10,1.62],["Gacrux",12.519,-57.11,1.64],["Bellatrix",5.419,6.35,1.64],["Elnath",5.438,28.61,1.65],["Miaplacidus",9.220,-69.72,1.67],["Alnilam",5.604,-1.20,1.69],["Alnair",22.137,-46.96,1.74],["Alnitak",5.679,-1.94,1.77],["Alioth",12.900,55.96,1.77],["Dubhe",11.062,61.75,1.79],["Mirfak",3.405,49.86,1.79],["Wezen",7.140,-26.39,1.84],["Sargas",17.715,-43.00,1.87],["Kaus Australis",18.403,-34.38,1.85],["Avior",8.375,-59.51,1.86],["Alkaid",13.792,49.31,1.86],["Menkalinan",5.992,44.95,1.90],["Atria",16.811,-69.03,1.91],["Alhena",6.629,16.40,1.92],["Peacock",20.427,-56.74,1.94],["Polaris",2.530,89.26,1.98],["Mirzam",6.378,-17.96,1.98],["Alphard",9.460,-8.66,1.99],["Hamal",2.120,23.46,2.00],["Diphda",0.726,-17.99,2.04],["Nunki",18.921,-26.30,2.05],["Menkent",14.111,-36.37,2.06],["Alpheratz",0.140,29.09,2.06],["Mirach",1.162,35.62,2.06],["Rasalhague",17.582,12.56,2.08],["Kochab",14.845,74.16,2.08],["Saiph",5.796,-9.67,2.09],["Algol",3.136,40.96,2.12],["Denebola",11.818,14.57,2.14],["Alphecca",15.578,26.71,2.23],["Mizar",13.399,54.99,2.23],["Sadr",20.371,40.26,2.23],["Eltanin",17.943,51.49,2.23],["Schedar",0.675,56.54,2.24],["Almach",2.065,42.33,2.26],["Caph",0.153,59.15,2.27],["Ruchbah",1.430,60.24,2.68],["Segin",1.866,63.19,3.35],["Navi",0.945,60.72,2.47],["Merak",11.031,56.38,2.37],["Phecda",11.897,53.70,2.44],["Megrez",12.257,57.03,3.31],["Thuban",14.073,64.38,3.65],["Pherkad",15.345,71.83,3.05],["Yildun",17.537,86.59,4.36],["Anwar",16.766,82.04,4.23],["Zeta UMi",15.734,77.79,4.32],["Mintaka",5.533,-0.30,2.23],["Zeta Tau",5.627,21.10,3.00],["Plejaden",3.790,24.11,1.60],["Gomeisa",7.453,8.29,2.89],["Aludra",7.404,-29.30,2.45],["Eta Leo",9.760,16.76,3.48],["Algieba",10.333,19.83,2.08],["Adhafera",10.278,23.42,3.44],["Mu Leo",9.880,26.01,3.88],["Zosma",11.235,20.52,2.56],["Chertan",11.234,15.43,3.32],["Zavijava",11.835,1.76,3.61],["Porrima",12.694,-1.45,2.74],["Auva",12.927,3.40,3.38],["Vindemiatrix",13.036,10.96,2.83],["Izar",14.750,27.07,2.35],["Nekkar",15.032,40.39,3.49],["Seginus",14.535,38.31,3.03],["Nusakan",15.463,29.38,3.66],["Theta CrB",15.550,31.09,4.14],["Sheliak",18.834,33.36,3.45],["Sulafat",18.982,32.69,3.24],["Zeta Lyr",18.746,37.60,4.30],["Gienah Cyg",20.770,33.97,2.48],["Fawaris",19.750,45.13,2.87],["Albireo",19.512,27.96,3.05],["Tarazed",19.771,10.61,2.72],["Alshain",19.922,6.41,3.70],["Dschubba",16.005,-22.62,2.29],["Acrab",16.091,-19.81,2.62],["Pi Sco",15.981,-26.11,2.89],["Sigma Sco",16.353,-25.59,2.88],["Larawag",16.836,-34.29,2.29],["Lesath",17.512,-37.30,2.70],["Kaus Media",18.350,-29.83,2.70],["Kaus Borealis",18.466,-25.42,2.81],["Ascella",19.043,-29.88,2.60],["Phi Sgr",18.762,-26.99,3.17],["Alnasl",18.096,-30.42,2.98],["Delta Cru",12.253,-58.75,2.79],["Sheratan",1.911,20.81,2.66],["Mesarthim",1.882,19.29,3.86],["Gamma Per",3.048,53.51,2.93],["Delta Per",3.715,47.79,3.01],["Epsilon Per",3.964,40.01,2.89],["Mahasim",5.996,37.21,2.62],["Hassaleh",4.950,33.16,2.69],["Scheat",23.063,28.08,2.42],["Markab",23.048,15.21,2.49],["Algenib",0.221,15.18,2.83],["Enif",21.736,9.83,2.39],["Alderamin",21.310,62.59,2.45],["Errai",23.660,77.63,3.21],["Alfirk",21.478,70.56,3.23],["Zeta Cep",22.181,58.20,3.35],["Iota Cep",22.828,66.20,3.52],["Zeta Her",16.688,31.60,2.81],["Epsilon Her",17.005,30.93,3.92],["Eta Her",16.715,38.92,3.53],["Pi Her",17.248,36.81,3.16],["Rastaban",17.507,52.30,2.79],["Gienah Crv",12.263,-17.54,2.59],["Algorab",12.497,-16.52,2.95],["Kraz",12.343,-23.40,2.65],["Minkar",12.169,-22.62,3.02],["Alchiba",12.140,-24.73,4.02],["Menkar",3.038,2.98,2.53],["Sadalsuud",22.091,-5.57,2.90],["Sadalmelik",22.096,-0.32,2.95],["Deneb Algedi",21.784,-16.13,2.85],["Zubeneschamali",15.283,-9.38,2.61],["Zubenelgenubi",14.848,-16.04,2.75],["Skat",22.911,-15.82,3.27],["Aspidiske",9.285,-59.27,2.21]];
@@ -687,51 +688,71 @@ window.skyDir=function(dir){window.skyDirName=dir;window.skyDraw();};
 window.skyDraw=function(){
   const cv=document.getElementById("sky-canvas"); if(!cv) return;
   requestAnimationFrame(()=>{
-    const dpr=window.devicePixelRatio||1, W=cv.clientWidth||600, H=340;
+    const dpr=window.devicePixelRatio||1, W=cv.clientWidth||600, H=380;
     cv.width=W*dpr; cv.height=H*dpr;
     const ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
     const now=new Date();
-    const center={N:0,O:90,S:180,W:270}[window.skyDirName];
-    // --- Hintergrund: tiefblauer Nachthimmel-Verlauf ---
-    const grad=ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0,"#05081a"); grad.addColorStop(0.55,"#0a1130"); grad.addColorStop(0.85,"#122046"); grad.addColorStop(1,"#1b2b52");
+    const az0={N:0,O:90,S:180,W:270}[window.skyDirName];
+    const alt0=42, D2R=Math.PI/180;
+    const cx=W/2, cy=H/2+4, R=Math.min(W,H)/2-6;
+    const RMAX=62*D2R, k=R/Math.tan(RMAX/2);
+    // Blickrichtung V, Bildschirm-Basis: right (wachsender Azimut), upv (steigende Höhe)
+    const V=[Math.cos(alt0*D2R)*Math.sin(az0*D2R), Math.cos(alt0*D2R)*Math.cos(az0*D2R), Math.sin(alt0*D2R)];
+    const right=[Math.cos(az0*D2R), -Math.sin(az0*D2R), 0];
+    const upv=[-Math.sin(az0*D2R)*Math.sin(alt0*D2R), -Math.cos(az0*D2R)*Math.sin(alt0*D2R), Math.cos(alt0*D2R)];
+    const proj=(alt,az)=>{
+      const ca=Math.cos(alt*D2R), sa=Math.sin(alt*D2R);
+      const u=[ca*Math.sin(az*D2R), ca*Math.cos(az*D2R), sa];
+      const c=u[0]*V[0]+u[1]*V[1]+u[2]*V[2];
+      const rho=Math.acos(Math.max(-1,Math.min(1,c)));
+      if(rho>RMAX) return null;
+      const s=k/(1+c);
+      return {x: cx+s*(u[0]*right[0]+u[1]*right[1]+u[2]*right[2]),
+              y: cy-s*(u[0]*upv[0]+u[1]*upv[1]+u[2]*upv[2])};
+    };
+    // --- Rahmen: dunkler Rand, Kreis als Blickfeld ---
+    ctx.fillStyle="#04060f"; ctx.fillRect(0,0,W,H);
+    // --- Himmel im Kreis: radialer Verlauf (Horizont warm, Zenit tief) ---
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.clip();
+    const grad=ctx.createRadialGradient(cx,cy+R*0.55,10,cx,cy,R*1.35);
+    grad.addColorStop(0,"#1c2b52"); grad.addColorStop(0.45,"#0d1634"); grad.addColorStop(1,"#04061a");
     ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
     // --- Milchstraßen-Band (galaktische Ebene, weiche Wolken) ---
-    // Panorama-Projektion: zum Zenit hin laufen die Azimute zusammen (dx = Δaz·cos(alt)),
-    // damit Sternbilder oben nicht breitgezogen werden.
-    const proj=(alt,az)=>{ if(alt<-5) return null; let dd=az-center; dd=((dd+180)%360+360)%360-180;
-      const dx=dd*Math.cos(alt*Math.PI/180); if(dx<-45||dx>45) return null;
-      return {x:(dx/90+0.5)*W, y:(90-alt)/95*H}; };
     const rnd=skyRnd(42);
-    ctx.save();
     for(let l=0;l<360;l+=3){
       for(let b=-9;b<=9;b+=3){
-        const eq=skyGalToEq(l,b+ (rnd()-0.5)*2.2);
+        const eq=skyGalToEq(l,b+(rnd()-0.5)*2.2);
         const p=skyAltAz(eq.ra,eq.dec,now);
+        if(p.alt<-6) continue;
         const P=proj(p.alt,p.az); if(!P) continue;
-        const rad=18+rnd()*26;
-        const a=0.028*Math.max(0.25,1-Math.abs(b)/10)*(0.5+rnd()*0.7);
+        const rad=16+rnd()*24;
+        const a=0.030*Math.max(0.25,1-Math.abs(b)/10)*(0.5+rnd()*0.7);
         const gl=ctx.createRadialGradient(P.x,P.y,0,P.x,P.y,rad);
         gl.addColorStop(0,"rgba(190,205,255,"+a+")"); gl.addColorStop(1,"rgba(190,205,255,0)");
         ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(P.x,P.y,rad,0,7); ctx.fill();
       }
     }
-    ctx.restore();
-    // --- Feiner Hintergrund-Funkel (Schwachsterne) ---
+    // --- Feiner Hintergrund-Funkeln ---
     const r2=skyRnd(7);
     ctx.fillStyle="rgba(255,255,255,0.5)";
-    for(let i=0;i<140;i++){ const x=r2()*W, y=r2()*(H-24), rr=r2()<0.85?0.5:0.9;
+    for(let i=0;i<150;i++){ const x=r2()*W, y=r2()*H, rr=r2()<0.85?0.5:0.9;
+      const dx=x-cx, dy=y-cy; if(dx*dx+dy*dy>(R-3)*(R-3)) continue;
       ctx.globalAlpha=0.15+r2()*0.35; ctx.beginPath(); ctx.arc(x,y,rr,0,7); ctx.fill(); }
     ctx.globalAlpha=1;
-    // --- Höhenlinien 30/60° ---
+    // --- Höhenlinien 30/60° (gekrümmte Bögen) ---
     ctx.strokeStyle="rgba(148,163,184,0.16)"; ctx.setLineDash([4,6]);
-    ctx.fillStyle="rgba(148,163,184,0.45)"; ctx.font="10px sans-serif"; ctx.textAlign="left"; ctx.textBaseline="alphabetic";
-    [30,60].forEach(alt=>{ const y=(90-alt)/95*H; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); ctx.fillText(alt+"\u00B0",4,y-3); });
+    ctx.fillStyle="rgba(148,163,184,0.45)"; ctx.font="10px sans-serif"; ctx.textAlign="center";
+    [30,60].forEach(alt=>{ ctx.beginPath(); let first=true;
+      for(let a=az0-80;a<=az0+80;a+=2){ const P=proj(alt,a); if(!P){first=true;continue;}
+        if(first){ctx.moveTo(P.x,P.y);first=false;} else ctx.lineTo(P.x,P.y); }
+      ctx.stroke();
+      const Lp=proj(alt,az0); if(Lp) ctx.fillText(alt+"\u00B0",Lp.x,Lp.y-4);
+    });
     ctx.setLineDash([]);
     // --- Zenit-Markierung ---
-    ctx.fillStyle="rgba(148,163,184,0.55)"; ctx.font="10px sans-serif"; ctx.textAlign="center";
-    ctx.fillText("Zenit",W/2,12); ctx.textBaseline="middle"; ctx.strokeStyle="rgba(148,163,184,0.35)";
-    ctx.beginPath(); ctx.moveTo(W/2-14,16); ctx.lineTo(W/2+14,16); ctx.stroke();
+    const zp=proj(89.9,az0);
+    if(zp){ ctx.fillStyle="rgba(148,163,184,0.55)"; ctx.font="10px sans-serif"; ctx.textAlign="center"; ctx.fillText("Zenit",zp.x,zp.y+13); }
     // --- Sternpositionen ---
     const stars=SKY_STARS.map(s=>Object.assign({n:s[0],ra:s[1],dec:s[2],mag:s[3]},skyAltAz(s[1],s[2],now)));
     const pos=new Map(stars.map(s=>[s.n,s]));
@@ -743,12 +764,11 @@ window.skyDraw=function(){
       ctx.strokeStyle="rgba(110,231,183,0.30)";
       ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke();
     }));
-    // --- Sternbild-Namen (Schwerpunkt der Liniensterne) ---
-    ctx.textAlign="center";
+    // --- Sternbild-Namen ---
     SKY_LINES.forEach(entry=>{
       let sx=0, sy=0, n=0;
       entry[1].forEach(p=>{ const a=pos.get(p[0]); if(!a) return; const P=proj(a.alt,a.az); if(!P) return; sx+=P.x; sy+=P.y; n++; });
-      if(n>=2){ ctx.fillStyle="rgba(110,231,183,0.75)"; ctx.font="italic 10px Georgia, serif";
+      if(n>=2){ ctx.fillStyle="rgba(110,231,183,0.75)"; ctx.font="italic 10px Georgia, serif"; ctx.textAlign="center";
         ctx.fillText(entry[0],sx/n,sy/n-10); }
     });
     // --- Sterne mit Farbe und Glow ---
@@ -764,12 +784,10 @@ window.skyDraw=function(){
       ctx.fillStyle=col; ctx.beginPath(); ctx.arc(P.x,P.y,r*0.42,0,7); ctx.fill();
       if(s.mag<=1.6||s.n==="Plejaden"||s.n==="Polaris"){ ctx.fillStyle="rgba(241,245,249,0.9)"; ctx.font="10.5px sans-serif"; ctx.textAlign="left"; ctx.fillText(s.n,P.x+r+3,P.y-5); }
     });
-    // Plejaden: leicht vergrößerter Halo (Sternhaufen)
     const plj=pos.get("Plejaden"); if(plj){ const P=proj(plj.alt,plj.az); if(P){ const gl=ctx.createRadialGradient(P.x,P.y,0,P.x,P.y,13);
       gl.addColorStop(0,"rgba(147,197,253,0.35)"); gl.addColorStop(1,"rgba(147,197,253,0)");
       ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(P.x,P.y,13,0,7); ctx.fill(); } }
     // --- Planeten ---
-    const info=document.getElementById("sky-info");
     let sonnenHinweis="";
     skyPlanets(now).forEach(pl=>{
       if(pl.name==="Sonne"){ const sp=skyAltAz(pl.ra,pl.dec,now); if(sp.alt>-0.5) sonnenHinweis=" \u2600\uFE0F Die Sonne ist gerade \u00FCber dem Horizont \u2013 die Karte zeigt die aktuelle Konstellation, sichtbar wird sie erst bei Dunkelheit."; return; }
@@ -781,38 +799,47 @@ window.skyDraw=function(){
       ctx.strokeStyle="rgba(255,255,255,0.75)"; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(P.x,P.y,6,0,7); ctx.stroke();
       ctx.fillStyle=pl.col; ctx.font="bold 11px sans-serif"; ctx.textAlign="left"; ctx.fillText(pl.sym+" "+pl.name,P.x+9,P.y);
     });
-    // --- Horizont: Lichtschimmer + Landschafts-Silhouette ---
-    const hy=(90-0)/95*H;
-    const hgl=ctx.createLinearGradient(0,hy-46,0,hy+6);
-    hgl.addColorStop(0,"rgba(125,180,252,0)"); hgl.addColorStop(0.8,"rgba(125,180,252,0.10)"); hgl.addColorStop(1,"rgba(253,186,116,0.10)");
-    ctx.fillStyle=hgl; ctx.fillRect(0,hy-46,W,52);
-    const r3=skyRnd(99);
-    ctx.fillStyle="#060a18"; ctx.beginPath(); ctx.moveTo(0,hy+1);
-    let xx=0; while(xx<W){ const w2=40+r3()*90, h2=4+r3()*10;
-      ctx.quadraticCurveTo(xx+w2/2,hy-h2+ (r3()<0.3?-6:0), Math.min(xx+w2,W), hy+2+r3()*3); xx+=w2; }
-    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
-    // kleine Tannen auf der Silhouette
-    ctx.fillStyle="#04070f";
-    [0.09,0.22,0.36,0.55,0.71,0.86,0.95].forEach(f=>{
-      if(f>0.97) return; const x=f*W, base=hy+6;
-      const t=8+r3()*7;
-      ctx.beginPath(); ctx.moveTo(x,base-t*2); ctx.lineTo(x-t*0.55,base+2); ctx.lineTo(x+t*0.55,base+2); ctx.closePath(); ctx.fill();
-    });
-    // --- Himmelsrichtungen unten ---
-    ctx.fillStyle="rgba(148,163,184,0.85)"; ctx.font="bold 11px sans-serif"; ctx.textBaseline="alphabetic";
+    // --- Horizontbogen + Landschafts-Silhouette ---
+    const horPts=[]; for(let a=az0-80;a<=az0+80;a+=2){ const P=proj(-0.5,a); if(P) horPts.push([P.x,P.y,a]); }
+    if(horPts.length>2){
+      ctx.beginPath();
+      ctx.moveTo(horPts[0][0],horPts[0][1]);
+      horPts.forEach(p=>ctx.lineTo(p[0],p[1]));
+      ctx.lineTo(cx+R+60,cy+R+60); ctx.lineTo(cx-R-60,cy+R+60); ctx.closePath();
+      ctx.fillStyle="#060a18"; ctx.fill();
+      // sanfte Lichtlinie am Horizont
+      ctx.beginPath(); ctx.moveTo(horPts[0][0],horPts[0][1]);
+      horPts.forEach(p=>ctx.lineTo(p[0],p[1]));
+      ctx.strokeStyle="rgba(125,180,252,0.30)"; ctx.lineWidth=1.5; ctx.stroke();
+      // kleine Tannen entlang des Horizontbogens
+      const r3=skyRnd(99); ctx.fillStyle="#04070f";
+      [0.08,0.2,0.34,0.5,0.62,0.78,0.9].forEach(f=>{
+        const idx=Math.floor(f*(horPts.length-1)); const [x,y]=horPts[idx];
+        const t=7+r3()*6;
+        ctx.beginPath(); ctx.moveTo(x,y-t*2); ctx.lineTo(x-t*0.55,y+3); ctx.lineTo(x+t*0.55,y+3); ctx.closePath(); ctx.fill();
+      });
+    }
+    // --- Himmelsrichtungen am Horizontbogen ---
+    ctx.font="bold 11px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
     const dirTxt={N:"Nord \u2B06",O:"Ost \u27A1",S:"S\u00FCd \u2B07",W:"West \u2B05"}[window.skyDirName];
     const nb={N:["NW","NO"],O:["NO","SO"],S:["SO","SW"],W:["SW","NW"]}[window.skyDirName];
-    ctx.textAlign="center"; ctx.fillStyle="rgba(125,211,252,0.9)"; ctx.fillText(dirTxt,W/2,H-10);
-    ctx.fillStyle="rgba(148,163,184,0.7)";
-    ctx.textAlign="left"; ctx.fillText(nb[0],6,H-10);
-    ctx.textAlign="right"; ctx.fillText(nb[1],W-6,H-10);
+    const cP=proj(-3,az0); if(cP){ ctx.fillStyle="rgba(125,211,252,0.9)"; ctx.fillText(dirTxt,cP.x,Math.min(cP.y+15,H-6)); }
+    [[nb[0],-45],[nb[1],45]].forEach(([txt,off])=>{ const P=proj(1,az0+off); if(P){ ctx.fillStyle="rgba(148,163,184,0.8)"; ctx.fillText(txt,P.x,P.y+11); } });
+    ctx.restore();
+    // --- Blickfeld-Rand ---
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,7);
+    ctx.strokeStyle="rgba(51,65,85,0.9)"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy,R+2,0,7);
+    ctx.strokeStyle="rgba(7,11,31,0.9)"; ctx.lineWidth=3; ctx.stroke();
     // --- Button-Zustand + Infozeile ---
     document.querySelectorAll(".skybtn").forEach(b=>b.classList.remove("on"));
     const act=document.getElementById("skybtn-"+window.skyDirName); if(act) act.classList.add("on");
-    if(info) info.innerHTML="Ansicht <b>"+dirTxt+"</b> \u00B7 gilt f\u00FCr <b>"+now.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr</b> \u00B7 oben = Zenit, unten = Horizont (Landschafts-Silhouette), Milchstra\u00DFen-Band als blaue Wolken \u00B7 Sterne farbig nach Spektraltyp"+sonnenHinweis;
+    const info=document.getElementById("sky-info");
+    if(info) info.innerHTML="Weitwinkel-Ansicht <b>"+dirTxt+"</b> (Blickfeld 62\u00B0, formtreu) \u00B7 gilt f\u00FCr <b>"+now.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr</b> \u00B7 gebogener Horizont mit Silhouette, runder Rand = Blickfeld \u00B7 Sterne farbig nach Spektraltyp"+sonnenHinweis;
   });
 };
 window.addEventListener("resize",()=>{ if(document.getElementById("sky-canvas")) window.skyDraw(); });
+
 
 
 async function renderAstro() {
@@ -865,7 +892,7 @@ async function renderAstro() {
         <button class="skybtn" id="skybtn-W" onclick="window.skyDir('W')">⬅️ West</button>
         <button class="skybtn" onclick="window.skyDraw()">🔄 Jetzt</button>
       </div>
-      <canvas id="sky-canvas" style="width:100%;height:340px;border-radius:12px;border:1px solid #334155;background:#070b1f;display:block"></canvas>
+      <canvas id="sky-canvas" style="width:100%;height:380px;border-radius:12px;border:1px solid #334155;background:#070b1f;display:block"></canvas>
       <div id="sky-info" class="hint" style="font-size:.8rem;margin:8px 0"></div>
       ${ex(EXP.sternkarte)}
     </div>
@@ -1192,7 +1219,7 @@ const EXP = {
   iss: "<b>ISS:</b> Die Raumstation fliegt rund 400 km hoch mit etwa 27.600 km/h – ein Erdumlauf dauert ca. 93 Minuten, die Crew sieht 16 Sonnenauf- und -untergänge pro Tag. Die Position wird hier alle 10 Sekunden live abgerufen (wheretheiss.at). Überflüge über Luxemburg: kurz nach Abenddämmerung oder vor Morgengrauen – die ISS sieht dann aus wie ein sehr helles, gleichmäßig ziehendes „Sternchen“.",
   astros: "<b>Erdastreroide:</b> Die NASA listet alle Asteroiden, die dem Erd-Mond-System nahekommen (Katalog NeoWs, Standardeinheit: 1 LD = Erde-Mond-Entfernung = 384.400 km). Die rote Markierung „potentiell gefährlich“ heißt nicht, dass ein Einschlag droht – nur, dass die Bahn künftig genau beobachtet wird. Alles über 19,5 LD Distanz ist völlig alltäglich; unter 1 LD wird es in Fachkreisen spannend.",
   kometen: "<b>Kometen aktuell:</b> Die Helligkeit von Kometen wird in Magnituden (mag) angegeben – <b>je kleiner die Zahl, desto heller</b>. Mit bloßem Auge sind unter dunklem Himmel etwa 6 mag gerade so sichtbar; 10–12 mag braucht ein Teleskop (ab 100 mm Öffnung). Kometen sind Gäs- und Staubkessel aus der Frühzeit des Sonnensystems: Nahe der Sonne verdampft Eis, es bildet sich der Schweif – deshalb werden sie im Perihel (sonnennächster Punkt) am hellsten und können von Woche zu Woche ihre Helligkeit ändern. Die Liste hier ist kuratiert (Stand: Dezember 2026); die verlinkten Live-Quellen aktualisieren sich täglich.",
-  sternkarte: "<b>Sternkarte:</b> Die Karte berechnet live im Browser, wo Sterne und Planeten gerade über Luxemburg stehen – ganz ohne API-Abruf. Dafür wird aus Datum und Uhrzeit die Sternzeit bestimmt und daraus für jeden Stern Himmelshöhe (Altitude) und Himmelsrichtung (Azimut) berechnet. Die Ansicht zeigt je Richtung ein Panorama: unten der Horizont (90° breit), nach oben laufen die Himmelsrichtungen wie in der Natur zum Zenit-Punkt zusammen, damit Sternbilder oben formtreu bleiben. Grüne Linien verbinden die Hauptsterne bekannter Sternbilder. Die fünf Planeten Merkur bis Saturn (Symbol ☿♀♂♃♄) werden aus vereinfachten Bahnelementen berechnet (Genauigkeit ca. 1° – für das Auge völlig ausreichend). Der Katalog umfasst die ca. 150 hellsten Sterne, Positionen auf ca. 0,1° gerundet; der Mond ist (bewusst) nicht eingezeichnet. Am Tag zeigt die Karte die aktuelle Konstellation, sichtbar wird sie erst nach Einbruch der Dunkelheit.",
+  sternkarte: "<b>Sternkarte:</b> Die Karte berechnet live im Browser, wo Sterne und Planeten gerade über Luxemburg stehen – ganz ohne API-Abruf. Dafür wird aus Datum und Uhrzeit die Sternzeit bestimmt und daraus für jeden Stern Himmelshöhe (Altitude) und Himmelsrichtung (Azimut) berechnet. Die Ansicht ist eine Weitwinkel-Sicht (62° Blickfeld, wie ein Fernglas): Blick mittig ca. 42° über dem Horizont in die gewählte Richtung, der gebogene Horizont schließt unten ab. Diese Projektion ist formtreu – Sternbilder erscheinen so, wie das Auge sie sieht. Grüne Linien verbinden die Hauptsterne bekannter Sternbilder. Die fünf Planeten Merkur bis Saturn (Symbol ☿♀♂♃♄) werden aus vereinfachten Bahnelementen berechnet (Genauigkeit ca. 1° – für das Auge völlig ausreichend). Der Katalog umfasst die ca. 150 hellsten Sterne, Positionen auf ca. 0,1° gerundet; der Mond ist (bewusst) nicht eingezeichnet. Am Tag zeigt die Karte die aktuelle Konstellation, sichtbar wird sie erst nach Einbruch der Dunkelheit.",
   lesen: "<b>So liest du dieses Diagramm:</b> Die X-Achse zeigt die Zeit, die Y-Achse den Wert. <b>Dunkle Streifen</b> = Nachtstunden, <b>rote gestrichelte Linie „jetzt“</b> = aktueller Zeitpunkt, links davon 7 Tage Messung, rechts 3 Tage Prognose. Fahre/tippe auf Punkte, um exakte Werte zu sehen.",
   chartAqi: "<b>Was das Diagramm verrät:</b> Der Verlauf zeigt den Tagesrhythmus: niedriger am Morgen, Spitzen im Berufsverkehr (NO₂) und bei Sonne (O₃). Steigt die Kurve über die gelbe Zone (60), ist die Luft für Empfindliche belastend. Kanten im Verlauf kommen vom Modellraster.",
   chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
