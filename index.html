@@ -607,6 +607,20 @@ async function renderAstro() {
         <div id="meteor-box" style="margin-top:6px"></div>
         ${ex(EXP.meteore)}
       </div>
+      <div class="card">
+        <h3>☄️ Kometen aktuell am Himmel ${q(EXP.kometen)}</h3>
+        <div class="hint" style="margin:6px 0">Derzeit beobachtbare Kometen (Stand: Dezember 2026, alle teleskopisch):</div>
+        <table style="width:100%;border-collapse:collapse;font-size:.85rem;margin:4px 0">
+          <tr style="color:#94a3b8"><td style="padding:4px 8px">☄️ <b>2P/Encke</b></td><td style="padding:4px 8px">~10 mag</td><td style="padding:4px 8px">Heller werdend bis Feb 2027 – bestes Fenster Mitte Januar</td></tr>
+          <tr style="color:#94a3b8"><td style="padding:4px 8px">☄️ <b>161P/Hartley-IRAS</b></td><td style="padding:4px 8px">~11 mag</td><td style="padding:4px 8px">Abendhimmel, bis Ende Dezember beobachtbar</td></tr>
+          <tr style="color:#94a3b8"><td style="padding:4px 8px">☄️ <b>C/2024 T5 (ATLAS)</b></td><td style="padding:4px 8px">~12 mag</td><td style="padding:4px 8px">Nur für größere Teleskope</td></tr>
+        </table>
+        <div class="hint" style="font-size:.78rem;margin:6px 0">Mit bloßem Auge ist gerade keiner sichtbar – Live-Quellen für tägliche Updates:</div>
+        ${chip("TheSkyLive · Kometen live", "https://theskylive.com/comets")}
+        ${chip("Heute Nacht sichtbar", "https://theskylive.com/comets-visible-tonight")}
+        ${chip("Aerith · Nordhimmel-Liste", "http://www.aerith.net/comet/future-n.html")}
+        ${ex(EXP.kometen)}
+      </div>
     </div>
     <div class="card" style="margin-bottom:12px">
       <h3>☀️ Sonne aktuell – Weltraumwetter &amp; Polarlicht-Chance ${q(EXP.sonne)}</h3>
@@ -928,6 +942,7 @@ const EXP = {
   meteore: "<b>Sternschnuppen:</b> Meteorschauer entstehen, wenn die Erde jährlich durch die Staubspuren von Kometen fliegt (Geminiden: Asteroid Phaethon). In der Sternschnuppen-Nacht (Peak) sind je Stunde 50–150 Sternschnuppen sichtbar. Beste Beobachtungszeit: nach Mitternacht, wenn die Erde der Staubwolke „entgegenfährt“. Auge: 20 Minuten Dunkeladaption. Die Mondphase entscheidet über die Sichtbarkeit: Bei Vollmond überstrahlt sie die schwächeren Sternschnuppen.",
   iss: "<b>ISS:</b> Die Raumstation fliegt rund 400 km hoch mit etwa 27.600 km/h – ein Erdumlauf dauert ca. 93 Minuten, die Crew sieht 16 Sonnenauf- und -untergänge pro Tag. Die Position wird hier alle 10 Sekunden live abgerufen (wheretheiss.at). Überflüge über Luxemburg: kurz nach Abenddämmerung oder vor Morgengrauen – die ISS sieht dann aus wie ein sehr helles, gleichmäßig ziehendes „Sternchen“.",
   astros: "<b>Erdastreroide:</b> Die NASA listet alle Asteroiden, die dem Erd-Mond-System nahekommen (Katalog NeoWs, Standardeinheit: 1 LD = Erde-Mond-Entfernung = 384.400 km). Die rote Markierung „potentiell gefährlich“ heißt nicht, dass ein Einschlag droht – nur, dass die Bahn künftig genau beobachtet wird. Alles über 19,5 LD Distanz ist völlig alltäglich; unter 1 LD wird es in Fachkreisen spannend.",
+  kometen: "<b>Kometen aktuell:</b> Die Helligkeit von Kometen wird in Magnituden (mag) angegeben – <b>je kleiner die Zahl, desto heller</b>. Mit bloßem Auge sind unter dunklem Himmel etwa 6 mag gerade so sichtbar; 10–12 mag braucht ein Teleskop (ab 100 mm Öffnung). Kometen sind Gäs- und Staubkessel aus der Frühzeit des Sonnensystems: Nahe der Sonne verdampft Eis, es bildet sich der Schweif – deshalb werden sie im Perihel (sonnennächster Punkt) am hellsten und können von Woche zu Woche ihre Helligkeit ändern. Die Liste hier ist kuratiert (Stand: Dezember 2026); die verlinkten Live-Quellen aktualisieren sich täglich.",
   lesen: "<b>So liest du dieses Diagramm:</b> Die X-Achse zeigt die Zeit, die Y-Achse den Wert. <b>Dunkle Streifen</b> = Nachtstunden, <b>rote gestrichelte Linie „jetzt“</b> = aktueller Zeitpunkt, links davon 7 Tage Messung, rechts 3 Tage Prognose. Fahre/tippe auf Punkte, um exakte Werte zu sehen.",
   chartAqi: "<b>Was das Diagramm verrät:</b> Der Verlauf zeigt den Tagesrhythmus: niedriger am Morgen, Spitzen im Berufsverkehr (NO₂) und bei Sonne (O₃). Steigt die Kurve über die gelbe Zone (60), ist die Luft für Empfindliche belastend. Kanten im Verlauf kommen vom Modellraster.",
   chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
