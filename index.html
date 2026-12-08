@@ -132,7 +132,7 @@
         <rect x="640" y="72" width="18" height="28"/><rect x="668" y="84" width="14" height="16"/>
         <rect x="700" y="60" width="22" height="44"/><rect x="730" y="76" width="12" height="28"/>
       </g>
-      <text x="40" y="52" fill="#7dd3fc" font-size="16" font-weight="700" opacity=".9">Stadt Luxemburg · Grund &amp; Bockfiels</text>
+      <text id="heroLoc" x="40" y="52" fill="#7dd3fc" font-size="16" font-weight="700" opacity=".9">Luxemburg</text>
     </svg>
   </div>
 
@@ -604,6 +604,8 @@ async function loadAll() {
     $("banner").innerHTML = (demo ? "<b>Demo-Modus:</b> Live-Daten nicht erreichbar, es werden Beispielwerte angezeigt. " : "<b>Fehler:</b> ") + errs.join(" · ");
   }
   $("updated").textContent = "Aktualisiert: " + new Date().toLocaleTimeString("de-LU") + " · " + loc.name;
+  const heroLoc = document.getElementById("heroLoc");
+  if (heroLoc) heroLoc.textContent = "📍 " + loc.name;
   render();
   renderNowcast(loc.lat, loc.lon);
   loadRadar(loc.lat, loc.lon);
