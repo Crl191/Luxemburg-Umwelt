@@ -1151,6 +1151,7 @@ async function renderErde(force) {
   try {
     if (typeof L === "undefined") throw new Error("Leaflet nicht geladen (CDN blockiert?)");
     const map = L.map("erde-map", { zoomControl: true, attributionControl: true }).setView([49.75, 6.1], 9);
+    window.erdeMap = map; // fuer invalidateSize bei Tab-Wechsel (Karte wird in unsichtbarem Panel initialisiert)
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: "© OpenStreetMap-Mitwirkende · Pegeldaten: geoportail.lu"
@@ -1357,7 +1358,11 @@ $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " act
 $("tabs").addEventListener("click", (e) => {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === e.target));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === e.target.dataset.p));
-  if (e.target.dataset.p === "p-erde") renderErde(false);
+  if (e.target.dataset.p === "p-erde") {
+    renderErde(false);
+    // Leaflet-Karte wurde evtl. im unsichtbaren Panel initialisiert: Groesse neu berechnen
+    if (window.erdeMap) setTimeout(() => window.erdeMap.invalidateSize(), 80);
+  }
 });
 $("p-wetter").classList.add("active");
 $("loc").addEventListener("change", loadAll);
