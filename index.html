@@ -174,6 +174,7 @@
   <div class="panel" id="p-pollen"></div>
   <div class="panel" id="p-wetter"></div>
   <div class="panel" id="p-strahlung"></div>
+  <div class="panel" id="p-verlauf"></div>
 
   <footer>
     <div style="margin-bottom:10px">🟢 Gut · 🟡 Achtung (empfindliche Personen beachten) · 🔴 Schlecht (Belastung reduzieren). Die Ampel-Schwellen folgen WHO- und EU-Richtwerten.</div>
@@ -721,6 +722,7 @@ async function loadAll() {
   const heroLoc = document.getElementById("heroLoc");
   if (heroLoc) heroLoc.textContent = "📍 " + loc.name;
   render();
+  renderVerlauf();
   renderNowcast(loc.lat, loc.lon);
   loadRadar(loc.lat, loc.lon);
 }
@@ -929,7 +931,106 @@ function renderStrahlung() {
     </div>`;
 }
 
-const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "Luftqualität"], ["p-uv", "UV & Strahlung"], ["p-pollen", "Pollen"], ["p-strahlung", "☢️ Radioaktivität"]];
+function verlaufServer() { return (localStorage.getItem("umwelt_server") || "").replace(/\/+$/, ""); }
+function verlaufDays() { return parseInt(localStorage.getItem("umwelt_days") || "7", 10); }
+
+function saveVerlaufServer() {
+  const v = $("verlauf-url").value.trim().replace(/\/+$/, "");
+  if (v) { localStorage.setItem("umwelt_server", v); renderVerlauf(); }
+}
+
+function setVerlaufDays(d) { localStorage.setItem("umwelt_days", String(d)); renderVerlauf(); }
+
+function verlaufSettingsCard(url, days) {
+  const chip = (d) => `<div class="tab${d === days ? " active" : ""}" onclick="setVerlaufDays(${d})" style="padding:6px 14px">${d} Tage</div>`;
+  return `<div class="card" style="margin-bottom:12px"><h3>🖥️ Mein Server</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+      <input id="verlauf-url" type="text" value="${url}" placeholder="http://123.45.67.89"
+        style="flex:1;min-width:200px;background:#1e293b;border:1px solid #334155;border-radius:10px;color:#e2e8f0;padding:8px 12px;font-size:1rem">
+      <button onclick="saveVerlaufServer()">Speichern</button>
+    </div>
+    <div class="hint" style="margin-bottom:8px">Adresse deines Hetzner-Servers (ohne Schrägstrich am Ende). Wird nur in deinem Browser gespeichert.</div>
+    <div style="display:flex;gap:6px">${chip(7)}${chip(14)}${chip(30)}</div>
+  </div>`;
+}
+
+function histLine(rows, val, color, unit) {
+  const w = 1000, h = 200, pad = 26, n = rows.length || 1;
+  const vals = rows.map(val).filter(v => v !== null && v !== undefined && !isNaN(v));
+  if (!vals.length) return `<div class="hint" style="text-align:center;padding:20px">Noch keine Messwerte vorhanden – der Logger schreibt zu jeder vollen Stunde.</div>`;
+  const mn = Math.min(...vals), mx = Math.max(...vals), rg = (mx - mn) || 1;
+  let d = "", area = "", first = null, last = null;
+  rows.forEach((r, i) => {
+    const v = val(r);
+    if (v === null || v === undefined || isNaN(v)) return;
+    const x = pad + i / (n - 1) * (w - 2 * pad), y = h - pad - ((v - mn) / rg) * (h - 2 * pad);
+    d += (d ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+    if (first === null) { first = [x, y, r]; area = `M${x.toFixed(1)} ${h - pad} L${x.toFixed(1)} ${y.toFixed(1)}`; }
+    last = [x, y, r];
+    area += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+  });
+  area += ` L${last[0].toFixed(1)} ${h - pad} Z`;
+  const gid = "lg" + Math.abs(hashStr(color + rows.length)).toString(36);
+  const grid = [0.25, 0.5, 0.75].map(k => {
+    const y = h - pad - k * (h - 2 * pad);
+    return `<line x1="${pad}" y1="${y}" x2="${w - pad}" y2="${y}" stroke="#1e293b" stroke-dasharray="3 5"/>`;
+  }).join("");
+  const fmtT = (r) => (r[0] || "").slice(5, 10);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:220px">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${grid}
+    <path d="${area}" fill="url(#${gid})"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" fill="${color}"><title>${last[2][0]}: ${Math.round(val(last[2]) * 10) / 10} ${unit}</title></circle>
+    <text x="${pad}" y="${h - 8}" fill="#64748b" font-size="10">${fmtT(first[2])}</text>
+    <text x="${w - pad}" y="${h - 8}" fill="#64748b" font-size="10" text-anchor="end">${fmtT(last[2])}</text>
+    <text x="${pad}" y="${pad - 8}" fill="#94a3b8" font-size="11">${mx.toFixed(1)} ${unit}</text>
+    <text x="${pad}" y="${h - pad + 14}" fill="#94a3b8" font-size="11">${mn.toFixed(1)} ${unit}</text>
+  </svg>`;
+}
+
+async function renderVerlauf() {
+  const el = $("p-verlauf");
+  if (!el) return;
+  const url = verlaufServer(), days = verlaufDays();
+  if (!url) {
+    el.innerHTML = `<div class="grid"><div class="card" style="grid-column:1/-1">
+      <h3>📈 Verlauf: deine eigene Mess-Historie</h3>
+      <div class="hint" style="margin-bottom:10px">Dieser Tab zeigt die Messwerte, die <b>dein eigener Server</b> stündlich aufzeichnet – dein privates Umwelt-Tagebuch, unabhängig von jedem Dienst.</div>
+      ${verlaufSettingsCard("", days)}
+      <div class="hint">Server noch nicht eingerichtet? Auf deinem Hetzner-Server:<br>
+      <code style="background:#1e293b;padding:4px 8px;border-radius:6px;display:inline-block;margin-top:6px">git clone https://github.com/Crl191/Luxemburg-Umwelt.git && cd Luxemburg-Umwelt && sudo bash server/install.sh</code></div>
+    </div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="card"><p style="color:#94a3b8"><span class="spin">🔄</span> Verlauf wird geladen… (${url})</p></div>` + verlaufSettingsCard(url, days);
+  try {
+    const r = await fetch(url + "/history?days=" + days);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    const rows = (j.rows || []).slice().reverse();
+    const cols = j.cols || [];
+    const get = (c) => cols.indexOf(c);
+    const aqiI = get("aqi"), pmI = get("pm2_5"), tI = get("temp"), rnI = get("rain"), noI = get("no2");
+    el.innerHTML = verlaufSettingsCard(url, days) + `
+      <div class="grid">
+        ${chartCard("Europäischer AQI – " + rows.length + " Messungen", histLine(rows, r => r[aqiI], "#f0c808", ""), EXP.aqi)}
+        ${chartCard("Feinstaub PM2.5 (µg/m³)", histLine(rows, r => r[pmI], "#fca5a5", "µg/m³"), EXP.pm25)}
+        ${chartCard("Temperatur (°C)", histLine(rows, r => r[tI], "#7dd3fc", "°C"), EXP.temp)}
+        ${chartCard("Niederschlag (mm/h)", histLine(rows, r => r[rnI], "#38bdf8", "mm"), EXP.rain)}
+        ${chartCard("NO₂ – Verkehr (µg/m³)", histLine(rows, r => r[noI], "#a78bfa", "µg/m³"), EXP.no2)}
+      </div>`;
+  } catch (e) {
+    el.innerHTML = verlaufSettingsCard(url, days) + `<div class="card">
+      <h3>⚠️ Server nicht erreichbar</h3>
+      <div class="hint">Konnte ${url} nicht abfragen (${e.message}). Prüfe: läuft die API auf dem Server (per SSH <code>curl http://localhost/health</code>),
+      ist die Hetzner-Firewall für Port 80 offen, und stimmt die Adresse (inkl. <code>http://</code>)?</div></div>`;
+  }
+}
+
+const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "Luftqualität"], ["p-uv", "UV & Strahlung"], ["p-pollen", "Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
 $("tabs").addEventListener("click", (e) => {
