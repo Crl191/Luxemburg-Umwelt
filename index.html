@@ -319,7 +319,7 @@ async function loadRadar(lat, lon) {
       const px = (xf - (cx - N)) * 256, py = (yf - (cy - N)) * 256;
       let baseLayer = "";
       for (let dx = -N; dx <= N; dx++) for (let dy = -N; dy <= N; dy++)
-        baseLayer += `<img style="position:absolute;left:${(dx + N) * 256}px;top:${(dy + N) * 256}px;width:256px;height:256px" src="https://basemaps.cartocdn.com/dark_all/${z}/${cx + dx}/${cy + dy}.png"/>`;
+        baseLayer += `<img style="position:absolute;left:${(dx + N) * 256}px;top:${(dy + N) * 256}px;width:256px;height:256px" src="https://tile.openstreetmap.org/${z}/${cx + dx}/${cy + dy}.png"/>`;
       el.innerHTML = `
         <div style="position:relative;width:100%;max-width:${SIZE}px;margin:0 auto;overflow:hidden;border-radius:10px;aspect-ratio:1/1;background:#0b1120">
           ${baseLayer}
@@ -331,7 +331,7 @@ async function loadRadar(lat, lon) {
           <input type="range" id="radarSlider" min="0" max="${frames.length - 1}" value="${frames.length - 1}" style="flex:1;min-width:180px">
           <button id="radarPlay">▶ Abspielen</button>
         </div>
-        <div class="hint" style="font-size:.8rem;margin-top:6px">Live-Regenradar (RainViewer) über Karte © OpenStreetMap/CARTO · Zoom ${z}: letzte 2 Stunden Messung + ca. 30 Minuten Nowcast. Roter Punkt = dein Standort. Grün = leichter Regen, Gelb/Orange = stark, Blau = Schnee.</div>
+        <div class="hint" style="font-size:.8rem;margin-top:6px">Live-Regenradar (RainViewer) über Karte © OpenStreetMap · Zoom ${z}: letzte 2 Stunden Messung + ca. 30 Minuten Nowcast. Roter Punkt = dein Standort. Grün = leichter Regen, Gelb/Orange = stark, Blau = Schnee.</div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
           <input id="rvkeyInput" type="password" placeholder="RainViewer API-Key (optional)" value="${localStorage.getItem("rvkey") || ""}" style="flex:1;min-width:200px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:.85rem">
           <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern</button>
@@ -1151,9 +1151,9 @@ async function renderErde(force) {
   try {
     if (typeof L === "undefined") throw new Error("Leaflet nicht geladen (CDN blockiert?)");
     const map = L.map("erde-map", { zoomControl: true, attributionControl: true }).setView([49.75, 6.1], 9);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      maxZoom: 18, subdomains: "abcd",
-      attribution: "© OpenStreetMap, © CARTO · Daten: geoportail.lu"
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "© OpenStreetMap-Mitwirkende · Pegeldaten: geoportail.lu"
     }).addTo(map);
     // Treibjagd-Flaechen: nur ueber den amtlichen Geoportail-Dienst (API-Schluessel noetig),
     // deshalb eigener grosser Link zur offiziellen Jagd-Karte (siehe jagdCard oben).
