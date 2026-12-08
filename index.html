@@ -1033,7 +1033,7 @@ async function renderRadiacodeLive() {
     } catch (e) { /* Spektrum optional */ }
     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
       <div class="card" style="text-align:center">
-        <h3>���� Mein RadiaCode – Live ☢️ <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
+        <h3>📡 Mein RadiaCode – Live ☢️ <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
         <div style="font-size:2.6rem;font-weight:800;color:${b2.c};margin:10px 0 2px">${dose.toFixed(3).replace(".", ",")} <span style="font-size:1.1rem;font-weight:600">µSv/h</span></div>
         <div style="display:inline-block;background:${b2.c}22;border:1px solid ${b2.c}66;color:${b2.c};padding:3px 12px;border-radius:999px;font-size:.85rem">${b2.l}</div>
         <div class="hint" style="margin-top:10px">Zählrate: <b>${cps !== null && cps !== undefined ? cps.toFixed(1).replace(".", ",") : "–"} Imp/s</b> · Letzte Messung: <b>${ts}</b> (UTC)</div>
