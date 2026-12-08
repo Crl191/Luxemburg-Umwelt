@@ -607,7 +607,7 @@ const EXP = {
   beta: "<b>Beta-Strahlung</b>: Teilchenstrahlung, in Luft nur wenige Meter reichweit. Wird deshalb nicht ortsfest gemessen, sondern in Laborproben mit Tagen Verzögerung.",
   mydose: "<b>Dein RadiaCode 103 misst live:</b> Die Gamma-Ortsdosisleistung deines eigenen Detektors, minütlich aktualisiert, gespeichert auf deinem eigenen Server. Typischer Wert in Luxemburg: 0,05–0,2 µSv/h. Kurze Ausschläge sind Statistik (Radioaktivität ist ein Zufallsprozess), kein Grund zur Sorge.",
   myspectrum: "<b>Gamma-Spektrum:</b> Jeder Kanal entspricht einer Energie. Der markante Berg bei Kanal ~585 ist Kalium-40 (K-40, 1461 keV) – natürlicherweise in Boden und Baumaterial. Cs-137 (662 keV) stammt aus dem Tschernobyl-Fallout und ist seit 1986 stark abgeklungen, aber mit empfindlichen Spektrometern noch messbar. Die Peak-Lagen sind Näherungen auf Basis der Standard-Kalibrierung.",
-  beben: "<b>Erdbeben um Luxemburg:</b> Live-Daten des USGS-Erdbebenkatalogs (offene API), Radius 500 km um Luxemburg, letzte 30 Tage. Luxemburg selbst ist erdbebenarm, aber die Eifel (Vulkangebiet), die Vogesen und das Rheingraben-System erzeugen regelmäßige kleine Beben – meist so schwach, dass sie niemand spürt. Magnitude (M) ist logarithmisch: M4 ist rund 10-mal stärker als M3. Ab etwa M4,5 in Fluchtiefe werden Beben in der Region spürbar.",
+  beben: "<b>Erdbeben um Luxemburg:</b> Live-Daten der Kataloge von USGS und EMSC (offene APIs), Radius 500 km um Luxemburg, letzte 90 Tage. Luxemburg selbst ist erdbebenarm, aber die Eifel (Vulkangebiet), die Vogesen und das Rheingraben-System erzeugen regelmäßige kleine Beben – meist so schwach, dass sie niemand spürt. Magnitude (M) ist logarithmisch: M4 ist rund 10-mal stärker als M3. Ab etwa M4,5 in Fluchtiefe werden Beben in der Region spürbar. Längere Ladezeit oder ein stiller Katalog ist normal: die Region ist oft wochenlang völlig ruhig.",
   pegel: "<b>Flusspegel:</b> Die Administration de la gestion de l'eau (AGE) betreibt über 50 Messstationen an Sûre, Mosel, Our, Alzette & Co. Die Live-Graphen auf inondations.lu zeigen Wasserstand und Abfluss je Pegel. Schönes Zusammenspiel mit deiner Regenkurve im Verlauf: Starkregen im Einzugsgebiet lässt die Pegel oft erst 1–2 Tage später ansteigen.",
   baden: "<b>Badewasser-Qualität:</b> Luxemburgs Badegewässer gehören laut Europäischer Umweltagentur (EEA) zur europäischen Spitzengruppe: mindestens 90 % der Binnen-Badestellen sind „ausgezeichnet“, alle erfüllen die EU-Mindestanforderungen. Gemessen werden vor allem E. coli und intestinale Enterokokken (Hinweis auf fäkale Verunreinigung). Aktuelle Messwerte der Badestellen liefert baignade.lu des Gesundheitsministeriums.",
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
@@ -1094,21 +1094,48 @@ async function renderErde(force) {
       </div>
     </div>`;
 
-  // Erdbeben: USGS-Katalog, 500 km um Luxemburg, letzte 30 Tage (offene API, CORS-faehig)
+  // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
+  // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
+  const bebenBox = `<div id="beben-box" class="card" style="margin-bottom:12px">
+    <h3>🌍 Erdbeben – 500 km um Luxemburg (90 Tage) ${q(EXP.beben)}</h3>
+    <p style="color:#94a3b8"><span class="spin">🔄</span> Katalog wird abfragt (bis 12 s)…</p>
+  </div>`;
+  el.innerHTML = bebenBox + el.innerHTML.replace(`<div class="card" style="margin-bottom:12px"><p style="color:#94a3b8"><span class="spin">🔄</span> Erdbeben-Daten werden geladen…</p></div>`, "");
+  const box = $("beben-box");
+  const withTimeout = (url, ms) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    return fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(t));
+  };
   try {
-    const start = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-    const r = await fetch("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=" + ERDE_REF.lat + "&longitude=" + ERDE_REF.lon + "&maxradiuskm=500&starttime=" + start + "&minmagnitude=1.5&orderby=time&limit=40");
+    const start = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+    const r = await withTimeout("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=" + ERDE_REF.lat + "&longitude=" + ERDE_REF.lon + "&maxradiuskm=500&starttime=" + start + "&minmagnitude=1.0&orderby=time&limit=60", 12000);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
-    const evs = (j.features || []).map(f => ({
-      mag: f.properties.mag,
-      place: f.properties.place || "unbekannt",
-      depth: Math.round((f.geometry.coordinates[2] || 0)),
-      time: f.properties.time,
-      url: f.properties.url,
+    let evs = (j.features || []).map(f => ({
+      mag: f.properties.mag, place: f.properties.place || "unbekannt",
+      depth: Math.round((f.geometry.coordinates[2] || 0)), time: f.properties.time,
+      url: f.properties.url, src: "USGS",
       dist: distKm(f.geometry.coordinates[1], f.geometry.coordinates[0]),
     }));
-    const list = evs.slice(0, 12).map(e => {
+    // EMSC (europaeischer Katalog, erfasst kleinere Beben) - best-effort
+    try {
+      const r2 = await withTimeout("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=" + ERDE_REF.lat + "&longitude=" + ERDE_REF.lon + "&maxradiuskm=400&starttime=" + start + "&orderby=time&limit=60", 12000);
+      if (r2.ok) {
+        const j2 = await r2.json();
+        (j2.features || []).forEach(f => {
+          const p = f.properties || {};
+          evs.push({
+            mag: (p.mag || {}).value ?? p.mag, place: (p.flynn_region || "") + (p.evtype === "ke" ? " (Vulkan)" : ""),
+            depth: Math.round(f.geometry?.coordinates?.[2] || 0), time: Date.parse(p.time),
+            url: p.url || "https://www.seismicportal.eu", src: "EMSC",
+            dist: distKm(f.geometry.coordinates[1], f.geometry.coordinates[0]),
+          });
+        });
+      }
+    } catch (e2) { /* EMSC optional (CORS/Verfuegbarkeit) */ }
+    evs = evs.filter(e => e.mag !== null && e.mag !== undefined && !isNaN(e.time)).sort((a, b) => b.time - a.time).slice(0, 14);
+    const list = evs.map(e => {
       const b = bebenBadge(e.mag);
       const ago = Math.round((Date.now() - e.time) / 864e5);
       return `<tr>
@@ -1116,24 +1143,21 @@ async function renderErde(force) {
         <td style="padding:5px 8px">${e.place.replace(/^.* of /, "")}</td>
         <td style="padding:5px 8px;color:#94a3b8">${e.dist} km · ${e.depth} km tief</td>
         <td style="padding:5px 8px;color:#94a3b8">${ago === 0 ? "heute" : ago + " T."}</td>
-        <td style="padding:5px 8px"><a href="${e.url}" target="_blank" rel="noreferrer" style="color:#7dd3fc">↗</a></td>
+        <td style="padding:5px 8px"><a href="${e.url}" target="_blank" rel="noreferrer" style="color:#7dd3fc">${e.src} ↗</a></td>
       </tr>`;
     }).join("");
     const maxM = evs.length ? Math.max(...evs.map(e => e.mag)) : null;
-    const bebenCard = `
-      <div class="card" style="margin-bottom:12px">
-        <h3>🌍 Erdbeben – 500 km um Luxemburg (30 Tage) ${q(EXP.beben)}</h3>
-        <div class="hint" style="margin:6px 0">${evs.length} Beben im Zeitraum${maxM ? ", stärkstes: <b>M " + maxM.toFixed(1) + "</b>" : ""} – Quelle: USGS-Erdbebenkatalog</div>
-        ${evs.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.9rem">
-          <thead><tr style="color:#64748b;text-align:left"><th style="padding:5px 8px">Stärke</th><th style="padding:5px 8px">Region</th><th style="padding:5px 8px">Entfernung/Tiefe</th><th style="padding:5px 8px">Zeit</th><th></th></tr></thead>
-          <tbody>${list}</tbody></table></div>`
-          : `<div class="hint">Keine Erdbeben M ≥ 1,5 in den letzten 30 Tagen im Umkreis – die Region ist gerade ruhig. 🌙</div>`}
-        ${ex(EXP.beben)}
-      </div>`;
-    el.innerHTML = bebenCard + el.innerHTML;
+    box.innerHTML = `
+      <h3>🌍 Erdbeben – 500 km um Luxemburg (90 Tage) ${q(EXP.beben)}</h3>
+      <div class="hint" style="margin:6px 0">${evs.length} Beben${maxM ? ", stärkstes: <b>M " + maxM.toFixed(1) + "</b>" : ""} – Quelle(n): USGS- und EMSC-Katalog${evs.length ? "" : " (EMSC nicht erreichbar)"}</div>
+      ${evs.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.9rem">
+        <thead><tr style="color:#64748b;text-align:left"><th style="padding:5px 8px">Stärke</th><th style="padding:5px 8px">Region</th><th style="padding:5px 8px">Entfernung/Tiefe</th><th style="padding:5px 8px">Zeit</th><th></th></tr></thead>
+        <tbody>${list}</tbody></table></div>`
+        : `<div class="hint" style="margin:8px 0">Keine Erdbeben M ≥ 1 in den letzten 90 Tagen im Umkreis – die Region ist gerade wirklich ruhig. 🌙 Die Eifel, Vogesen und der Rheingraben erzeugen aber regelmäßig kleine Beben; sobald eines auftritt, erscheint es hier automatisch.</div>`}
+      ${ex(EXP.beben)}`;
   } catch (e) {
-    el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>🌍 Erdbeben</h3>
-      <div class="hint">USGS-Katalog nicht erreichbar (${e.message}). <a href="https://earthquake.usgs.gov/earthquakes/map/?extent=45.1,1.4&extent=52.9,11.1" target="_blank" rel="noreferrer" style="color:#7dd3fc">Zur Live-Karte ↗</a></div></div>` + el.innerHTML;
+    box.innerHTML = `<h3>🌍 Erdbeben</h3>
+      <div class="hint">Katalog nicht erreichbar (${e.name === "AbortError" ? "Zeitlimit 12 s überschritten" : e.message}). <a href="https://earthquake.usgs.gov/earthquakes/map/?extent=45.1,1.4&extent=52.9,11.1" target="_blank" rel="noreferrer" style="color:#7dd3fc">Zur USGS-Live-Karte ↗</a></div>`;
   }
 }
 
