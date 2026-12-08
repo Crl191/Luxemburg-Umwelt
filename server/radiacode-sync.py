@@ -11,6 +11,12 @@ Start:
 
 Konfiguration: die Werte unten anpassen (SERVER, TOKEN, optional BT_ADDR).
 
+Hinweise zur Datenquelle:
+    data_buf() liefert die Dosisrate in R/h (Ruentgen pro Stunde, vgl.
+    offizielles narodmon-Beispiel der Bibliothek). Hintergrundstrahlung
+    ~0,1 uSv/h entspricht nur 0,00001 R/h. Wir rechnen deshalb mit
+    Faktor 10.000 nach uSv/h um (1 R ~ 0,01 Sv).
+
 Rueckwirkende Uebernahme (Backfill):
     Beim Start wird die im Geraet gespeicherte Mess-Historie ausgelesen
     und alle noch nicht auf dem Server vorhandenen Zeitstempel nachgeliefert.
@@ -30,6 +36,9 @@ SPECTRUM_EVERY = 3600           # Sekunden zwischen Spektrum-Uebertragungen
 BT_ADDR = None                  # z.B. "AB:CD:12:34:EF:56", oder None fuer USB
 BACKFILL = True                 # Geraet-Historie beim Start nachladen
 # =======================================
+
+# data_buf() liefert R/h; 1 R ~ 0,01 Sv => R/h * 10000 = uSv/h
+DOSE_FACTOR = 10000.0
 
 
 def utc_ts():
@@ -83,7 +92,7 @@ def backfill(rc):
         if ts in known:
             continue
         try:
-            push(entry.dose_rate, entry.count_rate, ts=ts)
+            push(entry.dose_rate * DOSE_FACTOR, entry.count_rate, ts=ts)
             known.add(ts)
             sent += 1
         except Exception as e:
@@ -93,12 +102,12 @@ def backfill(rc):
 
 def read_now(rc):
     """Aktuelle Dosisrate (uSv/h) und Count-Rate (cps) aus dem Geraet lesen.
-    data_buf() liefert die letzten Messpunkte; der letzte ist der aktuelle."""
+    data_buf() liefert R/h -> Umrechnung nach uSv/h."""
     buf = rc.data_buf()
     if not buf:
         raise RuntimeError("Geraet liefert keine Daten (data_buf leer)")
     last = buf[-1]
-    return last.dose_rate, last.count_rate
+    return last.dose_rate * DOSE_FACTOR, last.count_rate
 
 
 def main():
