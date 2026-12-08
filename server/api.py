@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
-"""Mini-API: liefert die aufgezeichnete Messwert-Historie als JSON.
-Port/Bindung ueber Umgebungsvariablen steuerbar:
-  API_PORT (Standard 8080), API_BIND (Standard 127.0.0.1)
-Nur Python-Standardbibliothek, CORS offen fuer die App."""
+"""Umwelt-API: Messwert-Historie als JSON + Push-Endpunkt fuer den RadiaCode.
+Laeuft hinter Caddy (HTTPS) oder direkt (HTTP). Nur Python-Standardbibliothek."""
 import json
 import os
+import secrets
 import sqlite3
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 BASE = Path(__file__).resolve().parent
 DB = BASE / "data" / "umwelt.sqlite"
+TOKEN_FILE = BASE / "push_token.txt"
 
 PORT = int(os.environ.get("API_PORT", "8080"))
 BIND = os.environ.get("API_BIND", "127.0.0.1")
 
 COLS = ["ts", "aqi", "pm2_5", "pm10", "no2", "o3", "uv_index",
         "temp", "rain", "humidity", "wind"]
+RC_COLS = ["ts", "dose_rate", "count_rate"]
 
 
 def ensure_db():
-    """DB anlegen, falls sie fehlt, damit /health nie abstuerzt."""
+    """Alle Tabellen anlegen, falls sie fehlen."""
     DB.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB) as con:
         con.execute("""CREATE TABLE IF NOT EXISTS measurements (
@@ -29,6 +31,33 @@ def ensure_db():
             aqi REAL, pm2_5 REAL, pm10 REAL, no2 REAL, o3 REAL, uv_index REAL,
             temp REAL, rain REAL, humidity REAL, wind REAL
         )""")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_ts ON measurements(ts)")
+        con.execute("""CREATE TABLE IF NOT EXISTS radiacode (
+            ts TEXT PRIMARY KEY,
+            dose_rate REAL, count_rate REAL
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS radiacode_spectrum (
+            ts TEXT PRIMARY KEY,
+            spectrum TEXT
+        )""")
+
+
+def load_token():
+    """Push-Token laden oder einmalig erzeugen (Datei bleibt danach fix)."""
+    if TOKEN_FILE.exists():
+        return TOKEN_FILE.read_text().strip()
+    tok = secrets.token_hex(16)
+    TOKEN_FILE.write_text(tok + "\n")
+    return tok
+
+
+PUSH_TOKEN = load_token()
+
+
+def rc_ts(now=None):
+    """UTC-Zeitstempel auf die Minute gerundet."""
+    dt = now or datetime.now(timezone.utc)
+    return dt.strftime("%Y-%m-%dT%H:%M")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -38,6 +67,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
@@ -46,7 +76,10 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/health":
             with sqlite3.connect(DB) as con:
                 n = con.execute("SELECT COUNT(*) FROM measurements").fetchone()[0]
-            return self._json({"ok": True, "measurements": n})
+                r = con.execute("SELECT COUNT(*) FROM radiacode").fetchone()[0]
+                s = con.execute("SELECT COUNT(*) FROM radiacode_spectrum").fetchone()[0]
+            return self._json({"ok": True, "measurements": n,
+                               "radiacode": r, "spectra": s})
         if u.path == "/history":
             q = parse_qs(u.query)
             days = min(int(q.get("days", ["7"])[0]), 3650)
@@ -56,7 +89,54 @@ class Handler(BaseHTTPRequestHandler):
                     f"ORDER BY ts DESC LIMIT ?", (days * 24,)
                 ).fetchall()
             return self._json({"cols": COLS, "rows": rows})
-        self._json({"error": "not found", "paths": ["/health", "/history?days=N"]}, 404)
+        if u.path == "/radiacode":
+            q = parse_qs(u.query)
+            days = min(int(q.get("days", ["7"])[0]), 3650)
+            with sqlite3.connect(DB) as con:
+                rows = con.execute(
+                    f"SELECT {','.join(RC_COLS)} FROM radiacode "
+                    f"ORDER BY ts DESC LIMIT ?", (days * 1440,)
+                ).fetchall()
+            return self._json({"cols": RC_COLS, "rows": rows})
+        if u.path == "/spectrum":
+            with sqlite3.connect(DB) as con:
+                row = con.execute(
+                    "SELECT ts, spectrum FROM radiacode_spectrum ORDER BY ts DESC LIMIT 1"
+                ).fetchone()
+            if not row:
+                return self._json({"ts": None, "channels": [], "counts": []})
+            spec = json.loads(row[1])
+            return self._json({"ts": row[0],
+                               "channels": [c for c, _ in spec],
+                               "counts": [n for _, n in spec]})
+        self._json({"error": "not found",
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum"]}, 404)
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path != "/push":
+            return self._json({"error": "not found"}, 404)
+        if self.headers.get("X-Token") != PUSH_TOKEN:
+            return self._json({"error": "unauthorized"}, 401)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            data = json.loads(self.rfile.read(length))
+        except Exception:
+            return self._json({"error": "bad json"}, 400)
+        ts = data.get("ts") or rc_ts()
+        dose = data.get("dose_rate")
+        cps = data.get("count_rate")
+        if dose is None or not isinstance(dose, (int, float)):
+            return self._json({"error": "dose_rate missing"}, 400)
+        with sqlite3.connect(DB) as con:
+            con.execute("INSERT OR REPLACE INTO radiacode VALUES (?,?,?)",
+                        (ts, dose, cps))
+            spec = data.get("spectrum")
+            if spec:
+                hour = ts[:13] + ":00"
+                con.execute("INSERT OR REPLACE INTO radiacode_spectrum VALUES (?,?)",
+                            (hour, json.dumps(spec)))
+        return self._json({"ok": True, "stored": ts})
 
     def log_message(self, *a):
         pass
@@ -64,5 +144,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ensure_db()
-    print(f"API laeuft auf http://{BIND}:{PORT}  (Pfade: /health, /history)")
+    print(f"API laeuft auf http://{BIND}:{PORT}")
+    print("Pfade: /health, /history?days=N, /radiacode?days=N, /spectrum, POST /push")
     ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()
