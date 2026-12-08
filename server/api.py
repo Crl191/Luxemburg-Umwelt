@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Mini-API: liefert die aufgezeichnete Messwert-Historie als JSON.
-Laeuft lokal auf 127.0.0.1:8080; Caddy davor besorgt HTTPS auf 443.
+Port/Bindung ueber Umgebungsvariablen steuerbar:
+  API_PORT (Standard 8080), API_BIND (Standard 127.0.0.1)
 Nur Python-Standardbibliothek, CORS offen fuer die App."""
 import json
+import os
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,8 +13,22 @@ from urllib.parse import parse_qs, urlparse
 BASE = Path(__file__).resolve().parent
 DB = BASE / "data" / "umwelt.sqlite"
 
+PORT = int(os.environ.get("API_PORT", "8080"))
+BIND = os.environ.get("API_BIND", "127.0.0.1")
+
 COLS = ["ts", "aqi", "pm2_5", "pm10", "no2", "o3", "uv_index",
         "temp", "rain", "humidity", "wind"]
+
+
+def ensure_db():
+    """DB anlegen, falls sie fehlt, damit /health nie abstuerzt."""
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(DB) as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS measurements (
+            ts TEXT PRIMARY KEY,
+            aqi REAL, pm2_5 REAL, pm10 REAL, no2 REAL, o3 REAL, uv_index REAL,
+            temp REAL, rain REAL, humidity REAL, wind REAL
+        )""")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -47,5 +63,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("API laeuft auf http://127.0.0.1:8080  (Pfade: /health, /history)")
-    ThreadingHTTPServer(("127.0.0.1", 8080), Handler).serve_forever()
+    ensure_db()
+    print(f"API laeuft auf http://{BIND}:{PORT}  (Pfade: /health, /history)")
+    ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()
