@@ -503,6 +503,11 @@ function refreshWarns() {
     items.push({ icon: "☀️", txt: `UV-Index sehr hoch (${Math.round(c.uv_index)})`, when: "aktuell", col: "#fb923c" });
   if (typeof window.rcDose === "number" && window.rcDose > 0.3)
     items.push({ icon: "☢️", txt: `Erhöhte Strahlung: ${window.rcDose.toFixed(3).replace(".", ",")} µSv/h`, when: "RadiaCode live", col: "#4ade80" });
+  // --- Hochwasser-Alarmstufen der AGE-Pegel (heichwaasser.lu) ---
+  (window.floodWarns || []).forEach(f => items.push({
+    icon: "🌊", txt: `Hochwasser-Alarm Stufe ${f.stufe}: ${f.river} bei ${f.city} (${Math.round(f.v)} cm)`,
+    when: "AGE-Pegel, live (15-Min-Takt)", col: f.col
+  }));
   // --- Wetterwarnungen der naechsten 48 Stunden ---
   const wt = computeWarnings().slice(0, 4);
   items.push(...wt.map(w => ({ ...w, when: w.when ? "ab " + w.when : "demnächst" })));
@@ -518,6 +523,26 @@ function refreshWarns() {
         <div style="font-weight:700;margin-top:4px">${w.txt}</div>
         <div style="font-size:.78rem;opacity:.75;margin-top:2px">${w.when}</div>
       </div>`).join("") + `</div>`;
+}
+
+/* Hochwasser-Fruehwarnung: prueft beim App-Start die Alarmstufen aller AGE-Pegel
+   (offizielle heichwaasser.lu-API) und feuert Popups, wenn Stufe 1/2 erreicht ist */
+async function fetchFloodWarns() {
+  try {
+    const r = await fetch("https://heichwaasser.lu/api/v1/rivers");
+    if (!r.ok) return;
+    const rivers = await r.json();
+    const fw = [];
+    (rivers || []).forEach(rv => (rv.stations || []).forEach(st => {
+      const cur = st.current && st.current.value;
+      const lv = (st.alert_levels || []).map(a => a.value).sort((a, b) => a - b);
+      if (cur === null || cur === undefined || !lv.length) return;
+      if (lv.length >= 2 && cur >= lv[1]) fw.push({ river: rv.name, city: st.city, stufe: 2, v: cur, col: "#f87171" });
+      else if (cur >= lv[0]) fw.push({ river: rv.name, city: st.city, stufe: 1, v: cur, col: "#f0c808" });
+    }));
+    window.floodWarns = fw.slice(0, 6); // max. 6 Karten, damit es uebersichtlich bleibt
+    refreshWarns();
+  } catch (e) { /* Hochwasser-API optional - ohne sie laeuft die App normal weiter */ }
 }
 
 function card(title, value, unit, b, hint, exp, amp, wm) {
@@ -1534,6 +1559,7 @@ function startAutoRefresh() {
 loadAll();
 startAutoRefresh();
 renderErde(false);
+fetchFloodWarns();
 </script>
 </body>
 </html>
