@@ -1093,7 +1093,7 @@ async function renderErde(force) {
     <div class="card" style="margin-bottom:12px">
       <h3>🗺️ Live-Karte Luxemburg: Flusspegel ${q(EXP.pegel)}</h3>
       <div class="hint" style="margin:6px 0">Karte verschieben und zoomen (Maus/Touch). <b style="color:#4ade80">🟢 Normal</b> · <b style="color:#f0c808">🟡 Stufe 1</b> · <b style="color:#f87171">🔴 Stufe 2</b> – Punkte anklicken für Live-Messwert, Tendenz und Schwellen.</div>
-      <div id="erde-map" style="height:280px;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
+      <div id="erde-map" style="height:300px;max-width:660px;margin:0 auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
         <span id="pegel-toggle" class="tab active" style="cursor:pointer;padding:6px 14px">🔵 Pegel-Stationen</span>
         <span id="map-status" style="color:#94a3b8;font-size:.8rem"></span>
@@ -1159,8 +1159,10 @@ async function renderErde(force) {
   // Interaktive Karte: Leaflet mit Treibjagd-WMS-Overlay + Pegel-Stationen
   try {
     if (typeof L === "undefined") throw new Error("Leaflet nicht geladen (CDN blockiert?)");
-    const map = L.map("erde-map", { zoomControl: true, attributionControl: true }).setView([49.75, 6.1], 9);
+    const map = L.map("erde-map", { zoomControl: true, attributionControl: true }).fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [8, 8] });
     window.erdeMap = map; // fuer invalidateSize bei Tab-Wechsel (Karte wird in unsichtbarem Panel initialisiert)
+    // Nach dem initialen Einrahmen: eigene Navigation des Nutzers merken (kein Reset mehr)
+    map.on("dragend zoomend", () => { window.erdeMapTouched = true; });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: "© OpenStreetMap-Mitwirkende · Pegeldaten: geoportail.lu"
@@ -1416,7 +1418,10 @@ $("tabs").addEventListener("click", (e) => {
   if (e.target.dataset.p === "p-erde") {
     renderErde(false);
     // Leaflet-Karte wurde evtl. im unsichtbaren Panel initialisiert: Groesse neu berechnen
-    if (window.erdeMap) setTimeout(() => window.erdeMap.invalidateSize(), 80);
+    if (window.erdeMap) setTimeout(() => {
+      window.erdeMap.invalidateSize();
+      if (!window.erdeMapTouched) window.erdeMap.fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [8, 8] });
+    }, 80);
   }
 });
 $("p-wetter").classList.add("active");
