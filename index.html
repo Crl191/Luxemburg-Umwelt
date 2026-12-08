@@ -421,6 +421,24 @@ function weatherScene(code, isNight) {
   </svg>`;
 }
 
+const SVS_IDS = { 2025: 5415, 2026: 5587, 2027: 5691 };
+
+function moonImg(d, size) {
+  const p = moonFrac(d);
+  const year = d.getUTCFullYear();
+  const id = SVS_IDS[year];
+  if (!id) return drawMoon(p, size);
+  const hour = Math.min(Math.floor((d.getTime() - Date.UTC(year, 0, 1)) / 3600000) + 1, 8760);
+  const base = Math.floor(id / 100) * 100;
+  const url = `https://svs.gsfc.nasa.gov/vis/a000000/a00${base}/a00${id}/frames/730x730_1x1_30p/moon.${String(hour).padStart(4, "0")}.jpg`;
+  return `<span style="position:relative;display:inline-block;width:${size}px;height:${size}px">
+    <span style="position:absolute;inset:0">${drawMoon(p, size)}</span>
+    <img src="${url}" alt="Mond (NASA-SVS-Rendering)" loading="lazy"
+      style="position:relative;width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;background:#0f172a"
+      onerror="this.style.display='none'">
+  </span>`;
+}
+
 function computeWarnings(H) {
   const warns = [];
   const W = HOURLY_W || [];
@@ -732,7 +750,7 @@ function render() {
     const dt = new Date(d.d + "T12:00");
     const p = moonFrac(dt);
     return `<div style="text-align:center">
-      ${drawMoon(p, 56)}
+      ${moonImg(dt, 56)}
       <div style="font-size:.8rem;color:#94a3b8;margin-top:4px">${i === 0 ? "Heute" : dayNames[dt.getDay()]}</div>
       <div style="font-size:.68rem;color:#64748b">${MOON_NAMES[Math.round(p * 8) % 8]}</div>
     </div>`;
@@ -754,7 +772,7 @@ function render() {
         ${card("🧭 Windrichtung", dirName + " (" + fmt(windDir, 0) + "°)", "", null, null,
           `<div style="display:inline-block;font-size:1.4rem;color:#38bdf8;transform:rotate(${(windDir ?? 0)}deg)">↑</div> Richtung, aus der der Wind kommt`, null, "🧭")}
         ${card("🌙 " + moonName, moonIll + " %", "beleuchtet", null,
-          `<div style="display:flex;gap:2px">${drawMoon(moonP, 64)}</div> Aktueller Mondstand – Schattenanschlag der Sonne, lokal berechnet`, null, "🌌")}
+          `<div style="display:flex;gap:2px">${moonImg(new Date(), 64)}</div> Aktueller Mondstand – NASA-Rendering (SVS/LRO); lokal gezeichnete Ansicht als Ersatzbild`, null, "🌌")}
       </div>`
     : "";
 
