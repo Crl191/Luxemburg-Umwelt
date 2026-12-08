@@ -198,6 +198,22 @@ function useGPS() {
   }, { enableHighAccuracy: true, timeout: 10000 });
 }
 
+async function reverseGeocode(lat, lon) {
+  const fallback = "Mein Standort (" + lat.toFixed(3) + ", " + lon.toFixed(3) + ")";
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=14&accept-language=de`, { headers: { "Accept": "application/json" } });
+    if (!r.ok) return fallback;
+    const j = await r.json();
+    const a = j.address || {};
+    const viertel = a.suburb || a.neighbourhood || a.quarter || a.city_district || "";
+    const ort = a.city || a.town || a.village || a.municipality || a.county || "";
+    const name = [viertel, ort].filter(Boolean).join(", ");
+    return name || a.country || fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
 function lonToTileX(lon, z) { return Math.floor((lon + 180) / 360 * 2 ** z); }
 function latToTileY(lat, z) { const r = Math.sin(lat * Math.PI / 180); return Math.floor((0.5 - Math.log((1 + r) / (1 - r)) / (4 * Math.PI)) * 2 ** z); }
 
@@ -579,7 +595,13 @@ function makeDemo() {
 
 async function loadAll() {
   const sel = $("loc").value;
-  const loc = (sel === "__gps" && GPS) ? { key: "gps", ...GPS, name: "Mein Standort (" + GPS.lat.toFixed(3) + ", " + GPS.lon.toFixed(3) + ")" } : (LOCS.find(l => l.key === sel) || LOCS[0]);
+  let loc;
+  if (sel === "__gps" && GPS) {
+    loc = { key: "gps", ...GPS, name: "Standort wird ermittelt…" };
+    loc.name = await reverseGeocode(GPS.lat, GPS.lon);
+  } else {
+    loc = LOCS.find(l => l.key === sel) || LOCS[0];
+  }
   $("banner").style.display = "none";
   $("updated").textContent = "Lade Daten…";
   const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}` +
