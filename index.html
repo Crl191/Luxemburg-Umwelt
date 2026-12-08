@@ -1157,15 +1157,24 @@ async function renderErde(force) {
     </div>`;
 
   // Interaktive Karte: Leaflet mit Treibjagd-WMS-Overlay + Pegel-Stationen
+  // Karte erst initialisieren, wenn der Tab sichtbar ist (sonst rechnet Leaflet
+  // mit Null-Groesse und rahmt Luxemburg falsch ein). Aufgeruf via Tab-Klick.
+  window.erdeMapInit = () => {
   try {
     if (typeof L === "undefined") throw new Error("Leaflet nicht geladen (CDN blockiert?)");
     const map = L.map("erde-map", { zoomControl: true, attributionControl: true }).fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [8, 8] });
-    window.erdeMap = map; // fuer invalidateSize bei Tab-Wechsel (Karte wird in unsichtbarem Panel initialisiert)
-    // Nach dem initialen Einrahmen: eigene Navigation des Nutzers merken (kein Reset mehr)
-    map.on("dragend zoomend", () => { window.erdeMapTouched = true; });
+    window.erdeMap = map;
+    // Eigene Navigation merken (kein Auto-Reset mehr) - aber nur echte Nutzer-Aktionen
+    window.erdeMapFitting = false;
+    map.on("dragend zoomend", () => { if (!window.erdeMapFitting) window.erdeMapTouched = true; });
+    window.erdeFitLux = () => {
+      window.erdeMapFitting = true;
+      map.fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [8, 8] });
+      setTimeout(() => { window.erdeMapFitting = false; }, 400);
+    };
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
-      attribution: "© OpenStreetMap-Mitwirkende · Pegeldaten: geoportail.lu"
+      attribution: "© OpenStreetMap-Mitwirkende · Pegeldaten: heichwaesser.lu (AGE)"
     }).addTo(map);
     // Treibjagd-Flaechen: nur ueber den amtlichen Geoportail-Dienst (API-Schluessel noetig),
     // deshalb eigener grosser Link zur offiziellen Jagd-Karte (siehe jagdCard oben).
@@ -1243,6 +1252,7 @@ async function renderErde(force) {
     const m = $("erde-map");
     if (m) m.innerHTML = `<div style="padding:20px;color:#94a3b8">Karte nicht verfügbar (${e.message}). Nutze die Geoportail-Links darunter ↗</div>`;
   }
+  }; // Ende erdeMapInit
 
   // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
   // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
@@ -1417,11 +1427,16 @@ $("tabs").addEventListener("click", (e) => {
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === e.target.dataset.p));
   if (e.target.dataset.p === "p-erde") {
     renderErde(false);
-    // Leaflet-Karte wurde evtl. im unsichtbaren Panel initialisiert: Groesse neu berechnen
-    if (window.erdeMap) setTimeout(() => {
-      window.erdeMap.invalidateSize();
-      if (!window.erdeMapTouched) window.erdeMap.fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [8, 8] });
-    }, 80);
+    // Karte erst jetzt initialisieren (Panel ist sichtbar -> korrekte Groesse, Luxemburg passt genau)
+    if (!window.erdeMapInitDone && typeof window.erdeMapInit === "function") {
+      window.erdeMapInitDone = true;
+      setTimeout(() => window.erdeMapInit(), 40);
+    } else if (window.erdeMap) {
+      setTimeout(() => {
+        window.erdeMap.invalidateSize();
+        if (!window.erdeMapTouched) window.erdeFitLux();
+      }, 80);
+    }
   }
 });
 $("p-wetter").classList.add("active");
