@@ -1172,14 +1172,24 @@ async function renderErde(force) {
         const feats = (j.features || []).filter(f => f.geometry);
         feats.forEach(f => {
           const p = f.properties || {};
-          const link = p["Hyperlinks"] || p["Hyperlin_1"] || p.hyperlinks || null;
           const name = p["Nom"] || p.nom || p.name || "Pegel";
           const etat = p["Etat_de_se"] || p.etat_de_se || "";
+          const pdf = p["Hyperlinks"] || null;              // amtliches Stationsblatt (PDF)
+          const foto = p["Hyperlin_1"] || null;             // Foto der Messstation
+          const statusCol = etat.includes("service") ? "#4ade80" : "#94a3b8";
           L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]])
-            .bindPopup(`<b>🔵 ${name}</b><br>${etat ? "Status: " + etat + "<br>" : ""}${link ? `<a href="${link}" target="_blank" rel="noreferrer" style="color:#38bdf8">Messdaten ↗</a>` : "Details: siehe inondations.lu"}`)
+            .bindPopup(
+              `<div style="min-width:190px;font-family:inherit">
+                <b style="font-size:1.05rem">🔵 ${name}</b><br>
+                ${etat ? `<span style="color:${statusCol};font-size:.85rem">● ${etat}</span><br>` : ""}
+                ${foto ? `<img src="${foto}" alt="Station ${name}" style="width:100%;border-radius:8px;margin:6px 0;border:1px solid #334155" onerror="this.style.display='none'"/><br>` : ""}
+                ${pdf ? `<a href="${pdf}" target="_blank" rel="noreferrer" style="color:#7dd3fc">📄 Stationsblatt (PDF) ↗</a><br>` : ""}
+                <a href="https://www.inondations.lu/?lang=de" target="_blank" rel="noreferrer" style="color:#7dd3fc">📈 Live-Graphen: inondations.lu ↗</a>
+              </div>`
+            )
             .addTo(pegelGroup);
         });
-        $("map-status").textContent = feats.length + " Pegel-Stationen geladen";
+        $("map-status").textContent = feats.length + " Pegel-Stationen geladen – Punkt anklicken für Details";
       })
       .catch(e => { $("map-status").textContent = "Pegel-Punkte nicht ladbar (" + e.message + ") – Basins-Links unten nutzen"; });
   } catch (e) {
