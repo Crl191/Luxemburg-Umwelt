@@ -700,19 +700,33 @@ function render() {
   }));
   const dayNames = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
   const wMin = Math.min(...days.map(d => d.min)), wMax = Math.max(...days.map(d => d.max));
+  const wxBg = (code) => {
+    code = code ?? 3;
+    if (code >= 95) return { e: "⛈️", g: "radial-gradient(120px 60px at 70% 10%, #4c3a6b 0%, transparent 60%), linear-gradient(180deg, #1b1533, #0c1425)" };
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return { e: "❄️", g: "radial-gradient(120px 60px at 70% 10%, #2e4a63 0%, transparent 60%), linear-gradient(180deg, #16283c, #0c1425)" };
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { e: "🌧️", g: "radial-gradient(120px 60px at 70% 10%, #1d3a5c 0%, transparent 60%), linear-gradient(180deg, #12233d, #0c1425)" };
+    if ([45, 48].includes(code)) return { e: "🌫️", g: "radial-gradient(120px 60px at 70% 10%, #33415c 0%, transparent 60%), linear-gradient(180deg, #1a2438, #0c1425)" };
+    if (code === 0 || code === 1) return { e: "☀️", g: "radial-gradient(120px 60px at 70% 10%, #7c5a1c 0%, transparent 60%), linear-gradient(180deg, #23324f, #0c1425)" };
+    if (code === 2) return { e: "🌤️", g: "radial-gradient(120px 60px at 70% 10%, #2c436b 0%, transparent 60%), linear-gradient(180deg, #17263f, #0c1425)" };
+    return { e: "☁️", g: "radial-gradient(120px 60px at 70% 10%, #2b3a56 0%, transparent 60%), linear-gradient(180deg, #141f35, #0c1425)" };
+  };
+
   const dayCards = days.map((d, i) => {
     const wi = weatherIcon(d.code ?? 3);
+    const wx = wxBg(d.code);
     const dt = new Date(d.d + "T12:00");
     const lo = ((d.min - wMin) / (wMax - wMin || 1)) * 100;
     const hi = ((d.max - wMin) / (wMax - wMin || 1)) * 100;
-    return `<div class="card" style="text-align:center"><h3>${i === 0 ? "Heute" : dayNames[dt.getDay()] + " " + d.d.slice(8, 10) + "." + d.d.slice(5, 7)}</h3>
-      <div style="font-size:1.9rem;margin:4px 0">${wi[0]}</div>
-      <div style="font-size:1.1rem;font-weight:700;color:#fca5a5">${Math.round(d.max)}°</div>
+    return `<div class="card" style="text-align:center;background:${wx.g}">
+      <span class="wm" style="font-size:2.6rem;right:4px;bottom:0px">${wx.e}</span>
+      <h3>${i === 0 ? "Heute" : dayNames[dt.getDay()] + " " + d.d.slice(8, 10) + "." + d.d.slice(5, 7)}</h3>
+      <div style="font-size:1.9rem;margin:4px 0;filter:drop-shadow(0 2px 6px #00000088)">${wi[0]}</div>
+      <div style="font-size:1.2rem;font-weight:800;color:#fca5a5;text-shadow:0 1px 4px #00000099">${Math.round(d.max)}°</div>
       <div style="font-size:.95rem;color:#7dd3fc;margin-bottom:6px">${Math.round(d.min)}°</div>
-      <div style="height:6px;border-radius:3px;background:#334155;position:relative;margin:0 6px 6px">
-        <div style="position:absolute;left:${lo}%;width:${Math.max(hi - lo, 3)}%;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7dd3fc,#fca5a5)"></div>
+      <div style="height:6px;border-radius:3px;background:#0b1120;position:relative;margin:0 6px 6px">
+        <div style="position:absolute;left:${lo}%;width:${Math.max(hi - lo, 3)}%;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7dd3fc,#fca5a5);box-shadow:0 0 6px #38bdf855"></div>
       </div>
-      <div class="hint" style="font-size:.75rem;margin-top:4px">${wi[1]}${d.rain > 0 ? " · " + fmt(d.rain) + " mm" : ""}</div></div>`;
+      <div class="hint" style="font-size:.75rem;margin-top:4px;position:relative">${wi[1]}${d.rain > 0 ? " · " + fmt(d.rain) + " mm" : ""}</div></div>`;
   }).join("");
   const moonStrip = days.map((d, i) => {
     const dt = new Date(d.d + "T12:00");
