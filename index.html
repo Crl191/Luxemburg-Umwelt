@@ -626,6 +626,7 @@ const EXP = {
   baden: "<b>Badewasser-Qualität:</b> Luxemburgs Badegewässer gehören laut Europäischer Umweltagentur (EEA) zur europäischen Spitzengruppe: mindestens 90 % der Binnen-Badestellen sind „ausgezeichnet“, alle erfüllen die EU-Mindestanforderungen. Gemessen werden vor allem E. coli und intestinale Enterokokken (Hinweis auf fäkale Verunreinigung). Aktuelle Messwerte der Badestellen liefert baignade.lu des Gesundheitsministeriums.",
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
   jagd: "<b>Treibjagden („Battues“):</b> Die Naturverwaltung (ANF) veröffentlicht angekündigte Treibjagden als amtlichen Karten-Layer auf geoportail.lu (Saison etwa November bis 31. Januar, Datenbasis: Angaben der Jagdpächter). Das direkte Einbetten der Flächen in diese App würde einen Geoportail-API-Schlüssel erfordern, den das Katasteramt (ACT) nur auf formelle Anfrage und servergebunden vergibt – deshalb führt der große Button direkt zum offiziellen Kartenviewer mit vorausgewähltem Jagd-Layer. Ausnahmen, die <b>nicht</b> veröffentlicht werden: Bewegungsjagden mit bis zu 12 Schützen und kurzfristig (<15 Tage) organisierte Schwarzwild-Jagden. Der Wald bleibt an Jagdtagen auf eigene Gefahr zugänglich, das absichtliche Stören der Jagd ist verboten. Die Rechtsgrundlage ist die Großherzogliche Verordnung vom 13. März 2015 über Sicherheitsmaßnahmen bei der Jagd.",
+  flussampel: "<b>Fluss-Ampel (Hochwasser-Frühindikator):</b> Werte sind Abflussmengen (m³/s) des europäischen Hochwassermodells <b>GloFAS</b> (via Open-Meteo, offene Daten) für Mosel, Sûre, Alzette und Our. Die Ampel vergleicht den aktuellen Abfluss mit dem Mittel der letzten 7 Tage: <b>Grün</b> = normaler Wasserstand, <b>Gelb</b> = deutlich erhöht (etwa nach Starkregen – Pegel-Graphen und deine Regenkurve vergleichen!), <b>Rot</b> = Hochwasser möglich. Der Pfeil zeigt die Tendenz laut 5-Tage-Vorhersage. Wichtig: Das sind Modellwerte, keine amtlichen Messungen – bei gelb/rot die offiziellen Pegel auf inondations.lu prüfen.",
   lesen: "<b>So liest du dieses Diagramm:</b> Die X-Achse zeigt die Zeit, die Y-Achse den Wert. <b>Dunkle Streifen</b> = Nachtstunden, <b>rote gestrichelte Linie „jetzt“</b> = aktueller Zeitpunkt, links davon 7 Tage Messung, rechts 3 Tage Prognose. Fahre/tippe auf Punkte, um exakte Werte zu sehen.",
   chartAqi: "<b>Was das Diagramm verrät:</b> Der Verlauf zeigt den Tagesrhythmus: niedriger am Morgen, Spitzen im Berufsverkehr (NO₂) und bei Sonne (O₃). Steigt die Kurve über die gelbe Zone (60), ist die Luft für Empfindliche belastend. Kanten im Verlauf kommen vom Modellraster.",
   chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
@@ -1113,7 +1114,15 @@ async function renderErde(force) {
       ${ex(EXP.jagd)}
     </div>`;
 
-  el.innerHTML = bebenBox + karteCard + jagdCard + `
+  const ampelCard = `
+    <div class="card" style="margin-bottom:12px">
+      <h3>🚦 Fluss-Ampel – Hochwasser-Frühindikator ${q(EXP.flussampel)}</h3>
+      <div class="hint" style="margin:6px 0">Abfluss der vier großen Flüsse (Modell GloFAS): Ampel nach Abweichung vom 7-Tage-Mittel, Pfeil = Tendenz der 5-Tage-Vorhersage.</div>
+      <div id="ampel-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Fluss-Daten werden geladen…</p></div>
+      ${ex(EXP.flussampel)}
+    </div>`;
+
+  el.innerHTML = bebenBox + karteCard + jagdCard + ampelCard + `
     <div class="grid">
       <div class="card">
         <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
@@ -1192,6 +1201,50 @@ async function renderErde(force) {
         $("map-status").textContent = feats.length + " Pegel-Stationen geladen – Punkt anklicken für Details";
       })
       .catch(e => { $("map-status").textContent = "Pegel-Punkte nicht ladbar (" + e.message + ") – Basins-Links unten nutzen"; });
+
+    // Fluss-Ampel: Open-Meteo Flood API (GloFAS-Modell), 4 Fluesse Luxemburgs
+    (async () => {
+      const ab = $("ampel-box");
+      if (!ab) return;
+      const punkte = [
+        { n: "Mosel (Wormeldange)", lat: 49.506, lon: 6.186 },
+        { n: "Sûre (Ettelbrück)", lat: 49.847, lon: 6.096 },
+        { n: "Alzette (Luxembourg)", lat: 49.626, lon: 6.132 },
+        { n: "Our (Vianden)", lat: 49.934, lon: 6.153 },
+      ];
+      try {
+        const zeilen = await Promise.all(punkte.map(async pt => {
+          const r = await withTimeout("https://flood.open-meteo.com/api/v1/flood?latitude=" + pt.lat + "&longitude=" + pt.lon + "&daily=river_discharge&past_days=7&forecast_days=5", 10000);
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          const j = await r.json();
+          const arr = (j.daily?.river_discharge || []).map(v => (v === undefined || v === null) ? null : v);
+          const past = arr.slice(0, 7).filter(v => v !== null);
+          const fc = arr.slice(7).filter(v => v !== null);
+          if (!past.length) throw new Error("keine Daten für " + pt.n);
+          const cur = past[past.length - 1];
+          const med = past.slice().sort((a, b) => a - b)[Math.floor(past.length / 2)] || cur;
+          const faktor = med > 0 ? cur / med : 1;
+          const fcMax = fc.length ? Math.max(...fc) : null;
+          let c, l;
+          if (faktor < 2) { c = "#4ade80"; l = "Normal"; }
+          else if (faktor < 4) { c = "#f0c808"; l = "Erhöht – beobachten"; }
+          else { c = "#f87171"; l = "Hochwasser möglich"; }
+          const tendenz = (fcMax !== null && fcMax > cur * 1.3) ? "↗ steigend" : (fcMax !== null && fcMax < cur * 0.8 ? "↘ fallend" : "→ stabil");
+          const fmt = (v) => v === null ? "–" : (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
+          return `<tr>
+            <td style="padding:6px 8px;font-weight:600">${pt.n}</td>
+            <td style="padding:6px 8px"><span style="display:inline-block;background:${c}22;border:1px solid ${c}66;color:${c};padding:3px 10px;border-radius:999px;font-size:.82rem">● ${l}</span></td>
+            <td style="padding:6px 8px;color:#e2e8f0">${fmt(cur)} m³/s <span style="color:#64748b;font-size:.8rem">(Ø7T ${fmt(med)})</span></td>
+            <td style="padding:6px 8px;color:#94a3b8">${tendenz}</td>
+          </tr>`;
+        }));
+        ab.innerHTML = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.9rem">
+          <tbody>${zeilen.join("")}</tbody></table></div>
+          <div class="hint" style="font-size:.78rem;margin-top:6px;color:#64748b">Modellwerte (GloFAS via Open-Meteo). Bei Gelb/Rot: offizielle Pegel auf inondations.lu prüfen.</div>`;
+      } catch (e) {
+        ab.innerHTML = `<div class="hint">Fluss-Ampel nicht verfügbar (${e.message}). Offizielle Live-Pegel: <a href="https://www.inondations.lu/?lang=de" target="_blank" rel="noreferrer" style="color:#7dd3fc">inondations.lu ↗</a></div>`;
+      }
+    })();
   } catch (e) {
     const m = $("erde-map");
     if (m) m.innerHTML = `<div style="padding:20px;color:#94a3b8">Karte nicht verfügbar (${e.message}). Nutze die Geoportail-Links darunter ↗</div>`;
