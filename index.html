@@ -503,6 +503,11 @@ function refreshWarns() {
     items.push({ icon: "☀️", txt: `UV-Index sehr hoch (${Math.round(c.uv_index)})`, when: "aktuell", col: "#fb923c" });
   if (typeof window.rcDose === "number" && window.rcDose > 0.3)
     items.push({ icon: "☢️", txt: `Erhöhte Strahlung: ${window.rcDose.toFixed(3).replace(".", ",")} µSv/h`, when: "RadiaCode live", col: "#4ade80" });
+  // --- Pollenbelastung (CAMS-Modell) ---
+  (window.pollenWarns || []).forEach(p => items.push({
+    icon: "🌾", txt: `Hohe Pollenbelastung: ${p.n} (${p.v} grains/m³)`,
+    when: "aktuell (CAMS-Modell)", col: p.col
+  }));
   // --- Hochwasser-Alarmstufen der AGE-Pegel (heichwaasser.lu) ---
   (window.floodWarns || []).forEach(f => items.push({
     icon: "🌊", txt: `Hochwasser-Alarm Stufe ${f.stufe}: ${f.river} bei ${f.city} (${Math.round(f.v)} cm)`,
@@ -856,6 +861,10 @@ function render() {
   const polTypes = [["alder_pollen", "Erle", "🌳"], ["birch_pollen", "Birke", "🌲"], ["grass_pollen", "Gräser", "🌾"], ["mugwort_pollen", "Beifuß", "🌿"], ["olive_pollen", "Olive", "🫒"], ["ragweed_pollen", "Ambrosia", "🌾"]];
   const polCards = polTypes.map(([k, n, e]) => card(n, fmt(c[k]), "grains/m³", null, "Heutige Belastung (CAMS)", EXP.pollen, ampel(c[k], 1, 10), e)).join("");
   $("p-pollen").innerHTML = `<div class="grid">${polCards}</div>`;
+  // Pollen-Popups: ab 10 grains/m³ hohe Belastung (ab 50 sehr hoch)
+  window.pollenWarns = polTypes.filter(([k]) => (c[k] ?? 0) >= 10)
+    .map(([k, n]) => ({ n, v: Math.round(c[k]), col: (c[k] >= 50) ? "#fb923c" : "#f0c808" }));
+  refreshWarns();
 
   const windDir = wc.wind_direction_10m;
   const dirName = ["N", "NO", "O", "SO", "S", "SW", "W", "NW"][Math.round(((windDir ?? 0) % 360) / 45) % 8];
