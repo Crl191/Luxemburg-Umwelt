@@ -949,7 +949,7 @@ function verlaufSettingsCard(url, days) {
         style="flex:1;min-width:200px;background:#1e293b;border:1px solid #334155;border-radius:10px;color:#e2e8f0;padding:8px 12px;font-size:1rem">
       <button onclick="saveVerlaufServer()">Speichern</button>
     </div>
-    <div class="hint" style="margin-bottom:8px">Adresse deines Hetzner-Servers (ohne Schrägstrich am Ende). Wird nur in deinem Browser gespeichert.</div>
+    <div class="hint" style="margin-bottom:8px">Adresse deines Hetzner-Servers (ohne Schrägstrich am Ende). Wird nur in deinem Browser gespeichert. Tipp: Einfach die IP mit <code>http://</code> davor eintragen, die verschlüsselte sslip.io-Adresse wird automatisch genutzt.</div>
     <div style="display:flex;gap:6px">${chip(7)}${chip(14)}${chip(30)}</div>
   </div>`;
 }
@@ -1005,9 +1005,10 @@ async function renderVerlauf() {
     </div></div>`;
     return;
   }
-  el.innerHTML = `<div class="card"><p style="color:#94a3b8"><span class="spin">🔄</span> Verlauf wird geladen… (${url})</p></div>` + verlaufSettingsCard(url, days);
+  const apiBase = /^http:\/\/\d+\.\d+\.\d+\.\d+$/.test(url) ? "https://" + url.slice(7) + ".sslip.io" : url;
+  el.innerHTML = `<div class="card"><p style="color:#94a3b8"><span class="spin">🔄</span> Verlauf wird geladen… (${apiBase})</p></div>` + verlaufSettingsCard(url, days);
   try {
-    const r = await fetch(url + "/history?days=" + days);
+    const r = await fetch(apiBase + "/history?days=" + days);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
     const rows = (j.rows || []).slice().reverse();
@@ -1026,7 +1027,7 @@ async function renderVerlauf() {
     el.innerHTML = verlaufSettingsCard(url, days) + `<div class="card">
       <h3>⚠️ Server nicht erreichbar</h3>
       <div class="hint">Konnte ${url} nicht abfragen (${e.message}). Prüfe: läuft die API auf dem Server (per SSH <code>curl http://localhost/health</code>),
-      ist die Hetzner-Firewall für Port 80 offen, und stimmt die Adresse (inkl. <code>http://</code>)?</div></div>`;
+      ist die Hetzner-Firewall für Port 443 offen, und stimmt die Adresse? Hinweis: Die App-Seite läuft per HTTPS und ruft reine <code>http://</code>-IPs deshalb verschlüsselt über <code>https://IP.sslip.io</code> ab.</div></div>`;
   }
 }
 

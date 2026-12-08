@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mini-API: liefert die aufgezeichnete Messwert-Historie als JSON.
-Laeuft auf Port 80, nur Python-Standardbibliothek, CORS offen fuer die App."""
+Laeuft lokal auf 127.0.0.1:8080; Caddy davor besorgt HTTPS auf 443.
+Nur Python-Standardbibliothek, CORS offen fuer die App."""
 import json
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,5 +47,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("API laeuft auf http://0.0.0.0:80  (Pfade: /health, /history)")
-    ThreadingHTTPServer(("0.0.0.0", 80), Handler).serve_forever()
+    print("API laeuft auf http://127.0.0.1:8080  (Pfade: /health, /history)")
+    ThreadingHTTPServer(("127.0.0.1", 8080), Handler).serve_forever()
