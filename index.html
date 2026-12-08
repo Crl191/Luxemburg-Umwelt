@@ -912,3 +912,35 @@ $("tabs").addEventListener("click", (e) => {
 });
 $("p-wetter").classList.add("active");
 $("loc").addEventListener("change", loadAll);
+const REFRESH_MS = 5 * 60 * 1000;
+let arTimer = null, cdTimer = null, nextAt = 0;
+
+function updateCountdown() {
+  const s = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
+  $("countdown").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  if (s <= 0) $("countdown").textContent = "jetzt…";
+}
+
+function toggleAutoRefresh() {
+  if (arTimer) {
+    clearInterval(arTimer); clearInterval(cdTimer);
+    arTimer = null; cdTimer = null;
+    $("autorefresh").style.display = "none";
+    $("arToggle").textContent = "▶ Auto-Refresh: aus";
+  } else startAutoRefresh();
+}
+
+function startAutoRefresh() {
+  if (arTimer) return;
+  nextAt = Date.now() + REFRESH_MS;
+  arTimer = setInterval(() => { loadAll(); nextAt = Date.now() + REFRESH_MS; }, REFRESH_MS);
+  cdTimer = setInterval(updateCountdown, 1000);
+  $("autorefresh").style.display = "inline";
+  $("arToggle").textContent = "⏸ Auto-Refresh: an";
+}
+
+loadAll();
+startAutoRefresh();
+</script>
+</body>
+</html>
