@@ -527,14 +527,24 @@ function lineChart(series, color, unit, withNight) {
 }
 
 function barChart(series, color, unit) {
-  const w = 1000, h = 200, n = series.length;
-  const max = Math.max(...series.map(p => p.v || 0), 1), bw = (w - 40) / n, pad = 20;
+  const w = 1000, h = 240, n = series.length;
+  const max = Math.max(...series.map(p => p.v || 0), 1), bw = (w - 40) / n, pad = 26;
   const gid = "g" + Math.abs(hashStr(color + unit)).toString(36);
-  let bars = "";
+  // Wurzel-Skala: auch feiner Regen (0,1 mm) bleibt sichtbar, Exaktwerte per Hover/Titel
+  const scale = (v) => Math.sqrt(Math.min((v || 0) / max, 1));
+  let bars = "", marks = "", vals = "";
   series.forEach((p, i) => {
-    const bh = ((p.v || 0) / max) * (h - 2 * pad);
-    if (bh > 0.5) bars += `<rect x="${20 + i * bw}" y="${h - pad - bh}" width="${Math.max(bw - 1.5, 1)}" height="${Math.max(bh, 0)}" fill="url(#${gid})" rx="3"><title>${p.t}: ${p.v} ${unit}</title></rect>`;
-    else bars += `<rect x="${20 + i * bw}" y="${h - pad - 1.5}" width="${Math.max(bw - 1.5, 1)}" height="1.5" fill="#334155" rx="1"><title>${p.t}: ${p.v} ${unit}</title></rect>`;
+    const bh = scale(p.v) * (h - 2 * pad);
+    const x = 20 + i * bw, bwid = Math.max(bw - 1.5, 1);
+    if ((p.v || 0) > 0 && bh > 1) {
+      bars += `<rect x="${x}" y="${h - pad - bh}" width="${bwid}" height="${bh}" fill="url(#${gid})" rx="2.5"><title>${p.t}: ${p.v} ${unit}</title></rect>`;
+      // Wert-Label ueber jedem Regen-Balken (Platz sparen: nur wenn Balken hoch genug)
+      if (bh > 16 || (p.v || 0) >= 0.4) {
+        vals += `<text x="${x + bwid / 2}" y="${h - pad - bh - 4}" fill="#7dd3fc" font-size="10.5" font-weight="600" text-anchor="middle">${(p.v).toFixed(1).replace(".", ",")}</text>`;
+      }
+    } else {
+      marks += `<rect x="${x}" y="${h - pad - 1.5}" width="${bwid}" height="1.5" fill="#334155" rx="1"><title>${p.t}: ${p.v ?? 0} ${unit}</title></rect>`;
+    }
   });
   let grid = "";
   for (let k = 1; k <= 3; k++) {
@@ -543,15 +553,17 @@ function barChart(series, color, unit) {
   }
   let labels = "";
   for (let i = 0; i < n; i += 8) {
-    labels += `<text x="${20 + i * bw}" y="${h - 5}" fill="#64748b" font-size="10">${series[i].t}</text>`;
+    labels += `<text x="${20 + i * bw}" y="${h - 6}" fill="#94a3b8" font-size="11">${series[i].t}</text>`;
   }
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:220px">
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:250px">
     <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${color}" stop-opacity=".95"/>
-      <stop offset="1" stop-color="${color}" stop-opacity=".35"/>
+      <stop offset="0" stop-color="${color}" stop-opacity="1"/>
+      <stop offset="1" stop-color="${color}" stop-opacity=".55"/>
     </linearGradient></defs>
-    ${grid}${bars}${labels}
-    <line x1="16" y1="${h - pad}" x2="${w - 16}" y2="${h - pad}" stroke="#334155" stroke-width="2"/>
+    <text x="16" y="${pad - 10}" fill="#94a3b8" font-size="11">max ${max.toFixed(1).replace(".", ",")} ${unit}</text>
+    <text x="${w - 16}" y="${pad - 10}" fill="#64748b" font-size="10.5" text-anchor="end">Werte in ${unit} · Hover für Details</text>
+    ${grid}${marks}${bars}${vals}${labels}
+    <line x1="16" y1="${h - pad}" x2="${w - 16}" y2="${h - pad}" stroke="#475569" stroke-width="2"/>
   </svg>`;
 }
 
@@ -616,7 +628,7 @@ const EXP = {
   chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
   chartNo2: "<b>Was das Diagramm verrät:</b> NO₂ folgt dem Verkehr: zwei Buckel täglich, montags bis freitags am stärksten, am Wochenende deutlich flacher. Deshalb zeigt es auch, wie nahe dein Standort an einer stark befahrenen Straße liegt.",
   chartUv: "<b>Was das Diagramm verrät:</b> Der UV-Index folgt der Sonne: Null in der Nacht, Gipfel um die Mittagszeit, im Sommer höher als im Winter. Die Fläche unter der Kurve ist die Tagesdosis – für Hauttyp II reicht sie im Sommer oft schon in 15 Minuten zum Sonnenbrand.",
-  chartRain: "<b>Was das Diagramm verrät:</b> Jeder Balken ist 1 mm Niederschlag pro Stunde, Vorhersage bis 48 h voraus. Lange leere Folgen bedeuten Trockenheit; dünne Balken am Rand einer Front bedeuten: Regenschauer ist fast vorbei.",
+  chartRain: "<b>Was das Diagramm verrät:</b> Jeder Balken ist der Niederschlag einer Stunde, Vorhersage bis 48 h voraus. Die Balkenhöhe ist <b>wurzel-skaliert</b>: Auch feiner Regen (0,1–0,5 mm) bleibt gut sichtbar, ohne dass starke Schauer den Maßstab sprengen – die Zahl über dem Balken ist der exakte Wert in mm. Lange Linien am Boden bedeuten Trockenheit; Balken am Rand einer Front bedeuten: Regenschauer ist fast vorbei.",
   chartDose: "<b>Was das Diagramm vergleicht:</b> Effektive Strahlendosen in Mikrosievert (µSv) – zur Einordnung der Alltagsstrahlung. Die Balken sind linear skaliert, weshalb kleine Werte (wie die Hintergrundstrahlung) kaum sichtbar sind: genau das ist die Botschaft.",
 };
 
