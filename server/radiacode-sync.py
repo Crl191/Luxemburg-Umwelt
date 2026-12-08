@@ -10,6 +10,11 @@ Start:
     python3 radiacode-sync.py
 
 Konfiguration: die Werte unten anpassen (SERVER, TOKEN, optional BT_ADDR).
+
+Rueckwirkende Uebernahme (Backfill):
+    Beim Start wird die im Geraet gespeicherte Mess-Historie ausgelesen
+    und alle noch nicht auf dem Server vorhandenen Zeitstempel nachgeliefert.
+    So bleiben auch bei gelegentlichem Anschluss keine Luecken im Verlauf.
 """
 import json
 import sys
@@ -23,6 +28,7 @@ TOKEN = "HIER-DEIN-PUSH-TOKEN-EINFUEGEN"
 INTERVAL = 60                   # Sekunden zwischen Dosisrate-Messungen
 SPECTRUM_EVERY = 3600           # Sekunden zwischen Spektrum-Uebertragungen
 BT_ADDR = None                  # z.B. "AB:CD:12:34:EF:56", oder None fuer USB
+BACKFILL = True                 # Geraet-Historie beim Start nachladen
 # =======================================
 
 
@@ -30,8 +36,8 @@ def utc_ts():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M")
 
 
-def push(dose, cps, spectrum=None):
-    payload = {"ts": utc_ts(), "dose_rate": dose, "count_rate": cps}
+def push(dose, cps, spectrum=None, ts=None):
+    payload = {"ts": ts or utc_ts(), "dose_rate": dose, "count_rate": cps}
     if spectrum is not None:
         payload["spectrum"] = spectrum
     req = urllib.request.Request(
@@ -42,6 +48,47 @@ def push(dose, cps, spectrum=None):
     )
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode())
+
+
+def stored_timestamps():
+    """Bereits auf dem Server vorhandene Messzeitstempel (Set) abrufen."""
+    known = set()
+    try:
+        with urllib.request.urlopen(SERVER + "/radiacode?days=30", timeout=15) as r:
+            j = json.loads(r.read().decode())
+        for row in j.get("rows", []):
+            known.add(row[0])
+    except Exception as e:
+        print(f"Hinweis: Server-Historie nicht abrufbar ({e}), pushe alles")
+    return known
+
+
+def backfill(rc):
+    """Im Geraet gespeicherte Messpunkte nachliefern, die der Server noch nicht hat."""
+    buf = rc.data_buf()
+    if not buf:
+        print("Keine gespeicherte Historie im Geraet gefunden")
+        return 0
+    known = stored_timestamps()
+    sent = 0
+    for entry in buf:
+        try:
+            # Geraete-Zeitstempel uebernehmen; naive Zeitstempel als UTC deuten
+            dt = entry.dt
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            ts = dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M")
+        except Exception:
+            continue
+        if ts in known:
+            continue
+        try:
+            push(entry.dose_rate, entry.count_rate, ts=ts)
+            known.add(ts)
+            sent += 1
+        except Exception as e:
+            print(f"Backfill: Punkt {ts} fehlgeschlagen: {e}")
+    return sent
 
 
 def read_now(rc):
@@ -62,6 +109,16 @@ def main():
     rc = RadiaCode(bluetooth_mac=BT_ADDR) if BT_ADDR else RadiaCode()
     print(f"Verbunden mit RadiaCode: {rc.serial_number()}")
     print(f"Pushe alle {INTERVAL}s an {SERVER}, Spektrum alle {SPECTRUM_EVERY}s")
+
+    if BACKFILL:
+        try:
+            n = backfill(rc)
+            if n:
+                print(f"Backfill: {n} gespeicherte Messpunkte vom Geraet nachgeliefert")
+            else:
+                print("Backfill: Server ist bereits auf dem neuesten Stand")
+        except Exception as e:
+            print(f"Backfill fehlgeschlagen (weiter im Live-Modus): {e}", file=sys.stderr)
 
     last_spec = 0.0
     while True:
