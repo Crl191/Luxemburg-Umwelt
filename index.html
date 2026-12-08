@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Luxemburg Umwelt-Dashboard</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bg: #020617; --card: #0f172a; --card2: #16203a; --line: #1e293b;
+    --accent: #38bdf8; --accent2: #818cf8;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 80% -10%, #0c1a3a 0%, transparent 60%),
+                radial-gradient(900px 500px at -10% 110%, #0a1f2e 0%, transparent 55%), var(--bg);
+    color: #e2e8f0; padding: 16px; min-height: 100vh;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 1.8rem; letter-spacing: -0.02em;
+       background: linear-gradient(90deg, #7dd3fc, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: #94a3b8; font-size: .95rem; margin-top: 2px; }
+  select, button {
+    background: linear-gradient(180deg, #1e293b, #16203a); color: #e2e8f0;
+    border: 1px solid #334155; border-radius: 10px; padding: 8px 12px; font-size: 1rem;
+    cursor: pointer; transition: all .15s ease;
+  }
+  button:hover, select:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px #38bdf822; }
+  button:active { transform: translateY(0); }
+  .banner { background: linear-gradient(180deg, #451a03, #381106); border: 1px solid #b45309; color: #fcd34d;
+            padding: 12px 16px; border-radius: 12px; font-size: .95rem; margin-bottom: 14px; display: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .card {
+    background: linear-gradient(180deg, var(--card), #0c1425);
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+    box-shadow: 0 4px 16px #00000055; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .card:hover { border-color: #3b4d6b; transform: translateY(-2px); box-shadow: 0 8px 22px #00000066; }
+  .card h3 { font-size: .95rem; color: #94a3b8; font-weight: 500; }
+  .big { font-size: 2.2rem; font-weight: 700; margin: 4px 0; letter-spacing: -0.01em; }
+  .badge { display: inline-block; font-size: .85rem; padding: 3px 10px; border-radius: 999px; color: #0f172a; font-weight: 600; }
+  .hint { font-size: .85rem; color: #64748b; margin-top: 6px; }
+  .tabs { display: flex; gap: 8px; margin: 20px 0 14px; flex-wrap: wrap;
+          background: #0b1120; padding: 6px; border-radius: 14px; border: 1px solid var(--line); width: fit-content; max-width: 100%; }
+  .tab { padding: 8px 18px; border-radius: 10px; cursor: pointer; font-size: 1rem; color: #94a3b8;
+         border: none; background: transparent; transition: all .18s ease; }
+  .tab:hover { color: #e2e8f0; transform: none; box-shadow: none; }
+  .tab.active { background: linear-gradient(135deg, #1d4ed8, #0e7490); color: #fff;
+                box-shadow: 0 2px 10px #0e749055; }
+  .panel { display: none; animation: fadein .25s ease; }
+  .panel.active { display: block; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .chart { width: 100%; height: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
+  footer { color: #475569; font-size: .85rem; margin-top: 22px; line-height: 1.6;
+           border-top: 1px solid var(--line); padding-top: 14px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .statline { font-size: .9rem; color: #64748b; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .q { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+       background: #334155; color: #94a3b8; font-size: .8rem; font-weight: 700; cursor: pointer; margin-left: 4px; vertical-align: middle;
+       transition: all .15s ease; }
+  .q:hover { background: var(--accent); color: #0f172a; transform: scale(1.15); }
+  .exp { display: none; margin-top: 8px; padding: 10px 12px; background: #101c33;
+         border: 1px solid #293548; border-left: 3px solid var(--accent); border-radius: 8px;
+         font-size: .88rem; line-height: 1.6; color: #94a3b8; animation: fadein .2s ease; }
+  .exp.open { display: block; }
+  .ampel { display: flex; gap: 5px; align-items: center; margin-top: 8px; }
+  .ampel .dot { width: 16px; height: 16px; border-radius: 50%; background: #1e293b; border: 1px solid #334155; transition: all .2s ease; }
+  .ampel .dot.on-g { background: #4eb56a; box-shadow: 0 0 10px #4eb56a99; border-color: #4eb56a; }
+  .ampel .dot.on-y { background: #f0c808; box-shadow: 0 0 10px #f0c80899; border-color: #f0c808; }
+  .ampel .dot.on-r { background: #ef4444; box-shadow: 0 0 10px #ef444499; border-color: #ef4444; }
+  .ampel .alabel { font-size: .82rem; font-weight: 600; margin-left: 6px; }
+  input[type="range"] { accent-color: var(--accent2); height: 26px; }
+  input[type="password"], input[type="text"] { border-radius: 10px; }
+  summary { border-radius: 8px; }
+  summary:hover { color: #e2e8f0; }
+  .hero { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+          margin-bottom: 16px; background: linear-gradient(180deg, #0c1a3a, #0b1120); }
+  .hero svg { display: block; width: 100%; height: auto; }
+  .scene { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 14px; background: #0b1120; }
+  .scene svg { display: block; width: 100%; height: auto; }
+  .sec { font-size: 1.05rem; font-weight: 600; color: #e2e8f0; margin: 18px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .panel .card { margin-bottom: 12px; }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
+  @keyframes fall { from { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(18px); opacity: 0; } }
+  @keyframes spinrays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .cloud { animation: drift 9s ease-in-out infinite alternate; }
+  .raindrop { animation: fall 1.4s linear infinite; }
+  .sunrays { animation: spinrays 40s linear infinite; transform-origin: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🌍 Luxemburg Umwelt-Dashboard</h1>
+      <div class="sub">Luft, Wetter, Pollen &amp; Strahlung · Live aus offenen Daten (Open-Meteo)</div>
+    </div>
+    <div>
+      <select id="loc"></select>
+      <button onclick="useGPS()" title="Standort über GPS ermitteln">📍 GPS</button>
+      <button onclick="loadAll()">↻ Neu laden</button>
+    </div>
+  </header>
+
+  <div class="hero" aria-hidden="true">
+    <svg viewBox="0 0 800 140" preserveAspectRatio="xMidYMax slice">
+      <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#12244d"/><stop offset="1" stop-color="#0b1120"/>
+      </linearGradient></defs>
+      <rect width="800" height="140" fill="url(#hsky)"/>
+      <circle cx="690" cy="38" r="16" fill="#f1f5f9" opacity=".85"/>
+      <circle cx="684" cy="34" r="16" fill="#12244d"/>
+      <g fill="#1e293b" opacity=".9">
+        <rect x="0" y="96" width="800" height="44"/>
+        <rect x="40" y="70" width="18" height="60"/><rect x="64" y="80" width="14" height="50"/>
+        <rect x="90" y="60" width="10" height="70"/><path d="M104 70 l8-14 8 14 z" fill="#1e293b"/>
+        <rect x="130" y="76" width="20" height="54"/>
+        <rect x="180" y="50" width="26" height="80"/><rect x="212" y="64" width="12" height="66"/>
+        <path d="M540 96 q40-38 80 0 z" fill="#334155"/>
+        <rect x="300" y="82" width="90" height="4"/><rect x="300" y="96" width="90" height="4"/>
+        <rect x="330" y="60" width="30" height="46"/>
+        <path d="M240 96 h100 v-6 h-100 z" fill="#1e293b"/>
+        <rect x="370" y="56" width="16" height="46"/><rect x="392" y="72" width="12" height="30"/>
+        <rect x="420" y="84" width="24" height="16"/>
+        <rect x="470" y="66" width="14" height="34"/><rect x="490" y="78" width="10" height="22"/>
+        <rect x="640" y="72" width="18" height="28"/><rect x="668" y="84" width="14" height="16"/>
+        <rect x="700" y="60" width="22" height="44"/><rect x="730" y="76" width="12" height="28"/>
+      </g>
+      <text x="40" y="52" fill="#7dd3fc" font-size="16" font-weight="700" opacity=".9">Stadt Luxemburg · Grund &amp; Bockfiels</text>
+    </svg>
+  </div>
+
+  <div class="banner" id="banner"></div>
+  <div class="banner" id="warnbox" style="background:#3b0d0d;border-color:#b91c1c;color:#fca5a5;display:none"></div>
+  <div class="statline"><span id="updated"></span><span id="autorefresh" style="display:none">⏳ Nächste Aktualisierung in <b id="countdown">5:00</b> Min.</span><button id="arToggle" onclick="toggleAutoRefresh()" style="font-size:.75rem;padding:4px 10px">⏸ Auto-Refresh: an</button></div>
+
+  <div class="grid" id="topcards"></div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="panel" id="p-aqi"></div>
+  <div class="panel" id="p-uv"></div>
+  <div class="panel" id="p-pollen"></div>
+  <div class="panel" id="p-wetter"></div>
+  <div class="panel" id="p-strahlung"></div>
+
+  <footer>
+    <div style="margin-bottom:8px">🟢 Gut · 🟡 Achtung (empfindliche Personen beachten) · 🔴 Schlecht (Belastung reduzieren). Die Ampel-Schwellen folgen WHO- und EU-Richtwerten.</div>
+    Datenquelle: Open-Meteo Air Quality &amp; Weather API (CAMS/ECMWF, offene Daten, keine API-Keys).
+    Werte sind Modellprognosen; behördliche Messwerte: <a href="https://emwelt.lu" target="_blank" rel="noreferrer">emwelt.lu</a>.
+    Radioaktivität (Ortsdosisleistung): offizielle Karten des <a href="https://www.bfs.de/EN/topics/environment/environmental-radioactivity/odl/odl_node.html" target="_blank" rel="noreferrer">BfS-ODL-Messnetzes</a> reichen bis an die luxemburgische Grenze.
+  </footer>
+</div>
+
+<script>
+const LOCS = [
+  { key: "lux", lat: 49.6116, lon: 6.1319, name: "Luxemburg-Stadt" },
+  { key: "esch", lat: 49.4958, lon: 5.9816, name: "Esch-sur-Alzette" },
+  { key: "diff", lat: 49.5197, lon: 5.8975, name: "Differdingen" },
+  { key: "echt", lat: 49.6122, lon: 6.4169, name: "Echternach" },
+  { key: "wiltz", lat: 49.9469, lon: 5.9325, name: "Wiltz" },
+];
+const AQI_BANDS = [
+  { max: 20, c: "#50f0e6", l: "Sehr gut" }, { max: 40, c: "#50ccaa", l: "Gut" },
+  { max: 60, c: "#f0e641", l: "Mittel" }, { max: 80, c: "#ff5050", l: "Schlecht" },
+  { max: 100, c: "#963251", l: "Sehr schlecht" }, { max: 1e9, c: "#7d2181", l: "Extrem schlecht" },
+];
+const UV_BANDS = [
+  { max: 2, c: "#4eb56a", l: "Niedrig" }, { max: 5, c: "#f0c808", l: "Mäßig" },
+  { max: 7, c: "#f08012", l: "Hoch" }, { max: 10, c: "#d6392f", l: "Sehr hoch" },
+  { max: 1e9, c: "#a23ab0", l: "Extrem" },
+];
+const band = (arr, v) => arr.find(b => v <= b.max);
+const fmt = (v, d = 1) => (v === null || v === undefined) ? "–" : (Math.round(v * 10 ** d) / 10 ** d);
+const $ = (id) => document.getElementById(id);
+
+let AQ = null, W = null, HOURLY = [];
+let GPS = null;
+let HOURLY_W = [];
+
+function useGPS() {
+  if (!navigator.geolocation) { alert("Geolokalisierung wird von diesem Browser nicht unterstützt."); return; }
+  $("banner").style.display = "block";
+  $("banner").innerHTML = "📍 Standort wird ermittelt…";
+  navigator.geolocation.getCurrentPosition((pos) => {
+    GPS = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    $("banner").style.display = "none";
+    $("loc").value = "__gps";
+    loadAll();
+  }, (err) => {
+    $("banner").innerHTML = "📍 Standort nicht verfügbar: " + err.message + " – Ortsauswahl wird weiter genutzt.";
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function lonToTileX(lon, z) { return Math.floor((lon + 180) / 360 * 2 ** z); }
+function latToTileY(lat, z) { const r = Math.sin(lat * Math.PI / 180); return Math.floor((0.5 - Math.log((1 + r) / (1 - r)) / (4 * Math.PI)) * 2 ** z); }
+
+async function renderNowcast(lat, lon) {
+  const el = $("nowcast");
+  if (!el) return;
+  el.innerHTML = "<p style='color:#94a3b8;font-size:.85rem'>Nowcast wird geladen…</p>";
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&minutely_15=precipitation&forecast_days=1&timezone=Europe%2FLuxembourg`;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    const t = j.minutely_15.time, p = j.minutely_15.precipitation;
+    const bars = [];
+    for (let i = 0; i < 12 && i < t.length; i++) bars.push({ t: t[i].slice(11, 16), v: p[i] });
+    const max = Math.max(...bars.map(b => b.v || 0), 0.2);
+    const bw = 54, gap = 4, h = 120, w = bars.length * (bw + gap);
+    let svg = "";
+    bars.forEach((b, i) => {
+      const bh = Math.max((b.v || 0) / max * (h - 30), b.v > 0 ? 3 : 0);
+      const col = b.v > 0.5 ? "#f08012" : b.v > 0 ? "#38bdf8" : "#334155";
+      svg += `<rect x="${i * (bw + gap)}" y="${h - 20 - bh}" width="${bw}" height="${bh}" rx="4" fill="${col}"><title>${b.t}: ${b.v} mm</title></rect>`;
+      if (i % 2 === 0) svg += `<text x="${i * (bw + gap) + bw / 2}" y="${h - 5}" fill="#64748b" font-size="11" text-anchor="middle">${b.t}</text>`;
+    });
+    const first = bars.findIndex(b => b.v > 0);
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const firstIn = first >= 0 ? Math.max(0, (first * 15 + 15)) : null;
+    el.innerHTML = `
+      <b style="color:#e2e8f0">${first >= 0 ? `🌧️ Regen ab ca. ${bars[first].t} Uhr (in ~${firstIn} Min.)` : "☀️ Kein Regen in den nächsten 3 Stunden"}</b>
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px;height:auto;margin-top:8px">${svg}</svg>
+      <div class="hint" style="font-size:.75rem;margin-top:4px">Minutengenaue Regen-Nowcast (Open-Meteo, key-los): 15-Minuten-Schritte für die nächsten 3 Stunden am gewählten Standort.</div>`;
+  } catch (e) {
+    el.innerHTML = `<p style="color:#fcd34d;font-size:.85rem'>Nowcast nicht verfügbar (${e.message}).</p>`;
+  }
+}
+
+async function loadRadar(lat, lon) {
+  const el = $("radar");
+  const rvKey = (localStorage.getItem("rvkey") || "").trim();
+  if (!rvKey) {
+    el.innerHTML = `
+      <details style="margin-top:4px">
+        <summary style="cursor:pointer;color:#94a3b8;font-size:.85rem">🛰️ Regenradar-Karte (optional, benötigt kostenlosen RainViewer-Key)</summary>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <input id="rvkeyInput" type="password" placeholder="RainViewer API-Key" style="flex:1;min-width:200px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:.85rem">
+          <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern &amp; laden</button>
+        </div>
+        <p class="hint" style="font-size:.75rem;margin-top:6px">Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich und wird nur lokal in deinem Browser gespeichert. Ohne Key nutze einfach die minutengenaue Regen-Nowcast oben.</p>
+      </details>`;
+    return;
+  }
+  el.innerHTML = "<p style='color:#94a3b8;font-size:.85rem'>Karten-Radar wird geladen…</p>";
+  try {
+    const keyQ = `?key=${encodeURIComponent(rvKey)}`;
+    const r = await fetch("https://api.rainviewer.com/public/weather-maps.json" + keyQ);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    const frames = (j.radar.past || []).concat(j.radar.nowcast || []);
+    if (!frames.length) throw new Error("keine Daten");
+    const host = j.host || "https://tilecache.rainviewer.com";
+    const N = 1, SIZE = (2 * N + 1) * 256;
+
+    const build = (z) => {
+      const cx = lonToTileX(lon, z), cy = latToTileY(lat, z);
+      const xf = (lon + 180) / 360 * 2 ** z, yf = (0.5 - Math.log((1 + Math.sin(lat * Math.PI / 180)) / (1 - Math.sin(lat * Math.PI / 180))) / (4 * Math.PI)) * 2 ** z;
+      const px = (xf - (cx - N)) * 256, py = (yf - (cy - N)) * 256;
+      let baseLayer = "";
+      for (let dx = -N; dx <= N; dx++) for (let dy = -N; dy <= N; dy++)
+        baseLayer += `<img style="position:absolute;left:${(dx + N) * 256}px;top:${(dy + N) * 256}px;width:256px;height:256px" src="https://basemaps.cartocdn.com/dark_all/${z}/${cx + dx}/${cy + dy}.png"/>`;
+      el.innerHTML = `
+        <div style="position:relative;width:100%;max-width:${SIZE}px;margin:0 auto;overflow:hidden;border-radius:10px;aspect-ratio:1/1;background:#0b1120">
+          ${baseLayer}
+          <div id="radarFrames" style="position:absolute;inset:0"></div>
+          <div style="position:absolute;left:${px - 8}px;top:${py - 8}px;width:16px;height:16px;background:#f43f5e;border:2px solid #fff;border-radius:50%;box-shadow:0 0 10px #f43f5e88"></div>
+          <div style="position:absolute;left:8px;top:8px;background:#0f172acc;padding:4px 10px;border-radius:8px;font-size:.8rem" id="radarTime"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+          <input type="range" id="radarSlider" min="0" max="${frames.length - 1}" value="${frames.length - 1}" style="flex:1;min-width:180px">
+          <button id="radarPlay">▶ Abspielen</button>
+        </div>
+        <div class="hint" style="font-size:.8rem;margin-top:6px">Live-Regenradar (RainViewer) über Karte © OpenStreetMap/CARTO · Zoom ${z}: letzte 2 Stunden Messung + ca. 30 Minuten Nowcast. Roter Punkt = dein Standort. Grün = leichter Regen, Gelb/Orange = stark, Blau = Schnee.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <input id="rvkeyInput" type="password" placeholder="RainViewer API-Key (optional)" value="${localStorage.getItem("rvkey") || ""}" style="flex:1;min-width:200px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:.85rem">
+          <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern</button>
+          <button onclick="if (confirm('RainViewer-Key löschen und Karte ausblenden?')) { localStorage.removeItem('rvkey'); loadRadar(${lat}, ${lon}); }" style="border-color:#7f1d1d;color:#fca5a5">Key entfernen</button>
+        </div>
+        <div class="hint" style="font-size:.75rem;margin-top:4px">Falls das Radar „API key required" meldet: Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich. Er wird nur lokal in deinem Browser gespeichert und beim Laden übergeben.</div>`;
+      const framesDiv = $("radarFrames");
+      let degraded = false;
+      const fallback = () => {
+        if (degraded || z <= 5) return;
+        degraded = true;
+        build(z - 1);
+      };
+      frames.forEach((f) => {
+        for (let dx = -N; dx <= N; dx++) for (let dy = -N; dy <= N; dy++) {
+          const img = document.createElement("img");
+          img.dataset.frame = f.time;
+          img.style.cssText = `position:absolute;left:${(dx + N) * 256}px;top:${(dy + N) * 256}px;width:256px;height:256px;display:none`;
+          img.onerror = fallback;
+          img.src = `${host}${f.path}/256/${z}/${cx + dx}/${cy + dy}/2/1_1.png${keyQ}`;
+          framesDiv.appendChild(img);
+        }
+      });
+      const show = (i) => {
+        framesDiv.querySelectorAll("img").forEach(im => { im.style.display = (+im.dataset.frame === frames[i].time) ? "block" : "none"; });
+        const d = new Date(frames[i].time * 1000);
+        $("radarTime").textContent = (i >= (j.radar.past || []).length ? "Prognose · " : "") + d.toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" });
+        $("radarSlider").value = i;
+      };
+      $("radarSlider").addEventListener("input", (e) => show(+e.target.value));
+      show(frames.length - 1);
+      let timer = null;
+      $("radarPlay").addEventListener("click", () => {
+        if (timer) { clearInterval(timer); timer = null; $("radarPlay").textContent = "▶ Abspielen"; return; }
+        $("radarPlay").textContent = "⏸ Stop";
+        let i = 0;
+        timer = setInterval(() => { show(i); i = (i + 1) % frames.length; }, 600);
+      });
+    };
+    build(7);
+  } catch (e) {
+    el.innerHTML = `<p style="color:#fcd34d;font-size:.85rem'>Radar nicht verfügbar (${e.message}).</p>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <input id="rvkeyInput" type="password" placeholder="RainViewer API-Key" style="flex:1;min-width:200px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:.85rem">
+        <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern</button>
+      </div>
+      <p class="hint" style="font-size:.75rem;margin-top:6px">Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich und wird nur lokal gespeichert.</p>`;
+  }
+}
+
+
+const MOON_NAMES = ["Neumond", "Zunehmende Sichel", "Erstes Viertel", "Zunehmender Mond", "Vollmond", "Abnehmender Mond", "Letztes Viertel", "Abnehmende Sichel"];
+
+function moonFrac(d) {
+  const syn = 29.530588853;
+  const days = (d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+  let p = (days % syn) / syn;
+  return p < 0 ? p + 1 : p;
+}
+
+function drawMoon(p, size = 48) {
+  const R = size / 2 - 2, c = size / 2;
+  const illum = (1 - Math.cos(2 * Math.PI * p)) / 2;
+  const waxing = p < 0.5;
+  const rx = R * Math.abs(1 - 2 * illum);
+  const sw = illum < 0.5 ? 0 : 1;
+  const lit = `M 0 ${-R} A ${R} ${R} 0 0 1 0 ${R} A ${rx} ${R} 0 0 ${sw} 0 ${-R}`;
+  const isNew = p < 0.04 || p > 0.96;
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+    <circle cx="${c}" cy="${c}" r="${R}" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <g transform="translate(${c} ${c})${waxing ? "" : " scale(-1,1)"}"><path d="${lit}" fill="#f1f5f9"/></g>
+    ${isNew ? `<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="2 3" opacity=".55"/>` : ""}
+  </svg>`;
+}
+
+function weatherScene(code, isNight) {
+  code = code ?? 3;
+  const cloudy = [1, 2, 3, 45, 48].includes(code);
+  const overcast = code === 3 || code === 45 || code === 48;
+  const rainy = [51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code);
+  const snowy = [71, 73, 75, 77, 85, 86].includes(code);
+  const storm = code >= 95;
+  const skyTop = isNight ? "#0b1030" : storm ? "#1c2340" : snowy ? "#22344c" : rainy ? "#1e2c48" : overcast ? "#25344f" : "#16437a";
+  const skyBot = isNight ? "#0b1120" : "#0b1120";
+  const sky = `M0,0 H800 V140 H0 Z`;
+  let g = "";
+  if (!isNight) {
+    g += `<g transform="translate(640,50)"><g class="sunrays" opacity=".5">
+      ${[0,45,90,135,180,225,270,315].map(a => `<rect x="-2" y="-52" width="4" height="20" fill="#fcd34d" transform="rotate(${a})"/>`).join("")}
+    </g><circle r="26" fill="#fbbf24"/><circle r="34" fill="#fbbf24" opacity=".25"/></g>`;
+  } else {
+    g += `<circle cx="640" cy="44" r="20" fill="#e2e8f0" opacity=".9"/><circle cx="632" cy="40" r="18" fill="${skyTop}"/>`;
+    g += `<circle cx="120" cy="36" r="1.5" fill="#fff" opacity=".8"/><circle cx="180" cy="60" r="1" fill="#fff" opacity=".6"/><circle cx="90" cy="80" r="1.2" fill="#fff" opacity=".7"/><circle cx="240" cy="28" r="1" fill="#fff" opacity=".5"/><circle cx="500" cy="70" r="1.3" fill="#fff" opacity=".7"/>`;
+  }
+  const cloud = (x, y, s, o = 0.95, cls = "cloud") =>
+    `<g class="${cls}" transform="translate(${x},${y}) scale(${s})" opacity="${o}">
+      <ellipse cx="0" cy="0" rx="34" ry="20" fill="#94a3b8"/><ellipse cx="28" cy="6" rx="26" ry="16" fill="#94a3b8"/>
+      <ellipse cx="-26" cy="8" rx="22" ry="13" fill="#8b98ad"/><ellipse cx="6" cy="-10" rx="20" ry="14" fill="#a8b6c9"/>
+    </g>`;
+  if (cloudy || overcast || rainy || snowy || storm) {
+    g += cloud(300, 56, 1.1, storm ? 0.8 : 0.9);
+    g += cloud(430, 40, 0.85, 0.75, "cloud");
+    g += cloud(200, 42, 0.7, 0.7, "cloud");
+  }
+  if (rainy || storm) {
+    for (let i = 0; i < 9; i++)
+      g += `<rect class="raindrop" x="${230 + i * 32}" y="${80 + (i % 3) * 6}" width="3" height="12" rx="1.5" fill="#7dd3fc" style="animation-delay:${(i * 0.18).toFixed(2)}s"/>`;
+  }
+  if (snowy) {
+    for (let i = 0; i < 9; i++)
+      g += `<circle class="raindrop" cx="${235 + i * 32}" cy="${82 + (i % 3) * 8}" r="3.5" fill="#f1f5f9" style="animation-delay:${(i * 0.22).toFixed(2)}s"/>`;
+  }
+  if (storm) {
+    g += `<path d="M395,70 l-14,26 h12 l-10,22 26,-30 h-13 l14,-18 z" fill="#fde047" opacity=".95"/>`;
+  }
+  g += `<rect x="0" y="118" width="800" height="22" fill="#131f36"/><path d="M0,118 q60,-10 120,0 t120,0 t120,0 t120,0 t120,0 t200,0 V140 H0 z" fill="#1a2b4d" opacity=".8"/>`;
+  return `<svg viewBox="0 0 800 140" preserveAspectRatio="xMidYMax slice" style="max-height:180px">
+    <defs><linearGradient id="sc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skyTop}"/><stop offset="1" stop-color="${skyBot}"/></linearGradient></defs>
+    <path d="${sky}" fill="url(#sc)"/>${g}
+  </svg>`;
+}
+
+function computeWarnings(H) {
+  const warns = [];
+  const W = HOURLY_W || [];
+  for (let i = 0; i < Math.min(W.length, 48); i++) {
+    const t = W[i];
+    if (t.wind >= 60) warns.push({ icon: "🌪️", txt: `Sturmböen bis ${Math.round(t.wind)} km/h`, when: t.t });
+    if (t.prec >= 7.5) warns.push({ icon: "🌧️", txt: `Starkregen ${t.prec} mm/h`, when: t.t });
+    if (t.code >= 95) warns.push({ icon: "⛈️", txt: "Gewitter erwartet", when: t.t });
+    if (t.temp >= 30) warns.push({ icon: "🥵", txt: `Hitze ${Math.round(t.temp)}°C`, when: t.t });
+    if (t.temp <= -5) warns.push({ icon: "🥶", txt: `Frost ${Math.round(t.temp)}°C`, when: t.t });
+    if (t.prec > 0 && t.temp <= 0) warns.push({ icon: "❄️", txt: "Schneefall / Glatteis", when: t.t });
+  }
+  return warns;
+}
+
+function card(title, value, unit, b, hint, exp, amp) {
+  const badge = b ? `<span class="badge" style="background:${b.c}">${b.l}</span>` : "";
+  const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
+  const ex = exp ? `<div class="exp">${exp}</div>` : "";
+  return `<div class="card"><h3>${title} ${q}</h3><div class="big" style="color:${b ? b.c : "#e2e8f0"}">${value}${unit ? ` <span style="font-size:1rem;font-weight:400;color:#94a3b8">${unit}</span>` : ""}</div>${badge}${amp ? amp : ""}${hint ? `<div class="hint">${hint}</div>` : ""}${ex}</div>`;
+}
+
+function lineChart(series, color, unit, withNight) {
+  const w = 1000, h = 200, n = series.length;
+  const vals = series.map(p => p.v).filter(v => v !== null && v !== undefined);
+  if (!vals.length) return "";
+  const max = Math.max(...vals, 1), pad = 24;
+  const x = i => pad + i * (w - 2 * pad) / (n - 1);
+  const y = v => h - pad - (v / max) * (h - 2 * pad);
+  const pts = series.map((p, i) => (p.v === null || p.v === undefined) ? null : `${x(i)},${y(p.v)}`).filter(Boolean).join(" ");
+  const area = `${pad},${h - pad} ${pts} ${w - pad},${h - pad}`;
+  let labels = "", night = "", hover = "";
+  const step = Math.ceil(n / 8);
+  for (let i = 0; i < n; i += step) {
+    labels += `<text x="${x(i)}" y="${h - 6}" fill="#64748b" font-size="10" text-anchor="middle">${series[i].t}</text>`;
+  }
+  if (withNight) {
+    for (let i = 1; i < n; i++) {
+      const hr = parseInt(series[i].t.slice(-3));
+      if (hr >= 21 || hr < 6) night += `<rect x="${x(i - 1)}" y="${10}" width="${x(i) - x(i - 1) + 0.5}" height="${h - 26}" fill="#0b1120" opacity="0.55"/>`;
+    }
+  }
+  for (let i = 0; i < n; i += Math.ceil(n / 14)) {
+    const p = series[i];
+    if (p.v === null || p.v === undefined) continue;
+    hover += `<circle cx="${x(i)}" cy="${y(p.v)}" r="7" fill="transparent"><title>${p.t}: ${fmt(p.v)} ${unit}</title></circle>`;
+  }
+  const nowIdx = series.findIndex(p => p.now);
+  const nowLine = nowIdx >= 0 ? `<line x1="${x(nowIdx)}" y1="10" x2="${x(nowIdx)}" y2="${h - pad}" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${x(nowIdx)}" y="20" fill="#f43f5e" font-size="10" text-anchor="middle" font-weight="700">jetzt</text>` : "";
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:220px">
+    ${night}<polygon points="${area}" fill="${color}22"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/>
+    ${nowLine}${hover}${labels}</svg>`;
+}
+
+function barChart(series, color, unit) {
+  const w = 1000, h = 200, n = series.length;
+  const max = Math.max(...series.map(p => p.v || 0), 1), bw = (w - 40) / n, pad = 20;
+  let bars = "";
+  series.forEach((p, i) => {
+    const bh = ((p.v || 0) / max) * (h - 2 * pad);
+    bars += `<rect x="${20 + i * bw}" y="${h - pad - bh}" width="${Math.max(bw - 1, 1)}" height="${Math.max(bh, 0)}" fill="${color}" rx="2"/>`;
+  });
+  let labels = "";
+  for (let i = 0; i < n; i += 8) {
+    labels += `<text x="${20 + i * bw}" y="${h - 5}" fill="#64748b" font-size="10">${series[i].t}</text>`;
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:220px">${bars}${labels}</svg>`;
+}
+
+function ampel(v, g, y) {
+  if (v === null || v === undefined) return "";
+  const state = v < g ? "g" : v < y ? "y" : "r";
+  const label = state === "g" ? "Gut" : state === "y" ? "Achtung" : "Schlecht";
+  return `<div class="ampel"><span class="dot${state === "g" ? " on-g" : ""}"></span><span class="dot${state === "y" ? " on-y" : ""}"></span><span class="dot${state === "r" ? " on-r" : ""}"></span><span class="alabel" style="color:${state === "g" ? "#4eb56a" : state === "y" ? "#f0c808" : "#ef4444"}">${label}</span></div>`;
+}
+
+const EXP = {
+  aqi: "<b>Europäischer Luftqualitätsindex (GD-AQI)</b>: fasst PM2.5, PM10, NO₂ und O₃ in einer Zahl zusammen, 0 (sehr gut) bis 100+ (extrem schlecht). 0–20: unbedenklich · 40–60: Empfindliche reduzieren Anstrengung im Freien · über 80: bedenklich für alle.",
+  uv: "<b>UV-Index</b>: sonnenbrandwirksame UV-Strahlung (Skala 0–11+). Faustregel: ab 3 Sonnenschutz, ab 7 Schatten mittags. Hängt von Sonnenstand, Bewölkung und Ozonschicht ab, nicht von der Temperatur.",
+  temp: "<b>Temperatur in °C</b>, gemessen 2 m über dem Boden.",
+  wind: "<b>Windgeschwindigkeit in km/h</b>, gemessen 10 m über Grund. Frischer Wind ab ~40 km/h, Sturm ab ~75 km/h.",
+  pm25: "<b>PM2.5 (Feinstaub &lt; 2,5 µm)</b> in Mikrogramm pro Kubikmeter (µg/m³). So klein, dass die Partikel bis in Lungenbläschen und Blut gelangen. WHO-Tagesrichtwert: 15 µg/m³. Quellen: Verkehr, Holzfeuer, Industrie.",
+  pm10: "<b>PM10 (Feinstaub &lt; 10 µm)</b> in µg/m³, gelangt bis in die Atemwege. WHO-Tagesrichtwert: 45 µg/m³. Quellen: Verkehr, Reifenabrieb, Landwirtschaft, Pollen, Saharastaub.",
+  no2: "<b>Stickstoffdioxid (NO₂)</b> in µg/m³, Reizgas vor allem aus Verbrennungsmotoren. Verschlimmert Asthma. WHO-Tagesrichtwert: 25 µg/m³. Spitzen zu Stoßzeiten an Hauptstraßen.",
+  o3: "<b>Ozon (O₃, bodennah)</b> in µg/m³. Bildet sich bei Sonne aus Verkehrsemissionen (Smog), daher Spitzen sommernachmittags. WHO-8h-Richtwert: 100 µg/m³. Reizt Atemwege und Augen.",
+  co: "<b>Kohlenmonoxid (CO)</b> in µg/m³, geruchlos, aus unvollständiger Verbrennung. Im Freien meist unproblematisch; Richtwert 10 mg/m³ über 8 h.",
+  dust: "<b>Wüstenstaub (CAMS-Modell)</b> in µg/m³. Saharastaunadeln erreichen mehrmals jährlich Europa und treiben PM-Werte kurzfristig hoch, ohne Verkehrsursache.",
+  pollen: "<b>Pollen in Körnern pro Kubikmeter</b> (grains/m³), Modellwerte von Copernicus. Bis ~10 mäßig, darüber hoch. Saison: Erle Jan–Mär · Birke Mär–Mai · Gräser Mai–Jul · Beifuß und Ambrosia Jul–Sep.",
+  rain: "<b>Niederschlag in mm</b>: 1 mm = 1 Liter pro Quadratmeter. Bis 2,5 mm/h leichter Regen, ab 7,5 mm/h starker Regen.",
+  humidity: "<b>Relative Luftfeuchte in %</b>: Anteil Wasserdampf am maximal Möglichen. 40–60 % ist angenehm; hohe Feuchte verstärkt Hitzegefühl.",
+  pressure: "<b>Luftdruck in Hektopascal (hPa)</b>, auf Meereshöhe bezogen. ~1013 hPa ist Normal; schneller Fall (unter ~1000) kündigt ein Tief an.",
+  gamma: "<b>Gamma-Ortsdosisleistung in Mikrosievert pro Stunde (µSv/h)</b>: Strahlung aus Boden und Bauwerken plus kosmische Strahlung. Typisch Mitteleuropa: 0,05–0,2 µSv/h. 1 Sv = 1.000.000 µSv.",
+  beta: "<b>Beta-Strahlung</b>: Teilchenstrahlung, in Luft nur wenige Meter reichweit. Wird deshalb nicht ortsfest gemessen, sondern in Laborproben mit Tagen Verzögerung.",
+  lesen: "<b>So liest du dieses Diagramm:</b> Die X-Achse zeigt die Zeit, die Y-Achse den Wert. <b>Dunkle Streifen</b> = Nachtstunden, <b>rote gestrichelte Linie „jetzt“</b> = aktueller Zeitpunkt, links davon 7 Tage Messung, rechts 3 Tage Prognose. Fahre/tippe auf Punkte, um exakte Werte zu sehen.",
+  chartAqi: "<b>Was das Diagramm verrät:</b> Der Verlauf zeigt den Tagesrhythmus: niedriger am Morgen, Spitzen im Berufsverkehr (NO₂) und bei Sonne (O₃). Steigt die Kurve über die gelbe Zone (60), ist die Luft für Empfindliche belastend. Kanten im Verlauf kommen vom Modellraster.",
+  chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
+  chartNo2: "<b>Was das Diagramm verrät:</b> NO₂ folgt dem Verkehr: zwei Buckel täglich, montags bis freitags am stärksten, am Wochenende deutlich flacher. Deshalb zeigt es auch, wie nahe dein Standort an einer stark befahrenen Straße liegt.",
+  chartUv: "<b>Was das Diagramm verrät:</b> Der UV-Index folgt der Sonne: Null in der Nacht, Gipfel um die Mittagszeit, im Sommer höher als im Winter. Die Fläche unter der Kurve ist die Tagesdosis – für Hauttyp II reicht sie im Sommer oft schon in 15 Minuten zum Sonnenbrand.",
+  chartRain: "<b>Was das Diagramm verrät:</b> Jeder Balken ist 1 mm Niederschlag pro Stunde, Vorhersage bis 48 h voraus. Lange leere Folgen bedeuten Trockenheit; dünne Balken am Rand einer Front bedeuten: Regenschauer ist fast vorbei.",
+  chartDose: "<b>Was das Diagramm vergleicht:</b> Effektive Strahlendosen in Mikrosievert (µSv) – zur Einordnung der Alltagsstrahlung. Die Balken sind linear skaliert, weshalb kleine Werte (wie die Hintergrundstrahlung) kaum sichtbar sind: genau das ist die Botschaft.",
+};
+
+const WCODES = { 0: ["☀️", "Klar"], 1: ["🌤️", "Überwiegend klar"], 2: ["⛅", "Teilweise wolkig"], 3: ["☁️", "Bedeckt"], 45: ["🌫️", "Nebel"], 48: ["🌫️", "Reifnebel"], 51: ["🌦️", "Leichter Sprühregen"], 53: ["🌦️", "Sprühregen"], 55: ["🌧️", "Starker Sprühregen"], 61: ["🌦️", "Leichter Regen"], 63: ["🌧️", "Regen"], 65: ["🌧️", "Starker Regen"], 71: ["🌨️", "Leichter Schnee"], 73: ["🌨️", "Schnee"], 75: ["❄️", "Starker Schnee"], 80: ["🌦️", "Regenschauer"], 81: ["🌧️", "Regenschauer"], 82: ["⛈️", "Heftige Schauer"], 95: ["⛈️", "Gewitter"], 96: ["⛈️", "Gewitter mit Hagel"], 99: ["⛈️", "Schweres Gewitter"] };
+const weatherIcon = (code) => WCODES[code] || ["🌡️", "Wetter"];
+
+function gauge(title, value, max, b, sub, exp, amp) {
+  const frac = Math.min((value ?? 0) / max, 1);
+  const R = 42, C = 2 * Math.PI * R;
+  const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
+  const ex = exp ? `<div class="exp" style="text-align:left">${exp}</div>` : "";
+  return `<div class="card" style="text-align:center"><h3>${title} ${q}</h3>
+    <svg viewBox="0 0 100 78" style="width:120px;margin:6px auto;display:block">
+      <circle cx="50" cy="46" r="${R}" fill="none" stroke="#1e293b" stroke-width="9" stroke-dasharray="${C * 0.75} ${C}" transform="rotate(135 50 46)" stroke-linecap="round"/>
+      <circle cx="50" cy="46" r="${R}" fill="none" stroke="${b.c}" stroke-width="9" stroke-dasharray="${C * 0.75 * frac} ${C}" transform="rotate(135 50 46)" stroke-linecap="round"/>
+      <text x="50" y="52" text-anchor="middle" font-size="22" font-weight="700" fill="${b.c}">${Math.round(value)}</text>
+    </svg>
+    <span class="badge" style="background:${b.c}">${b.l}</span>
+    ${amp ? amp : ""}
+    <div class="hint">${sub}</div>${ex}</div>`;
+}
+
+function legendRow(bands, minV, maxV, unit) {
+  return `<div class="card" style="padding:10px 14px"><div style="display:flex;border-radius:6px;overflow:hidden;height:14px">${bands.map(b => `<div style="flex:1;background:${b.c}"></div>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;font-size:.78rem;color:#64748b;margin-top:4px"><span>${minV}${unit}</span><span>${maxV}${unit}</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px">${bands.map(b => `<span style="font-size:.8rem;color:#94a3b8"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${b.c};margin-right:4px"></span>${b.l}</span>`).join("")}</div></div>`;
+}
+
+const chartCard = (title, inner, exp) => {
+  const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
+  const ex = exp ? `<div class="exp" style="margin-top:8px">${exp}</div>` : "";
+  return `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">${title} ${q}</h3>${inner}${ex}</div>`;
+};
+
+async function getJSON(url, label) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${label}: HTTP ${r.status}`);
+    return { ok: true, j: await r.json() };
+  } catch (e) { return { ok: false, msg: `${label}: ${e.message}` }; }
+}
+
+function makeDemo() {
+  const times = [], aqi = [], uv = [], pm25 = [], pm10 = [], no2 = [], oz = [], rain = [];
+  const now = new Date();
+  for (let i = 0; i < 240; i++) {
+    const d = new Date(now.getTime() + (i - 168) * 3600000);
+    const h = d.getHours();
+    times.push(d.toISOString().slice(0, 16));
+    aqi.push(Math.max(5, Math.round(22 + 15 * Math.sin((h - 6) / 24 * 6.28) + (i % 5))));
+    uv.push(Math.max(0, +(6 * Math.sin((h - 6) / 12 * Math.PI)).toFixed(1)));
+    pm25.push(+(6 + 3 * Math.sin(h / 24 * 6.28)).toFixed(1));
+    pm10.push(+(12 + 5 * Math.sin(h / 24 * 6.28)).toFixed(1));
+    no2.push(+(15 + 10 * Math.sin((h - 8) / 24 * 6.28)).toFixed(1));
+    oz.push(+(45 + 15 * Math.sin((h - 14) / 24 * 6.28)).toFixed(1));
+    rain.push(i % 9 === 0 ? 0.5 : 0);
+  }
+  return {
+    aq: {
+      current: { european_aqi: aqi[168], pm10: pm10[168], pm2_5: pm25[168], nitrogen_dioxide: no2[168], ozone: oz[168], carbon_monoxide: 180, dust: 10, uv_index: uv[168],
+        alder_pollen: 0.3, birch_pollen: 0.2, grass_pollen: 1.4, mugwort_pollen: 0, olive_pollen: 0, ragweed_pollen: 0 },
+      hourly: { time: times, european_aqi: aqi, uv_index: uv, pm2_5: pm25, pm10: pm10, nitrogen_dioxide: no2, ozone: oz },
+    },
+    w: {
+      current: { temperature_2m: 7.5, apparent_temperature: 5.8, relative_humidity_2m: 82, surface_pressure: 1006, wind_speed_10m: 14, wind_direction_10m: 225, precipitation: 0, weather_code: 3 },
+      hourly: { time: times.slice(192), precipitation: rain.slice(192), temperature_2m: times.slice(192).map((_, i) => 6 + 4 * Math.sin(i / 8)), wind_speed_10m: times.slice(192).map(() => 14), weather_code: times.slice(192).map(() => 3) },
+      daily: {
+        time: Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000).toISOString().slice(0, 10)),
+        weather_code: [3, 61, 3, 0, 2, 80, 3], temperature_2m_max: [9, 7, 8, 10, 11, 8, 7],
+        temperature_2m_min: [2, 1, 2, 3, 4, 3, 1], precipitation_sum: [0, 4.2, 0, 0, 0, 1.1, 0],
+        sunrise: Array.from({ length: 7 }, () => "2026-12-08T08:24"), sunset: Array.from({ length: 7 }, () => "2026-12-08T16:35"),
+      },
+    },
+  };
+}
+
+async function loadAll() {
+  const sel = $("loc").value;
+  const loc = (sel === "__gps" && GPS) ? { key: "gps", ...GPS, name: "Mein Standort (" + GPS.lat.toFixed(3) + ", " + GPS.lon.toFixed(3) + ")" } : (LOCS.find(l => l.key === sel) || LOCS[0]);
+  $("banner").style.display = "none";
+  $("updated").textContent = "Lade Daten…";
+  const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}` +
+    `&current=european_aqi,pm10,pm2_5,nitrogen_dioxide,ozone,carbon_monoxide,uv_index,dust,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen` +
+    `&hourly=european_aqi,uv_index,pm2_5,pm10,nitrogen_dioxide,ozone&past_days=7&forecast_days=3&timezone=Europe%2FLuxembourg`;
+  const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}` +
+    `&current=temperature_2m,apparent_temperature,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,weather_code` +
+    `&hourly=precipitation,temperature_2m,wind_speed_10m,weather_code` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset&forecast_days=7&timezone=Europe%2FLuxembourg`;
+  const [aqR, wR] = await Promise.all([getJSON(aqUrl, "Luft"), getJSON(wUrl, "Wetter")]);
+  let demo = false, errs = [];
+  if (aqR.ok) AQ = aqR.j; else { errs.push(aqR.msg); demo = true; }
+  if (wR.ok) W = wR.j; else errs.push(wR.msg);
+  HOURLY_W = (W && W.hourly && W.hourly.time) ? W.hourly.time.map((iso, i) => ({
+    t: iso.slice(8, 10) + "." + iso.slice(5, 7) + " " + iso.slice(11, 13) + "h",
+    prec: W.hourly.precipitation[i], temp: W.hourly.temperature_2m[i],
+    wind: W.hourly.wind_speed_10m[i], code: W.hourly.weather_code[i],
+  })) : [];
+  if (demo) { const d = makeDemo(); AQ = AQ || d.aq; W = W || d.w; }
+  if (errs.length || demo) {
+    $("banner").style.display = "block";
+    $("banner").innerHTML = (demo ? "<b>Demo-Modus:</b> Live-Daten nicht erreichbar, es werden Beispielwerte angezeigt. " : "<b>Fehler:</b> ") + errs.join(" · ");
+  }
+  $("updated").textContent = "Aktualisiert: " + new Date().toLocaleTimeString("de-LU") + " · " + loc.name;
+  render();
+  renderNowcast(loc.lat, loc.lon);
+  loadRadar(loc.lat, loc.lon);
+}
+
+function render() {
+  const c = AQ.current, wc = W.current;
+  const H = AQ.hourly;
+  const aqiB = band(AQI_BANDS, c.european_aqi ?? 0);
+  const uvB = band(UV_BANDS, c.uv_index ?? 0);
+  const nowIso = new Date().toISOString().slice(0, 13);
+  const hs = H.time.map((iso, i) => ({
+    t: iso.slice(8, 10) + "." + iso.slice(5, 7) + " " + iso.slice(11, 13) + "h",
+    now: iso.slice(0, 13) === nowIso,
+    aqi: H.european_aqi[i], uv: H.uv_index[i], pm25: H.pm2_5[i], no2: H.nitrogen_dioxide[i], oz: H.ozone[i],
+  }));
+  const rain = (W.hourly.time || []).slice(0, 48).map((iso, i) => ({ t: iso.slice(11, 13) + "h", v: W.hourly.precipitation[i] }));
+
+  const wi = weatherIcon(wc.weather_code ?? 3);
+  const warns = computeWarnings().slice(0, 4);
+  const warnBox = $("warnbox");
+  if (warns.length) {
+    warnBox.style.display = "block";
+    warnBox.innerHTML = `<b>⚠️ Wetterwarnungen (nächste 48 h):</b> ` + warns.map(w => `${w.icon} ${w.txt} <span style="opacity:.7">(${w.when})</span>`).join(" · ");
+  } else { warnBox.style.display = "none"; }
+  $("topcards").innerHTML =
+    gauge("Europäischer AQI", c.european_aqi ?? 0, 120, aqiB, "GD-AQI: PM2.5, PM10, NO₂, O₃", EXP.aqi, ampel(c.european_aqi, 40, 60)) +
+    gauge("UV-Index", c.uv_index ?? 0, 12, uvB, "Solare UV-Belastung", EXP.uv, ampel(c.uv_index, 3, 7)) +
+    card(wi[0] + " " + wi[1], fmt(wc.temperature_2m) + "°C", "", null, "Gefühlt wie im Freien · Wind " + fmt(wc.wind_speed_10m) + " km/h", EXP.temp) +
+    card("Wind", fmt(wc.wind_speed_10m), "km/h", null, "10 m über Grund", EXP.wind);
+
+  const pollutants = card("PM2.5", fmt(c.pm2_5), "µg/m³", null, "Feinstaub < 2,5 µm", EXP.pm25, ampel(c.pm2_5, 10, 25)) +
+    card("PM10", fmt(c.pm10), "µg/m³", null, "Feinstaub < 10 µm", EXP.pm10, ampel(c.pm10, 20, 45)) +
+    card("NO₂", fmt(c.nitrogen_dioxide), "µg/m³", null, "Stickstoffdioxid", EXP.no2, ampel(c.nitrogen_dioxide, 25, 50)) +
+    card("O₃", fmt(c.ozone), "µg/m³", null, "Ozon", EXP.o3, ampel(c.ozone, 100, 180)) +
+    card("CO", fmt(c.carbon_monoxide), "µg/m³", null, "Kohlenmonoxid", EXP.co, ampel(c.carbon_monoxide, 500, 1000)) +
+    card("Staub", fmt(c.dust), "µg/m³", null, "Wüstenstaub (CAMS)", EXP.dust, ampel(c.dust, 10, 50));
+
+  $("p-aqi").innerHTML =
+    `<div class="grid" style="margin-bottom:12px">${pollutants}</div>` +
+    legendRow(AQI_BANDS, 0, 120, "") +
+    chartCard("Europäischer AQI – Verlauf (7 Tage zurück, 3 Tage Prognose) · nachts schattiert", lineChart(hs.map(p => ({ t: p.t, v: p.aqi, now: p.now })), aqiB.c, "AQI", true), EXP.lesen + "<br><br>" + EXP.chartAqi) +
+    chartCard("PM2.5 – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.pm25, now: p.now })), "#38bdf8", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartPm) +
+    chartCard("NO₂ – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.no2, now: p.now })), "#a78bfa", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartNo2);
+
+  const uvTip = (c.uv_index ?? 0) <= 2 ? "Kein Schutz nötig."
+    : (c.uv_index ?? 0) <= 5 ? "Mittags Schatten suchen, bei empfindlicher Haut Sonnenschutz."
+    : "Sonnencreme (LSF 30+), Schatten mittags, Sonnenbrille und Kopfbedeckung empfohlen.";
+
+  $("p-uv").innerHTML =
+    chartCard("UV-Index – Tagesverlauf · nachts schattiert", lineChart(hs.map(p => ({ t: p.t, v: p.uv, now: p.now })), "#f59e0b", "UV", true), EXP.lesen + "<br><br>" + EXP.chartUv) +
+    `<div style="margin-bottom:12px">${legendRow(UV_BANDS, 0, 11, "")}</div>` +
+    `<div class="card"><h3>☀️ UV-Schutz-Tipp</h3><p style="font-size:1rem;margin-top:6px;color:#94a3b8">${uvTip}</p></div>`;
+
+  const polTypes = [["alder_pollen", "Erle"], ["birch_pollen", "Birke"], ["grass_pollen", "Gräser"], ["mugwort_pollen", "Beifuß"], ["olive_pollen", "Olive"], ["ragweed_pollen", "Ambrosia"]];
+  const polCards = polTypes.map(([k, n]) => card(n, fmt(c[k]), "grains/m³", null, "Heutige Belastung (CAMS)", EXP.pollen, ampel(c[k], 1, 10))).join("");
+  $("p-pollen").innerHTML = `<div class="grid">${polCards}</div>`;
+
+  const windDir = wc.wind_direction_10m;
+  const dirName = ["N", "NO", "O", "SO", "S", "SW", "W", "NW"][Math.round(((windDir ?? 0) % 360) / 45) % 8];
+  const D = W.daily || {};
+  const days = (D.time || []).slice(0, 7).map((d, i) => ({
+    d, code: D.weather_code[i], max: D.temperature_2m_max[i], min: D.temperature_2m_min[i],
+    rain: D.precipitation_sum[i], up: D.sunrise?.[i], down: D.sunset?.[i],
+  }));
+  const dayNames = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const wMin = Math.min(...days.map(d => d.min)), wMax = Math.max(...days.map(d => d.max));
+  const dayCards = days.map((d, i) => {
+    const wi = weatherIcon(d.code ?? 3);
+    const dt = new Date(d.d + "T12:00");
+    const lo = ((d.min - wMin) / (wMax - wMin || 1)) * 100;
+    const hi = ((d.max - wMin) / (wMax - wMin || 1)) * 100;
+    return `<div class="card" style="text-align:center"><h3>${i === 0 ? "Heute" : dayNames[dt.getDay()] + " " + d.d.slice(8, 10) + "." + d.d.slice(5, 7)}</h3>
+      <div style="font-size:1.9rem;margin:4px 0">${wi[0]}</div>
+      <div style="font-size:1.1rem;font-weight:700;color:#fca5a5">${Math.round(d.max)}°</div>
+      <div style="font-size:.95rem;color:#7dd3fc;margin-bottom:6px">${Math.round(d.min)}°</div>
+      <div style="height:6px;border-radius:3px;background:#334155;position:relative;margin:0 6px 6px">
+        <div style="position:absolute;left:${lo}%;width:${Math.max(hi - lo, 3)}%;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#7dd3fc,#fca5a5)"></div>
+      </div>
+      <div class="hint" style="font-size:.75rem;margin-top:4px">${wi[1]}${d.rain > 0 ? " · " + fmt(d.rain) + " mm" : ""}</div></div>`;
+  }).join("");
+  const moonStrip = days.map((d, i) => {
+    const dt = new Date(d.d + "T12:00");
+    const p = moonFrac(dt);
+    return `<div style="text-align:center">
+      ${drawMoon(p, 56)}
+      <div style="font-size:.8rem;color:#94a3b8;margin-top:4px">${i === 0 ? "Heute" : dayNames[dt.getDay()]}</div>
+      <div style="font-size:.68rem;color:#64748b">${MOON_NAMES[Math.round(p * 8) % 8]}</div>
+    </div>`;
+  }).join("");
+  const moonP = moonFrac(new Date());
+  const moonName = MOON_NAMES[Math.round(moonP * 8) % 8];
+  const moonIll = Math.round((1 - Math.cos(2 * Math.PI * moonP)) / 2 * 100);
+
+  const sunCard = days[0]
+    ? `<div class="grid" style="margin-bottom:12px">
+        ${card("🌅 Sonnenaufgang", (days[0].up || "–").slice(11, 16), "Uhr", null, "Heute, lokale Zeit")}
+        ${card("🌇 Sonnenuntergang", (days[0].down || "–").slice(11, 16), "Uhr", null, "Tageslänge: " + (() => {
+            if (!days[0].up || !days[0].down) return "–";
+            const a = new Date(days[0].up), b = new Date(days[0].down);
+            const m = Math.round((b - a) / 60000);
+            return Math.floor(m / 60) + " h " + (m % 60) + " min";
+          })())}
+        ${card("🌡️ Gefühlte Temperatur", fmt(wc.apparent_temperature) + "°C", "", null, null, EXP.temp)}
+        ${card("🧭 Windrichtung", dirName + " (" + fmt(windDir, 0) + "°)", "", null, null,
+          `<div style="display:inline-block;font-size:1.4rem;color:#38bdf8;transform:rotate(${(windDir ?? 0)}deg)">↑</div> Richtung, aus der der Wind kommt`)}
+        ${card("🌙 " + moonName, moonIll + " %", "beleuchtet", null,
+          `<div style="display:flex;gap:2px">${drawMoon(moonP, 64)}</div> Aktueller Mondstand – Schattenanschlag der Sonne, lokal berechnet`)}
+      </div>`
+    : "";
+
+  const isNight = (() => {
+    const h = new Date().getHours();
+    if (days[0]?.up && days[0]?.down) {
+      const up = +days[0].up.slice(11, 13) * 60 + +days[0].up.slice(14, 16);
+      const down = +days[0].down.slice(11, 13) * 60 + +days[0].down.slice(14, 16);
+      const now = h * 60 + new Date().getMinutes();
+      return now < up || now > down;
+    }
+    return h < 7 || h >= 17;
+  })();
+
+  $("p-wetter").innerHTML =
+    `<div class="scene">${weatherScene(wc.weather_code, isNight)}</div>` +
+    sunCard +
+    `<div class="grid" style="margin-bottom:12px">` +
+    card("Temperatur", fmt(wc.temperature_2m) + "°C", "", null, null, EXP.temp) + card("Niederschlag", fmt(wc.precipitation), "mm", null, null, EXP.rain) +
+    card("Luftfeuchte", fmt(wc.relative_humidity_2m, 0), "%", null, null, EXP.humidity) + card("Luftdruck", fmt(wc.surface_pressure, 0), "hPa", null, null, EXP.pressure) +
+    `</div>` +
+    `<div class="sec">🗓️ Vorhersage</div>` +
+    `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">📅 7-Tage-Vorhersage</h3><div class="grid">${dayCards}</div></div>` +
+    `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:12px">🌙 Mondphasen – 7 Tage</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px">${moonStrip}</div>
+      <div class="hint" style="font-size:.75rem;margin-top:8px">Der Mondzyklus dauert 29,53 Tage; die Darstellung zeigt die beleuchtete Seite je Tagesmitte, lokal berechnet.</div></div>` +
+    `<div class="sec">🌧️ Regen</div>` +
+    chartCard("Niederschlag (mm) – nächste 48 Stunden", barChart(rain, "#38bdf8", "mm"), EXP.chartRain) +
+    `<div class="card" style="margin-bottom:12px"><h3>🛰️ Regenradar &amp; Nowcast</h3><div id="nowcast" style="margin-top:10px"></div><div id="radar" style="margin-top:14px"></div></div>` +
+    `<div class="sec">⚠️ Sicherheit</div>` +
+    `<div class="card" style="margin-bottom:12px"><h3>Wetterwarnungen – nächste 48 Stunden</h3><div id="warnlist" style="margin-top:8px"></div></div>`;
+
+  const allWarns = computeWarnings();
+  $("warnlist").innerHTML = allWarns.length
+    ? allWarns.map(w => `<div style="display:flex;gap:10px;align-items:center;padding:8px 12px;background:#3b0d0d;border:1px solid #7f1d1d;border-radius:8px;margin-bottom:6px"><span style="font-size:1.3rem">${w.icon}</span><div><b style="color:#fca5a5">${w.txt}</b><div class="hint" style="margin-top:2px">${w.when}</div></div></div>`).join("")
+    : `<p style="color:#4eb56a;font-size:.95rem">✅ Keine Warnungen – die nächsten 48 Stunden bleiben unauffällig (Wind, Regen, Temperatur, Gewitter).</p>`;
+
+  renderStrahlung();
+}
+
+function renderStrahlung() {
+  const doses = [
+    ["1 Stunde in Luxemburg", 0.1, "#50ccaa"],
+    ["1 Tag natürlich (Radon inkl.)", 2.1, "#4eb56a"],
+    ["Transatlantikflug (Hinflug)", 40, "#f0c808"],
+    ["Lungen-Röntgen", 100, "#f08012"],
+    ["Jahresdosis Durchschnitt", 2100, "#d6392f"],
+    ["Grenzwert Bevölkerung / Jahr", 1000, "#7d2181"],
+  ];
+  const w = 1000, pad = 170, bh = 34, gap = 14, h = doses.length * (bh + gap) + 20;
+  const max = Math.max(...doses.map(d => d[1]));
+  const bars = doses.map((d, i) => {
+    const bw = Math.max((d[1] / max) * (w - pad - 30), 4);
+    const y = i * (bh + gap) + 10;
+    const label = d[0].length > 26 ? d[0].slice(0, 24) + "…" : d[0];
+    return `<text x="${pad - 12}" y="${y + bh / 2 + 4}" fill="#94a3b8" font-size="14" text-anchor="end">${label}</text>
+      <rect x="${pad}" y="${y}" width="${bw}" height="${bh}" rx="7" fill="${d[2]}" opacity="0.9"/>
+      <text x="${pad + bw + 10}" y="${y + bh / 2 + 5}" fill="#e2e8f0" font-size="14" font-weight="600">${d[1] === 0.1 ? "0,1" : d[1].toLocaleString("de-LU")} µSv</text>`;
+  }).join("");
+  const gb = { c: "#50ccaa", l: "Normale Hintergrundstrahlung" };
+  const srcChip = (name, url) => `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
+  $("p-strahlung").innerHTML = `
+    <div class="grid" style="margin-bottom:12px">
+      ${gauge("Gamma-Ortsdosisleistung", 0.1, 1, gb, "Typisch für Luxemburg: 0,05–0,2 µSv/h · BfS-Informationsschwelle 0,6 · Warnwert 1,0", EXP.gamma, ampel(0.1, 0.3, 0.6))}
+      ${card("☢️ Beta-Strahlung", "Laboranalysen", "", { c: "#f0c808", l: "Keine Echtzeitwerte" }, "Ortsfeste Netze messen Gamma; Beta nur aus Aerosol-Proben, mit Tagen Verzögerung", EXP.beta)}
+      ${card("🛡️ Wer misst offiziell?", "4 Behörden", "", { c: "#38bdf8", l: "Live-Quellen unten" }, "BfS (bis an die Grenze) · IRSN · FANC/AFCN · Direction de la radioprotection")}
+    </div>
+    ${chartCard("Strahlenexposition im Vergleich – was bedeuten die Zahlen? (logisch gruppiert, in Mikrosievert)",
+      `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${bars}</svg>
+       <div class="hint" style="font-size:.85rem;margin-top:6px">Die Jahresdosis enthält die natürliche Strahlung inkl. Radon in Wohnungen; der gesetzliche Grenzwert gilt für künstliche Strahlung zusätzlich zur natürlichen.</div>`, EXP.chartDose)}
+    <div class="card" style="margin-bottom:12px">
+      <h3>🔗 Offizielle Live-Quellen &amp; Messnetze</h3>
+      <div style="margin-top:8px">
+        ${srcChip("BfS-ODL-Live-Karte (bis an die Grenze)", "https://odlinfo.bfs.de")}
+        ${srcChip("IRSN (Frankreich)", "https://www.irsn.fr")}
+        ${srcChip("FANC/AFCN (Belgien)", "https://afcn.fgov.be")}
+        ${srcChip("Direction de la radioprotection (Luxemburg)", "https://radioprotection.public.lu")}
+      </div>
+    </div>
+    <div class="card">
+      <h3>📏 Einordnung in einem Satz</h3>
+      <div class="hint" style="font-size:.78rem;line-height:1.7;margin-top:8px;color:#94a3b8">
+        In Luxemburg misst man typischerweise <b style="color:#e2e8f0">0,05–0,2 µSv/h</b> – das ist ganz normale natürliche Hintergrundstrahlung;
+        Schwankungen kommen von Boden, Höhe und Wetter. Werte über 0,3 µSv/h wären ungewöhnlich und würden von den Behörden sofort kommuniziert.
+      </div>
+    </div>`;
+}
+
+const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "Luftqualität"], ["p-uv", "UV & Strahlung"], ["p-pollen", "Pollen"], ["p-strahlung", "☢️ Radioaktivität"]];
+$("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
+$("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
+$("tabs").addEventListener("click", (e) => {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === e.target));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === e.target.dataset.p));
+});
+$("p-wetter").classList.add("active");
+$("loc").addEventListener("change", loadAll);
+const REFRESH_MS = 5 * 60 * 1000;
+let arTimer = null, cdTimer = null, nextAt = 0;
+
+function updateCountdown() {
+  const s = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
+  $("countdown").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  if (s <= 0) $("countdown").textContent = "jetzt…";
+}
+
+function toggleAutoRefresh() {
+  if (arTimer) {
+    clearInterval(arTimer); clearInterval(cdTimer);
+    arTimer = null; cdTimer = null;
+    $("autorefresh").style.display = "none";
+    $("arToggle").textContent = "▶ Auto-Refresh: aus";
+  } else startAutoRefresh();
+}
+
+function startAutoRefresh() {
+  if (arTimer) return;
+  nextAt = Date.now() + REFRESH_MS;
+  arTimer = setInterval(() => { loadAll(); nextAt = Date.now() + REFRESH_MS; }, REFRESH_MS);
+  cdTimer = setInterval(updateCountdown, 1000);
+  $("autorefresh").style.display = "inline";
+  $("arToggle").textContent = "⏸ Auto-Refresh: an";
+}
+
+loadAll();
+startAutoRefresh();
+</script>
+</body>
+</html>
