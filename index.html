@@ -480,6 +480,8 @@ function computeWarnings(H) {
   const W = HOURLY_W || [];
   for (let i = 0; i < Math.min(W.length, 48); i++) {
     const t = W[i];
+    // Abgelaufene Stunden ueberspringen: Warnungen gelten nur ab jetzt
+    if (t.iso && new Date(t.iso).getTime() < Date.now()) continue;
     if (t.wind >= 60) warns.push({ icon: "🌪️", txt: `Sturmböen bis ${Math.round(t.wind)} km/h`, when: t.t, col: "#f87171" });
     if (t.prec >= 7.5) warns.push({ icon: "🌧️", txt: `Starkregen ${t.prec} mm/h`, when: t.t, col: "#38bdf8" });
     if (t.code >= 95) warns.push({ icon: "⛈️", txt: "Gewitter erwartet", when: t.t, col: "#a78bfa" });
@@ -1337,6 +1339,7 @@ async function loadAll() {
   if (aqR.ok) AQ = aqR.j; else { errs.push(aqR.msg); demo = true; }
   if (wR.ok) W = wR.j; else errs.push(wR.msg);
   HOURLY_W = (W && W.hourly && W.hourly.time) ? W.hourly.time.map((iso, i) => ({
+    iso,
     t: iso.slice(8, 10) + "." + iso.slice(5, 7) + " " + iso.slice(11, 13) + "h",
     prec: W.hourly.precipitation[i], temp: W.hourly.temperature_2m[i],
     wind: W.hourly.wind_speed_10m[i], code: W.hourly.weather_code[i],
@@ -1353,6 +1356,9 @@ async function loadAll() {
   renderVerlauf();
   renderNowcast(loc.lat, loc.lon);
   loadRadar(loc.lat, loc.lon);
+  // Warnhinweise regelmaessig neu bewerten: abgelaufene Warnungen verschwinden automatisch
+  if (window.warnTimer) clearInterval(window.warnTimer);
+  window.warnTimer = setInterval(refreshWarns, 15 * 60 * 1000);
 }
 
 function render() {
