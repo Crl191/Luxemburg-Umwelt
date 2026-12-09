@@ -2413,7 +2413,7 @@ async function renderVerlauf() {
   }
 }
 
-const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "Luftqualität"], ["p-uv", "UV & Strahlung"], ["p-pollen", "Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde & Wasser"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
+const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde & Wasser"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
 $("tabs").addEventListener("click", (e) => {
