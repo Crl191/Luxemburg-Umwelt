@@ -109,6 +109,15 @@ def _neo_data():
     return body
 
 
+def _safe_days(q, maximum):
+    """days-Parameter robust lesen: ungueltige Werte -> 7, immer auf maximum begrenzt."""
+    try:
+        d = int((q.get("days") or ["7"])[0])
+    except (ValueError, TypeError):
+        d = 7
+    return max(1, min(d, maximum))
+
+
 class Handler(BaseHTTPRequestHandler):
     def _client_ip(self):
         fwd = self.headers.get("X-Forwarded-For", "")
@@ -173,16 +182,26 @@ class Handler(BaseHTTPRequestHandler):
                                "radiacode": r, "spectra": s})
         if u.path == "/history":
             q = parse_qs(u.query)
-            days = min(int(q.get("days", ["7"])[0]), 3650)
+            days = _safe_days(q, 3650)
             with sqlite3.connect(DB) as con:
-                rows = con.execute(
-                    f"SELECT {','.join(COLS)} FROM measurements "
-                    f"ORDER BY ts DESC LIMIT ?", (days * 24,)
-                ).fetchall()
+                if days <= 30:
+                    rows = con.execute(
+                        f"SELECT {','.join(COLS)} FROM measurements "
+                        f"ORDER BY ts DESC LIMIT ?", (days * 24,)
+                    ).fetchall()
+                else:
+                    # Lange Zeitraeume: Tagesmittelwerte, damit die Antwort klein bleibt
+                    rows = con.execute(
+                        "SELECT substr(ts,1,10) || 'T00:00', " +
+                        ", ".join(f"AVG({c})" for c in COLS[1:]) +
+                        " FROM measurements WHERE ts >= date('now', ?) "
+                        "GROUP BY substr(ts,1,10) ORDER BY 1 DESC",
+                        (f"-{days} days",)
+                    ).fetchall()
             return self._json({"cols": COLS, "rows": rows})
         if u.path == "/radiacode":
             q = parse_qs(u.query)
-            days = min(int(q.get("days", ["7"])[0]), 3650)
+            days = _safe_days(q, 3650)
             with sqlite3.connect(DB) as con:
                 if days <= 30:
                     rows = con.execute(
