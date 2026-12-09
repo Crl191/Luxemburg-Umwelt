@@ -2261,6 +2261,11 @@ function verlaufSettingsCard(url, days) {
     </div>
     <div class="hint" style="margin-bottom:8px">Optional: Wenn auf dem Server <code>VIEW_TOKEN</code> gesetzt ist, brauchen Verlauf und Traffic diesen Schlüssel. Er wird nur lokal in deinem Browser gespeichert.</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${chip(7)}${chip(14)}${chip(30)}${chip(90)}${chip(365, "1 Jahr")}${chip(3650, "Maximal")}</div>
+    <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #334155">
+      <h3 style="margin:0 0 4px">📈 Monatsbericht</h3>
+      <div class="hint" style="margin-bottom:6px">Wissenschaftlicher Monatsrückblick: analysiert und erklärt deine Messdaten in verständlicher Sprache. Wird jeden Monat automatisch neu erstellt.</div>
+      ${qChip("📖 Monatsberichte öffnen", "reports/index.html")}
+    </div>
   </div>`;
 }
 
