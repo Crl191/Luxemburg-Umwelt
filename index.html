@@ -1215,13 +1215,13 @@ async function renderAstro() {
         ${top.slice(0, 6).map(a => `<div style="border:1px solid ${a.haz ? "#7f1d1d" : "#263449"};border-radius:12px;padding:8px 12px;margin:6px 0">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
             <span style="color:${a.haz ? "#f87171" : "#e2e8f0"};font-weight:600">${a.haz ? "⚠️ " : "🫨 "}${a.name}</span>
-            <b style="color:#7dd3fc">${a.m.toFixed(2)} LD</b>
+            <b style="color:#7dd3fc">${Number(a.m).toFixed(2)} LD</b>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
             <span>📅 ${a.dat.slice(5)}</span>
             <span>📏 ${Math.round(a.d.estimated_diameter_min)}–${Math.round(a.d.estimated_diameter_max)} m</span>
             <span>💨 ${Math.round(a.v).toLocaleString("de-LU")} km/h</span>
-            <span style="color:#64748b">≈ ${Math.round(a.km / 1e6)} Mio km</span>
+            <span style="color:#64748b">≈ ${Math.round(Number(a.km) / 1e6)} Mio km</span>
           </div>
         </div>`).join("")}
         <div class="hint" style="font-size:.75rem;margin-top:6px">1 LD = Erde-Mond-Entfernung · ⚠️ = potentiell gefährlich (kein Grund zur Sorge, nur Beobachtungsliste)</div>`;
