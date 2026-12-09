@@ -1176,6 +1176,10 @@ async function renderAstro() {
         }).addTo(window.issMap).bindPopup("ISS \u2013 jetzt");
       } else if (window.issMarker) {
         window.issMarker.setLatLng([j.latitude, j.longitude]);
+        if (!window.issPanned) { // einmalig zur echten Position fliegen (danach wird der Nutzer nicht gestoert)
+          window.issPanned = true;
+          window.issMap.panTo([j.latitude, j.longitude], { animate: true, duration: 1.2 });
+        }
       }
       // Bahnkurve der naechsten ~92 Minuten + Luxemburg-Annaeherung (einmalig, sobald Karte steht)
       if (!window.issTrack && window.issMap) {
