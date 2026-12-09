@@ -1234,18 +1234,20 @@ async function renderAstro() {
     if (!box) return;
     try {
       let j = null, lastErr = "";
-      try {
-        const r = await fetch("https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B7&dist-max=20LD&sort=dist");
-        if (r.ok) j = await r.json(); else lastErr = "HTTP " + r.status;
-      } catch (e) { lastErr = "direkt: " + e.message; }
-      if (!j) { // Fallback: eigener Server als JPL-Proxy (umgeht Browser-Beschraenkungen)
-        const base = verlaufServer();
-        if (base) {
-          try {
-            const r2 = await fetch(withKey(base, "/neo"));
-            if (r2.ok) j = await r2.json(); else lastErr += " | Proxy HTTP " + r2.status;
-          } catch (e2) { lastErr += " | Proxy: " + e2.message; }
-        }
+      // Weg 1: eigener Server als JPL-Proxy (bewaehrt, umgeht Browser-CORS-Beschraenkungen)
+      const base = verlaufServer();
+      if (base) {
+        try {
+          const r = await fetch(withKey(base, "/neo"));
+          if (r.ok) j = await r.json(); else lastErr = "Server-Proxy HTTP " + r.status;
+        } catch (e) { lastErr = "Server-Proxy: " + e.message; }
+      }
+      // Weg 2: direkt von JPL (falls kein eigener Server eingetragen oder Server down)
+      if (!j) {
+        try {
+          const r2 = await fetch("https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B7&dist-max=20LD&sort=dist");
+          if (r2.ok) j = await r2.json(); else lastErr += " | JPL direkt HTTP " + r2.status;
+        } catch (e2) { lastErr += " | JPL direkt: " + e2.message; }
       }
       if (!j) throw new Error(lastErr || "keine Daten");
       const AU_KM = 149597870, LD_KM = 384400;
