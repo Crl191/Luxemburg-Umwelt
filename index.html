@@ -1557,6 +1557,15 @@ async function loadAll() {
   window.warnTimer = setInterval(refreshWarns, 15 * 60 * 1000);
 }
 
+function rcTopCard() {
+  const d = window.rcDose;
+  const ok = typeof d === "number";
+  return card("Strahlung", ok ? d.toFixed(2).replace(".", ",") : "–", "µSv/h",
+    ok ? doseBadge(d) : { c: "#64748b", l: "warte auf Detektor" },
+    ok ? "RadiaCode · dein eigener Detektor, live" : "Detektor-Daten kommen mit dem nächsten Server-Sync",
+    EXP.gamma, ampel(ok ? d : null, 0.2, 0.6), "☢️");
+}
+
 function render() {
   const c = AQ.current, wc = W.current;
   const H = AQ.hourly;
@@ -1577,7 +1586,8 @@ function render() {
     gauge("Europäischer AQI", c.european_aqi ?? 0, 120, aqiB, "GD-AQI: PM2.5, PM10, NO₂, O₃", EXP.aqi, ampel(c.european_aqi, 40, 60), "🏙️") +
     gauge("UV-Index", c.uv_index ?? 0, 12, uvB, "Solare UV-Belastung", EXP.uv, ampel(c.uv_index, 3, 7), "☀️") +
     card(wi[0] + " " + wi[1], fmt(wc.temperature_2m) + "°C", "", null, "Gefühlt wie im Freien · Wind " + fmt(wc.wind_speed_10m) + " km/h", EXP.temp) +
-    card("Wind", fmt(wc.wind_speed_10m), "km/h", null, "10 m über Grund", EXP.wind, null, "🌬️");
+    card("Wind", fmt(wc.wind_speed_10m), "km/h", null, "10 m über Grund", EXP.wind, null, "🌬️") +
+    '<div style="display:contents" id="rc-topcard">' + rcTopCard() + "</div>";
 
   const pollutants = card("PM2.5", fmt(c.pm2_5), "µg/m³", null, "Feinstaub < 2,5 µm", EXP.pm25, ampel(c.pm2_5, 10, 25), "🌫️") +
     card("PM10", fmt(c.pm10), "µg/m³", null, "Feinstaub < 10 µm", EXP.pm10, ampel(c.pm10, 20, 45), "💨") +
@@ -1890,6 +1900,7 @@ async function renderRadiacodeLive() {
     const last = rows[0]; // neuester Eintrag (API liefert DESC)
     const dose = last[1], cps = last[2], ts = last[0];
     window.rcDose = dose; refreshWarns(); // Popup, falls Strahlung erhoeht
+    const rcTop = $("rc-topcard"); if (rcTop) rcTop.innerHTML = rcTopCard(); // Uebersichtskarte mit Live-Wert fuellen
     const b2 = doseBadge(dose);
     let specHtml = "";
     try {
