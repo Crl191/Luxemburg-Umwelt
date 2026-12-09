@@ -7,6 +7,8 @@ import secrets
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone, timedelta
+from collections import defaultdict, deque
+import threading
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -17,6 +19,27 @@ TOKEN_FILE = BASE / "push_token.txt"
 PORT = int(os.environ.get("API_PORT", "8080"))
 BIND = os.environ.get("API_BIND", "127.0.0.1")
 TRAFFIC_LIMIT_BYTES = int(os.environ.get("TRAFFIC_LIMIT_BYTES", str(500 * 1024**3)))
+RL_WINDOW = int(os.environ.get("RL_WINDOW", "60"))        # Sekunden
+RL_MAX = int(os.environ.get("RL_MAX", "120"))             # max. Requests pro IP im Fenster
+_rl_hits = defaultdict(deque)
+_rl_lock = threading.Lock()
+
+
+def rate_limited(ip):
+    """Schlitten-Fenster pro IP. True = zu viele Requests (Bot/Scan)."""
+    now = datetime.now(timezone.utc).timestamp()
+    with _rl_lock:
+        q = _rl_hits[ip]
+        while q and now - q[0] > RL_WINDOW:
+            q.popleft()
+        if len(q) >= RL_MAX:
+            return True
+        q.append(now)
+        # Speicher aufräumen: leere Warteschlangen vergessen
+        if len(_rl_hits) > 10000:
+            for k in [k for k, v in _rl_hits.items() if not v]:
+                del _rl_hits[k]
+        return False
 
 COLS = ["ts", "aqi", "pm2_5", "pm10", "no2", "o3", "uv_index",
         "temp", "rain", "humidity", "wind"]
@@ -102,6 +125,8 @@ class Handler(BaseHTTPRequestHandler):
         self._track(urlparse(self.path).path, len(body))
 
     def do_GET(self):
+        if rate_limited(self._client_ip()):
+            return self._json({"error": "rate limit exceeded, bitte langsamer"}, 429)
         u = urlparse(self.path)
         if u.path in ("/", "/index.html"):
             self.send_response(302)
@@ -173,6 +198,8 @@ class Handler(BaseHTTPRequestHandler):
                     "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N"]}, 404)
 
     def do_POST(self):
+        if rate_limited(self._client_ip()):
+            return self._json({"error": "rate limit exceeded"}, 429)
         u = urlparse(self.path)
         if u.path != "/push":
             return self._json({"error": "not found"}, 404)
