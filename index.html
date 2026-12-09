@@ -947,9 +947,9 @@ async function renderAstro() {
           <div style="padding:6px 12px 8px;color:#94a3b8;font-size:.88rem;line-height:1.45;border-top:1px solid #334155">Nur für größere Teleskope (ab 200 mm)</div>
         </div>
         <div class="hint" style="font-size:.78rem;margin:6px 0">Mit bloßem Auge ist gerade keiner sichtbar – Live-Quellen für tägliche Updates:</div>
-        ${chip("TheSkyLive · Kometen live", "https://theskylive.com/comets")}
-        ${chip("Heute Nacht sichtbar", "https://theskylive.com/comets-visible-tonight")}
-        ${chip("Aerith · Nordhimmel-Liste", "http://www.aerith.net/comet/future-n.html")}
+        ${chip("☄️ TheSkyLive · Kometen live", "https://theskylive.com/comets")}
+        ${chip("🌃 Heute Nacht sichtbar", "https://theskylive.com/comets-visible-tonight")}
+        ${chip("🔠 Aerith · Nordhimmel-Liste", "http://www.aerith.net/comet/future-n.html")}
         ${ex(EXP.kometen)}
       </div>
     </div>
@@ -974,8 +974,8 @@ async function renderAstro() {
         <div id="sdo-cap" class="hint" style="font-size:.78rem;margin-top:6px">Aktuelles Sonnenbild (NASA SDO, 304 Å): dunkle Flecken = Sonnenflecken, helle Zonen = aktive Regionen</div>
       </div>
       <div style="margin-top:8px">
-        ${chip("NOAA Weltraumwetter", "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings")}
-        ${chip("Aurora-Vorhersage (SpaceWeatherLive)", "https://www.spaceweatherlive.com/de/aurora-vorhersage.html")}
+        ${chip("🚀 NOAA Weltraumwetter", "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings")}
+        ${chip("🌠 Aurora-Vorhersage (SpaceWeatherLive)", "https://www.spaceweatherlive.com/de/aurora-vorhersage.html")}
       </div>
       ${ex(EXP.sonne)}
     </div>
@@ -985,9 +985,9 @@ async function renderAstro() {
         <div id="issmap" style="height:270px;border-radius:12px;border:1px solid #334155;margin:8px 0;background:#0b1120"></div>
         <div id="iss-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> ISS-Position wird ermittelt…</p></div>
         <div style="margin-top:8px">
-          ${chip("ISS live verfolgen", "https://wheretheiss.at/w/25544")}
-          ${chip("NASA-Sichtungen (Luxemburg)", "https://iss-sts.hqmce.nasa.gov/")}
-          ${chip("NASA Live-Karte", "https://spotthestation.nasa.gov/tracking_map.cfm")}
+          ${chip("🛰️ ISS live verfolgen", "https://wheretheiss.at/w/25544")}
+          ${chip("👀 NASA-Sichtungen (Luxemburg)", "https://iss-sts.hqmce.nasa.gov/")}
+          ${chip("🗺️ NASA Live-Karte", "https://spotthestation.nasa.gov/tracking_map.cfm")}
         </div>
         ${ex(EXP.iss)}
       </div>
@@ -1796,10 +1796,10 @@ function renderStrahlung() {
     <div class="card" style="margin-bottom:12px">
       <h3>🔗 Offizielle Live-Quellen &amp; Messnetze</h3>
       <div style="margin-top:8px">
-        ${srcChip("BfS-ODL-Live-Karte (bis an die Grenze)", "https://odlinfo.bfs.de")}
-        ${srcChip("IRSN (Frankreich)", "https://www.irsn.fr")}
-        ${srcChip("FANC/AFCN (Belgien)", "https://afcn.fgov.be")}
-        ${srcChip("Direction de la radioprotection (Luxemburg)", "https://radioprotection.public.lu")}
+        ${srcChip("🗺️ BfS-ODL-Live-Karte (bis an die Grenze)", "https://odlinfo.bfs.de")}
+        ${srcChip("🇫F1F7 IRSN (Frankreich)", "https://www.irsn.fr")}
+        ${srcChip("🇧F1EA FANC/AFCN (Belgien)", "https://afcn.fgov.be")}
+        ${srcChip("🇱F1FA Direction de la radioprotection (Luxemburg)", "https://radioprotection.public.lu")}
       </div>
     </div>
     <div class="card">
@@ -2041,12 +2041,12 @@ async function renderErde(force) {
       <div class="card">
         <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
         <div class="hint" style="margin:6px 0">Die <b>AGE</b> betreibt über 50 Messstationen. Live-Graphen je Pegel, basinweise sortiert:</div>
-        ${chip("inondations.lu · Alle Pegel", "https://www.inondations.lu/?lang=de")}
-        ${chip("Sûre-Becken", "https://www.inondations.lu/basins/sauer?show-all-graphs=")}
-        ${chip("Mosel", "https://www.inondations.lu/basins/moselle?show-all-graphs=")}
-        ${chip("Our-Becken", "https://www.inondations.lu/basins/our?show-all-graphs=")}
-        ${chip("Alzette-Becken", "https://www.inondations.lu/basins/alzette?show-all-graphs=")}
-        ${chip("Wiltz &amp; Clerve", "https://www.inondations.lu/basins/wiltz?show-all-graphs=")}
+        ${chip("🌊 inondations.lu · Alle Pegel", "https://www.inondations.lu/?lang=de")}
+        ${chip("🏞️ Sûre-Becken", "https://www.inondations.lu/basins/sauer?show-all-graphs=")}
+        ${chip("⛵ Mosel", "https://www.inondations.lu/basins/moselle?show-all-graphs=")}
+        ${chip("💧 Our-Becken", "https://www.inondations.lu/basins/our?show-all-graphs=")}
+        ${chip("🌧️ Alzette-Becken", "https://www.inondations.lu/basins/alzette?show-all-graphs=")}
+        ${chip("🏞️ Wiltz &amp; Clerve", "https://www.inondations.lu/basins/wiltz?show-all-graphs=")}
         <div class="hint" style="font-size:.8rem;margin-top:8px;color:#94a3b8">Tipp: Vergleiche mal deine Regenkurve im 📈 Verlauf mit den Pegeln – Starkregen lässt die Kurve oft erst 1–2 Tage später ansteigen.</div>
         ${ex(EXP.pegel)}
       </div>
@@ -2054,17 +2054,17 @@ async function renderErde(force) {
         <h3>🏊 Badewasser-Qualität ${q(EXP.baden)}</h3>
         <div style="display:inline-block;background:#4ade8022;border:1px solid #4ade8066;color:#4ade80;padding:3px 12px;border-radius:999px;font-size:.85rem;margin:4px 0">≥90 % „ausgezeichnet“ (EEA)</div>
         <div class="hint" style="margin:6px 0">Luxemburgs Badegewässer sind europäische Spitzengruppe: alle erfüllen die EU-Mindestanforderungen. Gemessen werden E. coli und intestinale Enterokokken. Aktuelle Messwerte je Badestelle:</div>
-        ${chip("baignade.lu · Badestellen", "https://baignade.lu")}
-        ${chip("EEA-Badewasserbericht", "https://www.eea.europa.eu/en/topics/in-depth/water-bathing-quality")}
-        ${chip("Memorial: Badegewässer-Verordnung", "https://data.legilux.public.lu/eli/etat/leg/memorial/2024/")}
+        ${chip("🏊 baignade.lu · Badestellen", "https://baignade.lu")}
+        ${chip("📊 EEA-Badewasserbericht", "https://www.eea.europa.eu/en/topics/in-depth/water-bathing-quality")}
+        ${chip("📜 Memorial: Badegewässer-Verordnung", "https://data.legilux.public.lu/eli/etat/leg/memorial/2024/")}
         ${ex(EXP.baden)}
       </div>
       <div class="card">
         <h3>⚡ Blitzortung live ${q(EXP.blitz)}</h3>
         <div class="hint" style="margin:6px 0">So funktioniert's: tausende Hobby-Empfänger weltweit erfassen die Funkwellen jedes Blitzes („Sferics“). Ein Server berechnet aus den Laufzeit-Differenzen den Einschlagpunkt. Die Live-Karte wird <b>jede Minute</b> neu gerechnet und zeigt die letzten <b>2 Stunden</b> – Gewitterzüge ziehen sichtbar übers Land.</div>
-        ${chip("Blitzortung · Live-Karte", "https://map.blitzortung.org")}
-        ${chip("Lightningmaps · Detailkarte", "https://www.lightningmaps.org")}
-        ${chip("Blitzer erkennen (Blitzortung-Doku)", "https://docs.lightningmaps.org")}
+        ${chip("⚡ Blitzortung · Live-Karte", "https://map.blitzortung.org")}
+        ${chip("🗺️ Lightningmaps · Detailkarte", "https://www.lightningmaps.org")}
+        ${chip("📖 Blitzer erkennen (Blitzortung-Doku)", "https://docs.lightningmaps.org")}
         <div class="hint" style="font-size:.8rem;margin-top:8px;color:#94a3b8">Tipp: Wenn dein Gewitter-Radar im 🌤️ Wetter-Tab Bewegung zeigt, hier nachschauen, wohin die Züge ziehen.</div>
         ${ex(EXP.blitz)}
       </div>
