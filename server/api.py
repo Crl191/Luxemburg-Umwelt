@@ -6,7 +6,7 @@ import os
 import secrets
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -16,6 +16,7 @@ TOKEN_FILE = BASE / "push_token.txt"
 
 PORT = int(os.environ.get("API_PORT", "8080"))
 BIND = os.environ.get("API_BIND", "127.0.0.1")
+TRAFFIC_LIMIT_BYTES = int(os.environ.get("TRAFFIC_LIMIT_BYTES", str(500 * 1024**3)))
 
 COLS = ["ts", "aqi", "pm2_5", "pm10", "no2", "o3", "uv_index",
         "temp", "rain", "humidity", "wind"]
@@ -40,6 +41,13 @@ def ensure_db():
             ts TEXT PRIMARY KEY,
             spectrum TEXT
         )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS traffic (
+            day TEXT, ip TEXT, requests INTEGER DEFAULT 0, bytes INTEGER DEFAULT 0,
+            last_ts TEXT, PRIMARY KEY (day, ip)
+        )""")
+        # Aufbewahrung 90 Tage (Datensparsamkeit)
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
+        con.execute("DELETE FROM traffic WHERE day < ?", (cutoff,))
 
 
 def load_token():
@@ -61,6 +69,27 @@ def rc_ts(now=None):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _client_ip(self):
+        fwd = self.headers.get("X-Forwarded-For", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
+        return self.client_address[0] if self.client_address else "?"
+
+    def _track(self, path, nbytes):
+        """Request zaehlen: pro Tag + IP aggregiert (Bytes ≈ Antwortgroesse)."""
+        try:
+            now = datetime.now(timezone.utc)
+            with sqlite3.connect(DB) as con:
+                con.execute("""INSERT INTO traffic (day, ip, requests, bytes, last_ts)
+                    VALUES (?,?,1,?,?)
+                    ON CONFLICT(day, ip) DO UPDATE SET
+                      requests = requests + 1, bytes = bytes + excluded.bytes,
+                      last_ts = excluded.last_ts""",
+                    (now.strftime("%Y-%m-%d"), self._client_ip(),
+                     max(int(nbytes), 0), now.strftime("%Y-%m-%dT%H:%M")))
+        except Exception:
+            pass
+
     def _json(self, obj, status=200):
         body = json.dumps(obj).encode()
         self.send_response(status)
@@ -70,15 +99,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+        self._track(urlparse(self.path).path, len(body))
 
     def do_GET(self):
         u = urlparse(self.path)
         if u.path in ("/", "/index.html"):
             self.send_response(302)
-            self.send_header("Location",
-                             "https://crl191.github.io/Luxemburg-Umwelt")
+            self.send_header("Location", "https://hupu.lu")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
+            self._track("/", 0)
             return None
         if u.path == "/health":
             with sqlite3.connect(DB) as con:
@@ -105,6 +135,29 @@ class Handler(BaseHTTPRequestHandler):
                     f"ORDER BY ts DESC LIMIT ?", (days * 1440,)
                 ).fetchall()
             return self._json({"cols": RC_COLS, "rows": rows})
+        if u.path == "/traffic":
+            q = parse_qs(u.query)
+            days = min(int(q.get("days", ["30"])[0]), 90)
+            with sqlite3.connect(DB) as con:
+                by_ip = con.execute(
+                    "SELECT ip, SUM(requests), SUM(bytes), MAX(last_ts) FROM traffic "
+                    "GROUP BY ip ORDER BY SUM(bytes) DESC LIMIT 100").fetchall()
+                by_day = con.execute(
+                    "SELECT day, SUM(requests), SUM(bytes) FROM traffic "
+                    "GROUP BY day ORDER BY day DESC LIMIT ?", (days,)).fetchall()
+                month_day = datetime.now(timezone.utc).strftime("%Y-%m")
+                month = con.execute(
+                    "SELECT SUM(requests), SUM(bytes) FROM traffic WHERE day LIKE ?",
+                    (month_day + "%",)).fetchone()
+            total_month = month[1] or 0
+            return self._json({
+                "days": by_day,
+                "by_ip": [{"ip": r[0], "requests": r[1], "bytes": r[2], "last": r[3]}
+                          for r in by_ip],
+                "month": {"requests": month[0] or 0, "bytes": total_month},
+                "limit_bytes": TRAFFIC_LIMIT_BYTES,
+                "pct": round(100.0 * total_month / TRAFFIC_LIMIT_BYTES, 2),
+            })
         if u.path == "/spectrum":
             with sqlite3.connect(DB) as con:
                 row = con.execute(
@@ -117,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
                                "channels": [c for c, _ in spec],
                                "counts": [n for _, n in spec]})
         self._json({"error": "not found",
-                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum"]}, 404)
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N"]}, 404)
 
     def do_POST(self):
         u = urlparse(self.path)
@@ -128,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             data = json.loads(self.rfile.read(length))
+            self._track("/push", length)
         except Exception:
             return self._json({"error": "bad json"}, 400)
         ts = data.get("ts") or rc_ts()

@@ -537,6 +537,14 @@ function refreshWarns() {
     icon: "🌊", txt: `Hochwasser-Alarm Stufe ${f.stufe}: ${f.river} bei ${f.city} (${Math.round(f.v)} cm)`,
     when: "AGE-Pegel, live (15-Min-Takt)", col: f.col
   }));
+  // --- Server-Traffic nahe am Monatslimit ---
+  (function () {
+    const t = window.trafficInfo;
+    if (t && typeof t.pct === "number" && t.pct >= 75) {
+      const gb = (b) => (b / 1024**3).toFixed(1);
+      items.push({ icon: "📈", txt: `Server-Traffic bei ${t.pct.toFixed(0)} % des Monatslimits (${gb(t.month?.bytes || 0)} GB von ${gb(t.limit_bytes)} GB)`, when: "dein Hetzner-Server", col: t.pct >= 90 ? "#f87171" : "#f0c808" });
+    }
+  })();
   // --- Wetterwarnungen der naechsten 48 Stunden ---
   const wt = computeWarnings().slice(0, 4);
   items.push(...wt.map(w => ({ ...w, when: w.when ? "ab " + w.when : "demnächst" })));
@@ -2099,7 +2107,27 @@ async function renderVerlauf() {
     const cols = j.cols || [];
     const get = (c) => cols.indexOf(c);
     const aqiI = get("aqi"), pmI = get("pm2_5"), tI = get("temp"), rnI = get("rain"), noI = get("no2");
-    let rcChart = "";
+    let rcChart = "", trafficCard = "";
+    try {
+      const r3 = await fetch(apiBase + "/traffic?days=30");
+      if (r3.ok) {
+        const t = await r3.json();
+        window.trafficInfo = t;
+        const mb = (b) => b >= 1024**3 ? (b/1024**3).toFixed(2) + " GB" : b >= 1024**2 ? (b/1024**2).toFixed(1) + " MB" : Math.max(Math.round(b/1024), 1) + " KB";
+        const ips = (t.by_ip || []).slice(0, 12);
+        const pct = Math.min(100, t.pct || 0);
+        const barCol = pct >= 90 ? "#f87171" : pct >= 75 ? "#f0c808" : "#4ade80";
+        trafficCard = `<div class="card"><h3>📊 Server-Traffic (90 Tage Aufbewahrung)</h3>
+          <div style="margin:8px 0"><b>Dieser Monat: ${mb(t.month?.bytes || 0)}</b> · ${(t.month?.requests || 0).toLocaleString("de-LU")} Requests · Limit ${mb(t.limit_bytes)} – <b style="color:${barCol}">${pct.toFixed(1)} %</b></div>
+          <div style="height:8px;background:#1e293b;border-radius:6px;overflow:hidden;margin-bottom:12px"><div style="height:100%;width:${pct}%;background:${barCol};transition:width .3s"></div></div>
+          ${ips.length ? `<table style="width:100%;border-collapse:collapse;font-size:.85rem"><tr style="color:#94a3b8;text-align:left"><th style="padding:4px 6px">IP</th><th style="padding:4px 6px">Requests</th><th style="padding:4px 6px">Volume</th><th style="padding:4px 6px">Zuletzt</th></tr>` +
+            ips.map(x => `<tr style="border-top:1px solid #334155"><td style="padding:4px 6px;font-family:monospace">${x.ip}</td><td style="padding:4px 6px">${(x.requests || 0).toLocaleString("de-LU")}</td><td style="padding:4px 6px">${mb(x.bytes || 0)}</td><td style="padding:4px 6px;color:#94a3b8">${(x.last || "").replace("T", " ")}</td></tr>`).join("") + "</table>"
+            : '<div class="hint">Noch keine Traffic-Daten – sie sammeln sich ab jetzt, sobald die neue API-Version läuft.</div>'}
+          <div class="hint" style="margin-top:8px">Zählt alle Zugriffe auf deine Server-API (RadiaCode-Sync, App-Verlauf). Die App-Seite selbst liegt bei GitHub Pages – deren Traffic ist kostenlos und praktisch unbegrenzt.</div>
+        </div>`;
+        refreshWarns();
+      }
+    } catch (e3) { /* Traffic optional */ }
     try {
       const r2 = await fetch(apiBase + "/radiacode?days=" + days);
       if (r2.ok) {
@@ -2117,6 +2145,7 @@ async function renderVerlauf() {
         ${chartCard("Niederschlag (mm/h)", histLine(rows, r => r[rnI], "#38bdf8", "mm"), EXP.rain)}
         ${chartCard("NO₂ – Verkehr (µg/m³)", histLine(rows, r => r[noI], "#a78bfa", "µg/m³"), EXP.no2)}
         ${rcChart}
+        ${trafficCard}
       </div>`;
   } catch (e) {
     el.innerHTML = verlaufSettingsCard(url, days) + `<div class="card">
