@@ -870,12 +870,28 @@ async function renderAstro() {
       </div>
       <div class="card">
         <h3>☄️ Kometen aktuell am Himmel ${q(EXP.kometen)}</h3>
-        <div class="hint" style="margin:6px 0">Derzeit beobachtbare Kometen (Stand: Dezember 2026, alle teleskopisch):</div>
-        <table style="width:100%;border-collapse:collapse;font-size:.85rem;margin:4px 0">
-          <tr style="color:#94a3b8"><td style="padding:4px 8px">☄️ <b>2P/Encke</b></td><td style="padding:4px 8px">~10 mag</td><td style="padding:4px 8px">Heller werdend bis Feb 2027 – bestes Fenster Mitte Januar</td></tr>
-          <tr style="color:#94a3b8"><td style="padding:4px 8px">☄️ <b>161P/Hartley-IRAS</b></td><td style="padding:4px 8px">~11 mag</td><td style="padding:4px 8px">Abendhimmel, bis Ende Dezember beobachtbar</td></tr>
-          <tr style="color:#94a3b8"><td style="padding:4px 8px">☄️ <b>C/2024 T5 (ATLAS)</b></td><td style="padding:4px 8px">~12 mag</td><td style="padding:4px 8px">Nur für größere Teleskope</td></tr>
-        </table>
+        <div class="hint" style="margin:6px 0;font-size:.85rem">Derzeit beobachtbare Kometen – Stand: Dezember 2026, alle nur teleskopisch sichtbar:</div>
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 14px;margin:6px 0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="font-size:1.05rem;color:#e2e8f0">☄️ 2P/Encke</b>
+            <span style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:4px 12px;border-radius:999px;font-size:.95rem;font-weight:700">≈ 10 mag</span>
+          </div>
+          <div style="color:#94a3b8;font-size:.9rem;margin-top:6px;line-height:1.5">Wird bis Februar 2027 heller – bestes Beobachtungsfenster Mitte Januar.</div>
+        </div>
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 14px;margin:6px 0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="font-size:1.05rem;color:#e2e8f0">☄️ 161P/Hartley-IRAS</b>
+            <span style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:4px 12px;border-radius:999px;font-size:.95rem;font-weight:700">≈ 11 mag</span>
+          </div>
+          <div style="color:#94a3b8;font-size:.9rem;margin-top:6px;line-height:1.5">Abendhimmel, bis Ende Dezember beobachtbar. Erdnähe am 3. Februar 2027 (≈ 6,2 mag) – eventuell Fernglas-Objekt!</div>
+        </div>
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 14px;margin:6px 0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="font-size:1.05rem;color:#e2e8f0">☄️ C/2024 T5 (ATLAS)</b>
+            <span style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:4px 12px;border-radius:999px;font-size:.95rem;font-weight:700">≈ 12 mag</span>
+          </div>
+          <div style="color:#94a3b8;font-size:.9rem;margin-top:6px;line-height:1.5">Nur für größere Teleskope (ab 200 mm Öffnung).</div>
+        </div>
         <div class="hint" style="font-size:.78rem;margin:6px 0">Mit bloßem Auge ist gerade keiner sichtbar – Live-Quellen für tägliche Updates:</div>
         ${chip("TheSkyLive · Kometen live", "https://theskylive.com/comets")}
         ${chip("Heute Nacht sichtbar", "https://theskylive.com/comets-visible-tonight")}
