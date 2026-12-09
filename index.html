@@ -1817,6 +1817,28 @@ function doseBadge(v) {
   return { c: "#f87171", l: "Warnwert überschritten" };
 }
 
+window.rcSpecInit = function (root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll(".spec-dot").forEach(c => {
+    c.addEventListener("click", () => {
+      let d = document.getElementById("rc-spec-tip");
+      if (!d) {
+        d = document.createElement("div");
+        d.id = "rc-spec-tip";
+        d.style.cssText = "position:fixed;z-index:999;background:#0f172af0;border:1px solid #38bdf8;color:#e2e8f0;padding:8px 12px;border-radius:10px;font-size:.95rem;pointer-events:none;transform:translate(-50%,-135%);text-align:center;box-shadow:0 6px 18px #000a";
+        document.body.appendChild(d);
+      }
+      d.innerHTML = "≈ " + c.dataset.kev + " keV (Kanal " + c.dataset.ch + ")<br><b>" + c.dataset.imp + " Impulse</b>";
+      const r = c.getBoundingClientRect();
+      d.style.left = (r.left + r.width / 2) + "px";
+      d.style.top = (r.top + r.height / 2) + "px";
+      d.style.display = "block";
+      clearTimeout(window._rcSpecTipT);
+      window._rcSpecTipT = setTimeout(() => { d.style.display = "none"; }, 3200);
+    });
+  });
+};
+
 function spectrumSvg(channels, counts) {
   const mob = window.innerWidth < 700; // Handy: kompakte Zeichnung, ganz ohne Scrollen sichtbar
   const w = mob ? 560 : 1000, h = mob ? 300 : 320, padL = mob ? 58 : 68, padR = mob ? 14 : 24, padT = mob ? 34 : 32, padB = 36;
@@ -1862,7 +1884,7 @@ function spectrumSvg(channels, counts) {
   let dots = "";
   pts.forEach((p, i) => {
     if (i % 5) return;
-    dots += `<circle cx="${X(p.ch).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="7" fill="#4ade80" opacity="0"><title>≈ ${Math.round(p.ch * keVch)} keV (Kanal ${Math.round(p.ch)}): ${fmtV(p.v)} Impulse</title></circle>`;
+    dots += `<circle class="spec-dot" cx="${X(p.ch).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${mob ? 13 : 9}" fill="#4ade80" opacity="0" style="pointer-events:all;cursor:pointer" data-kev="${Math.round(p.ch * keVch)}" data-ch="${Math.round(p.ch)}" data-imp="${fmtV(p.v)}"><title>≈ ${Math.round(p.ch * keVch)} keV (Kanal ${Math.round(p.ch)}): ${fmtV(p.v)} Impulse</title></circle>`;
   });
   return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">
     <defs><linearGradient id="rcspec" x1="0" y1="0" x2="0" y2="1">
@@ -1910,10 +1932,11 @@ async function renderRadiacodeLive() {
       const j2 = await r2.json();
       if (j2.channels && j2.channels.length) {
         specHtml = chartCard("Mein Gamma-Spektrum – " + (j2.ts || "aktuell"), spectrumSvg(j2.channels, j2.counts)
-          + `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse in keV (≈ 2,5 keV je Kanal, Näherung) · Maus über die Kurve für genaue Werte</div>`, EXP.myspectrum);
+          + `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse in keV (≈ 2,5 keV je Kanal, Näherung) · Maus über die Kurve bzw. mit dem Finger tippen für genaue Werte</div>`, EXP.myspectrum);
       }
     } catch (e) { /* Spektrum optional */ }
     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
+    setTimeout(() => window.rcSpecInit && window.rcSpecInit(el), 50); // Tap-Hinweise auf der Spektrum-Kurve aktivieren
       <div class="card" style="text-align:center">
         <h3>📡 Mein RadiaCode – Live ☢️ <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
         <div style="font-size:2.6rem;font-weight:800;color:${b2.c};margin:10px 0 2px">${dose.toFixed(3).replace(".", ",")} <span style="font-size:1.1rem;font-weight:600">µSv/h</span></div>
