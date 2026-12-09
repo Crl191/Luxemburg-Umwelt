@@ -1559,6 +1559,10 @@ async function loadAll() {
   window.warnTimer = setInterval(refreshWarns, 15 * 60 * 1000);
 }
 
+function qChip(name, url) {
+  return `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
+}
+
 function rcTopCard() {
   const d = window.rcDose;
   const ok = typeof d === "number";
@@ -1604,6 +1608,9 @@ function render() {
     chartCard("Europäischer AQI – Verlauf (7 Tage zurück, 3 Tage Prognose) · nachts schattiert", lineChart(hs.map(p => ({ t: p.t, v: p.aqi, now: p.now })), aqiB.c, "AQI", true), EXP.lesen + "<br><br>" + EXP.chartAqi) +
     chartCard("PM2.5 – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.pm25, now: p.now })), "#38bdf8", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartPm) +
     chartCard("NO₂ – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.no2, now: p.now })), "#a78bfa", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartNo2);
+  $("p-aqi").innerHTML += `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
+    <div style="margin-top:6px">${qChip("🌍 luftqualite.lu · amtlich", "https://luftqualite.lu")}${qChip("🇪🇺 EEA · Luftqualitätsindex", "https://airindex.eea.europa.eu/AQI/index.html")}${qChip("🏙️ IQAir · Echtzeit-Lüftqualität", "https://www.iqair.com/de/luxembourg")}</div>
+    <div class="hint" style="margin-top:6px">Luftqualitätswerte: Open-Meteo (CAMS-Modell) · verbindliche Messwerte nur von den amtlichen Stellen.</div></div>`;
 
   const uvTip = (c.uv_index ?? 0) <= 2 ? "Kein Schutz nötig."
     : (c.uv_index ?? 0) <= 5 ? "Mittags Schatten suchen, bei empfindlicher Haut Sonnenschutz."
@@ -1613,10 +1620,16 @@ function render() {
     chartCard("UV-Index – Tagesverlauf · nachts schattiert", lineChart(hs.map(p => ({ t: p.t, v: p.uv, now: p.now })), "#f59e0b", "UV", true), EXP.lesen + "<br><br>" + EXP.chartUv) +
     `<div style="margin-bottom:12px">${legendRow(UV_BANDS, 0, 11, "")}</div>` +
     `<div class="card"><h3>☀️ UV-Schutz-Tipp</h3><p style="font-size:1rem;margin-top:6px;color:#94a3b8">${uvTip}</p></div>`;
+  $("p-uv").innerHTML += `<div class="card" style="margin-top:12px"><h3>🔗 UV-Quellen &amp; Ratgeber</h3>
+    <div style="margin-top:6px">${qChip("🏙️ MeteoLux · amtlich", "https://www.meteolux.lu")}${qChip("📚 WHO · UV-Index-Ratgeber", "https://www.who.int/news-room/questions-and-answers/item/radiation-the-global-solar-uv-index")}</div>
+    <div class="hint" style="margin-top:6px">UV-Werte: Open-Meteo (Modell) · Sonnenschutz-Tipps im WHO-Ratgeber.</div></div>`;
 
   const polTypes = [["alder_pollen", "Erle", "🌳"], ["birch_pollen", "Birke", "🌲"], ["grass_pollen", "Gräser", "🌾"], ["mugwort_pollen", "Beifuß", "🌿"], ["olive_pollen", "Olive", "🫒"], ["ragweed_pollen", "Ambrosia", "🌾"]];
   const polCards = polTypes.map(([k, n, e]) => card(n, fmt(c[k]), "grains/m³", null, "Heutige Belastung (CAMS)", EXP.pollen, ampel(c[k], 1, 10), e)).join("");
   $("p-pollen").innerHTML = `<div class="grid">${polCards}</div>`;
+  $("p-pollen").innerHTML += `<div class="card" style="margin-top:12px"><h3>🔗 Pollen-Quellen</h3>
+    <div style="margin-top:6px">${qChip("🏥 Gesundheitsportal · Pollen-Dashboard LU", "https://santesecu.public.lu/de/espace-citoyen/departement-sante/sante-environnementale/pollen/stats-pollen.html")}${qChip("🌍 Copernicus · Atmosphärendaten", "https://atmosphere.copernicus.eu")}${qChip("🌾 polleninfo.org · Pollenvorhersage", "https://www.polleninfo.org")}</div>
+    <div class="hint" style="margin-top:6px">Pollenwerte: Copernicus CAMS (Modell) · amtliche Messungen über das Luxemburger Gesundheitsportal.</div></div>`;
   // Pollen-Popups: ab 10 grains/m³ hohe Belastung (ab 50 sehr hoch)
   window.pollenWarns = polTypes.filter(([k]) => (c[k] ?? 0) >= 10)
     .map(([k, n]) => ({ n, v: Math.round(c[k]), col: (c[k] >= 50) ? "#fb923c" : "#f0c808" }));
