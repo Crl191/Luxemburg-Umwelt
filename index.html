@@ -1907,7 +1907,7 @@ async function renderRadiacodeLive() {
   const base = verlaufServer();
   if (!base) {
     el.innerHTML = `<div class="card" style="margin-bottom:12px;border:1px solid #334155">
-      <h3>📡 Mein RadiaCode</h3>
+      <h3>📡 RadiaCode</h3>
       <div class="hint">Trage im Tab „📈 Verlauf“ die Adresse deines Servers ein (<code>https://umwelt.hupu.lu</code>) – dann erscheint hier die Live-Messung deines eigenen Strahlungsdetektors.</div>
     </div>`;
     return;
@@ -1919,7 +1919,7 @@ async function renderRadiacodeLive() {
     const j = await r.json();
     const rows = (j.rows || []).filter(x => x[1] !== null && x[1] !== undefined);
     if (!rows.length) {
-      el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>📡 Mein RadiaCode</h3>
+      el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>📡 RadiaCode</h3>
         <div class="hint">Noch keine Messwerte vorhanden. Starte auf dem PC das Sync-Skript: <code>python3 server/radiacode-sync.py</code></div></div>`;
       return;
     }
@@ -1939,7 +1939,7 @@ async function renderRadiacodeLive() {
     } catch (e) { /* Spektrum optional */ }
     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
       <div class="card" style="text-align:center">
-        <h3>📡 Mein RadiaCode – Live ☢️ <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
+        <h3>📡 RadiaCode – Live ☢️ <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
         <div style="font-size:2.6rem;font-weight:800;color:${b2.c};margin:10px 0 2px">${dose.toFixed(3).replace(".", ",")} <span style="font-size:1.1rem;font-weight:600">µSv/h</span></div>
         <div style="display:inline-block;background:${b2.c}22;border:1px solid ${b2.c}66;color:${b2.c};padding:3px 12px;border-radius:999px;font-size:.85rem">${b2.l}</div>
         <div class="hint" style="margin-top:10px">Zählrate: <b>${cps !== null && cps !== undefined ? cps.toFixed(1).replace(".", ",") : "–"} Imp/s</b> · Letzte Messung: <b>${ts}</b> (UTC)</div>
@@ -1950,7 +1950,7 @@ async function renderRadiacodeLive() {
     </div>`;
     setTimeout(() => window.rcSpecInit && window.rcSpecInit(el), 50); // Tap-Hinweise aktivieren
   } catch (e) {
-    el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>📡 Mein RadiaCode</h3>
+    el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>📡 RadiaCode</h3>
       <div class="hint">${String(e.message).includes("403") ? "Zugang verweigert (403) – trage im Tab „📈 Verlauf“ unter „Zugangsschlüssel“ deinen Schlüssel ein." : `Server nicht erreichbar (${e.message}). Läuft das Sync-Skript und der Server?`}</div></div>`;
   }
 }
