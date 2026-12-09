@@ -975,10 +975,14 @@ async function renderAstro() {
     </div>
     <div class="grid">
       <div class="card">
-        <h3>🛰️ ISS – Live-Position ${q(EXP.iss)}</h3>
+        <h3>🛰️ ISS – Live-Karte ${q(EXP.iss)}</h3>
+        <div id="issmap" style="height:270px;border-radius:12px;border:1px solid #334155;margin:8px 0;background:#0b1120"></div>
         <div id="iss-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> ISS-Position wird ermittelt…</p></div>
-        ${chip("ISS live verfolgen", "https://wheretheiss.at/w/25544")}
-        ${chip("ISS-Sichtungen Luxemburg", "https://spotthestation.nasa.gov/location.cfm")}
+        <div style="margin-top:8px">
+          ${chip("ISS live verfolgen", "https://wheretheiss.at/w/25544")}
+          ${chip("NASA-Sichtungen (Luxemburg suchen)", "https://spotthestation.nasa.gov/sightings/index.cfm")}
+          ${chip("NASA Live-Karte", "https://spotthestation.nasa.gov/tracking_map.cfm")}
+        </div>
         ${ex(EXP.iss)}
       </div>
       <div class="card">
@@ -1074,7 +1078,8 @@ async function renderAstro() {
     }
   })();
 
-  // --- ISS: Live-Position alle 10 Sekunden (wheretheiss.at) ---
+  // --- ISS: Live-Karte (Leaflet) + Bahnkurve + Luxemburg-Annaeherung ---
+  const LUX = [49.6116, 6.1319];
   const issUpdate = async () => {
     const box = $("iss-box");
     if (!box) return;
@@ -1087,7 +1092,52 @@ async function renderAstro() {
           <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">⬆ ${Math.round(j.altitude)} km</span>
           <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">💨 ${Math.round(j.velocity)} km/h</span>
         </div>
-        <div class="hint" style="font-size:.8rem">Live-Position, aktualisiert alle 10 s</div>`;
+        <div class="hint" style="font-size:.8rem">Live-Position, aktualisiert alle 10 s · 🌍 Karte: eigene Karte + gestrichelt = Bahn der nächsten 90 Min</div>`;
+      // Leaflet-Weltkarte: einmal aufbauen, danach nur Marker bewegen
+      if (typeof L !== "undefined" && $("issmap")) {
+        // nach Tab-Neurender: alte Karte entsorgen, wenn sie nicht mehr im DOM haengt
+        if (window.issMap && window.issMap.getContainer && window.issMap.getContainer() !== $("issmap")) {
+          try { window.issMap.remove(); } catch (e) {}
+          window.issMap = null; window.issMarker = null; window.issTrack = null;
+        }
+        if (!window.issMap) {
+          window.issMap = L.map("issmap", { worldCopyJump: true, zoomControl: true }).setView([j.latitude, j.longitude], 2);
+          L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+            maxZoom: 8, minZoom: 1, attribution: "\u0026copy; OpenStreetMap \u0026copy; CARTO"
+          }).addTo(window.issMap);
+          L.circleMarker(LUX, { radius: 6, color: "#f0c808", fillColor: "#f0c808", fillOpacity: 1, weight: 2 })
+            .addTo(window.issMap).bindTooltip("Luxemburg", { permanent: true, direction: "top" });
+          window.issMarker = L.marker([j.latitude, j.longitude], {
+            icon: L.divIcon({ html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px #38bdf8)">\U0001F6F0\uFE0F</div>', iconSize: [26, 26], iconAnchor: [13, 13] })
+          }).addTo(window.issMap).bindPopup("ISS \u2013 jetzt");
+          // Bahnkurve der naechsten ~90 Minuten (10 Stuetzpunkte) + Luxemburg-Annaeherung
+          (async () => {
+            try {
+              const now = Math.floor(Date.now() / 1000);
+              const ts = Array.from({ length: 10 }, (_, i) => now + Math.round(i * 540));
+              const r2 = await fetch("https://api.wheretheiss.at/v1/satellites/25544/positions?timestamps=" + ts.join(",") + "&units=kilometers");
+              if (!r2.ok) return;
+              const pts = (await r2.json()).map(p => [p.latitude, p.longitude]);
+              for (let i = 1; i < pts.length; i++) {
+                while (pts[i][1] - pts[i - 1][1] > 180) pts[i][1] -= 360;
+                while (pts[i][1] - pts[i - 1][1] < -180) pts[i][1] += 360;
+              }
+              window.issTrack = L.polyline(pts, { color: "#7dd3fc", weight: 2, dashArray: "6 6", opacity: .8 }).addTo(window.issMap);
+              let bd = 1e9, bi = -1;
+              pts.forEach((p, i) => {
+                const d = Math.hypot(p[0] - LUX[0], (p[1] - LUX[1]) * Math.cos(LUX[0] * Math.PI / 180));
+                if (d < bd) { bd = d; bi = i; }
+              });
+              if (bi >= 0 && bd < 4) {
+                const t = new Date((now + bi * 540) * 1000).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" });
+                box.innerHTML += `<div style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:8px 12px;border-radius:10px;margin-top:8px;font-size:.9rem">\U0001F4CD Die ISS passiert den Grossraum Luxemburg gegen <b>${t} Uhr</b> (N\u00e4herung \u2013 Sichtbarkeit h\u00e4ngt von Tageszeit und Wetter ab, Details \u00fcber NASA-Sichtungen).</div>`;
+              }
+            } catch (e2) { /* Bahnkurve optional */ }
+          })();
+        } else if (window.issMarker) {
+          window.issMarker.setLatLng([j.latitude, j.longitude]);
+        }
+      }
     } catch (e) {
       box.innerHTML = `<div class="hint">ISS-Daten momentan nicht erreichbar. <a href="https://wheretheiss.at/w/25544" target="_blank" rel="noreferrer" style="color:#7dd3fc">Live-Karte öffnen ↗</a></div>`;
     }
@@ -1121,16 +1171,20 @@ async function renderAstro() {
       }));
       alle.sort((a, b) => a.m - b.m);
       const top = alle.slice(0, 8);
-      box.innerHTML = `<div class="hint" style="font-size:.8rem;margin:4px 0">${alle.length} Objekte in den nächsten 7 Tagen – die 8 nächsten:</div>
-        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.82rem">
-        <thead><tr style="color:#64748b;text-align:left"><th style="padding:4px 6px">Asteroid</th><th style="padding:4px 6px">Datum</th><th style="padding:4px 6px">Distanz (LD)</th><th style="padding:4px 6px">Größe</th></tr></thead>
-        <tbody>${top.map(a => `<tr>
-          <td style="padding:4px 6px;color:${a.haz ? "#f87171" : "#e2e8f0"}">${a.haz ? "⚠️ " : ""}${a.name}</td>
-          <td style="padding:4px 6px;color:#94a3b8">${a.dat.slice(5)}</td>
-          <td style="padding:4px 6px">${(Math.round(a.m * 100) / 100).toFixed(2)}<span style="color:#64748b;font-size:.75rem"> (${Math.round(a.km / 1e6)} Mio km)</span></td>
-          <td style="padding:4px 6px;color:#94a3b8">${Math.round(a.d.estimated_diameter_min)}–${Math.round(a.d.estimated_diameter_max)} m</td>
-        </tr>`).join("")}</tbody></table></div>
-        <div class="hint" style="font-size:.75rem;margin-top:4px">1 LD = Erde-Mond-Entfernung · ⚠️ = potentiell gefährlich (kein Grund zur Sorge, nur Beobachtungsliste)</div>`;
+      box.innerHTML = `<div class="hint" style="font-size:.8rem;margin:4px 0">${alle.length} Objekte in den nächsten 7 Tagen – die 6 nächsten:</div>
+        ${top.slice(0, 6).map(a => `<div style="border:1px solid ${a.haz ? "#7f1d1d" : "#263449"};border-radius:12px;padding:8px 12px;margin:6px 0">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+            <span style="color:${a.haz ? "#f87171" : "#e2e8f0"};font-weight:600">${a.haz ? "⚠️ " : "🫨 "}${a.name}</span>
+            <b style="color:#7dd3fc">${a.m.toFixed(2)} LD</b>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
+            <span>📅 ${a.dat.slice(5)}</span>
+            <span>📏 ${Math.round(a.d.estimated_diameter_min)}–${Math.round(a.d.estimated_diameter_max)} m</span>
+            <span>💨 ${Math.round(a.v).toLocaleString("de-LU")} km/h</span>
+            <span style="color:#64748b">≈ ${Math.round(a.km / 1e6)} Mio km</span>
+          </div>
+        </div>`).join("")}
+        <div class="hint" style="font-size:.75rem;margin-top:6px">1 LD = Erde-Mond-Entfernung · ⚠️ = potentiell gefährlich (kein Grund zur Sorge, nur Beobachtungsliste)</div>`;
     } catch (e) {
       box.innerHTML = `<div class="hint">NASA-Katalog nicht erreichbar (${e.message}). <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noreferrer" style="color:#7dd3fc">NASA NEO-Portal ↗</a></div>`;
     }
