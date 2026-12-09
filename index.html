@@ -1185,7 +1185,7 @@ function barChart(series, color, unit) {
   for (let i = 0; i < n; i += 8) {
     labels += `<text x="${20 + i * bw}" y="${h - 6}" fill="#94a3b8" font-size="11">${series[i].t}</text>`;
   }
-  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:250px">
+  return `<div style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px"><svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:620px;height:340px">
     <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="${color}" stop-opacity="1"/>
       <stop offset="1" stop-color="${color}" stop-opacity=".55"/>
@@ -1616,7 +1616,7 @@ function doseBadge(v) {
 }
 
 function spectrumSvg(channels, counts) {
-  const w = 1000, h = 230, padL = 58, padR = 22, padT = 26, padB = 30;
+  const w = 1000, h = 320, padL = 68, padR = 24, padT = 32, padB = 36;
   const nch = channels.length || 1024;
   const keVch = 2.5; // Standard-Kalibrierung: 1 Kanal ≈ 2,5 keV
   const bins = 250, per = Math.max(1, Math.ceil(nch / bins));
@@ -1637,28 +1637,28 @@ function spectrumSvg(channels, counts) {
   const axis = [1, 0.75, 0.5, 0.25, 0].map(k => {
     const v = k * mx, y = Y(v);
     return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-dasharray="3 5"/>
-      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="14.5" text-anchor="end">${fmtV(v)}</text>`;
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="17" text-anchor="end">${fmtV(v)}</text>`;
   }).join("");
   // Energie-Achse unten: keV-Marken alle 500
   let eAxis = "";
   for (let keV = 0; keV <= nch * keVch; keV += 500) {
     const px = X(keV / keVch);
     if (px < padL - 2 || px > w - padR + 2) continue;
-    eAxis += `<text x="${px.toFixed(1)}" y="${h - 8}" fill="#94a3b8" font-size="14" text-anchor="middle">${keV}</text>`;
+    eAxis += `<text x="${px.toFixed(1)}" y="${h - 8}" fill="#94a3b8" font-size="16" text-anchor="middle">${keV}</text>`;
   }
-  eAxis += `<text x="${w - padR}" y="${h - 22}" fill="#64748b" font-size="13.5" text-anchor="end" font-style="italic">Energie in keV →</text>`;
+  eAxis += `<text x="${w - padR}" y="${h - 22}" fill="#64748b" font-size="15" text-anchor="end" font-style="italic">Energie in keV →</text>`;
   // Marker fuer bekannte Peaks
   const mark = (keV, label, col) => {
     const px = X(keV / keVch);
-    if (px > w - padR - 40 || px < padL) return "";
+    if (px > w - padR - 46 || px < padL) return "";
     return `<line x1="${px.toFixed(1)}" y1="${padT - 6}" x2="${px.toFixed(1)}" y2="${h - padB}" stroke="${col}" stroke-dasharray="4 4" opacity=".6"/>
-      <text x="${(px + 5).toFixed(1)}" y="${padT + 2}" fill="${col}" font-size="14.5" font-weight="600">${label}</text>`;
+      <text x="${(px + 5).toFixed(1)}" y="${padT + 2}" fill="${col}" font-size="17.5" font-weight="600">${label}</text>`;
   };
   // Unsichtbare Hover-Punkte an jedem 5. Bin: Energie + Impulse ablesen
   let dots = "";
   pts.forEach((p, i) => {
     if (i % 5) return;
-    dots += `<circle cx="${X(p.ch).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="5" fill="#4ade80" opacity="0"><title>≈ ${Math.round(p.ch * keVch)} keV (Kanal ${Math.round(p.ch)}): ${fmtV(p.v)} Impulse</title></circle>`;
+    dots += `<circle cx="${X(p.ch).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="7" fill="#4ade80" opacity="0"><title>≈ ${Math.round(p.ch * keVch)} keV (Kanal ${Math.round(p.ch)}): ${fmtV(p.v)} Impulse</title></circle>`;
   });
   return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:250px">
     <defs><linearGradient id="rcspec" x1="0" y1="0" x2="0" y2="1">
@@ -1669,8 +1669,8 @@ function spectrumSvg(channels, counts) {
     <path d="${area}" fill="url(#rcspec)"/>
     <path d="${d}" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
     ${dots}
-    <text x="${padL - 8}" y="${padT - 10}" fill="#64748b" font-size="13.5" text-anchor="end" font-style="italic">Imp.</text>
-  </svg>`;
+    <text x="${padL - 8}" y="${padT - 10}" fill="#64748b" font-size="15" text-anchor="end" font-style="italic">Imp.</text>
+  </svg></div>`;
 }
 
 async function renderRadiacodeLive() {
