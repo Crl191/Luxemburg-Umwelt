@@ -999,6 +999,31 @@ async function renderAstro() {
     </div>`;
 
   window.skyDraw && window.skyDraw();
+  // Sternenkarte: Layout beim ersten Laden oft noch nicht stabil -> nochmal zeichnen + bei Groessenaenderung
+  setTimeout(() => window.skyDraw && window.skyDraw(), 300);
+  setTimeout(() => window.skyDraw && window.skyDraw(), 900);
+  if (typeof ResizeObserver !== "undefined") {
+    if (window._skyRO) window._skyRO.disconnect();
+    window._skyRO = new ResizeObserver(() => window.skyDraw && window.skyDraw());
+    const skycv = document.getElementById("sky-canvas");
+    if (skycv && skycv.parentElement) window._skyRO.observe(skycv.parentElement);
+  }
+  // ISS-Karte sofort aufbauen (letzte bekannte Position), damit sie nicht auf die Daten wartet
+  (function () {
+    if (typeof L === "undefined" || !document.getElementById("issmap") || window.issMap) return;
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem("iss_last") || "null"); } catch (e) {}
+    const c0 = (last && isFinite(last.lat) && isFinite(last.lon)) ? [last.lat, last.lon] : [25, 10];
+    window.issMap = L.map("issmap", { worldCopyJump: true, zoomControl: true }).setView(c0, 1);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 8, minZoom: 1, attribution: "\u0026copy; OpenStreetMap-Mitwirkende"
+    }).addTo(window.issMap);
+    L.circleMarker([49.6116, 6.1319], { radius: 6, color: "#f0c808", fillColor: "#f0c808", fillOpacity: 1, weight: 2 })
+      .addTo(window.issMap).bindTooltip("Luxemburg", { permanent: true, direction: "top" });
+    window.issMarker = L.marker(c0, {
+      icon: L.divIcon({ html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px #38bdf8)">🛰️</div>', iconSize: [26, 26], iconAnchor: [13, 13] })
+    }).addTo(window.issMap).bindPopup("ISS");
+  })();
 
   // --- Sternschnuppen: aktive/naechste Schauer markieren ---
   const heute = new Date(), mmdd = (d) => String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -1089,7 +1114,7 @@ async function renderAstro() {
   async function issTle() {
     let t = null;
     try { t = JSON.parse(localStorage.getItem("iss_tle") || "null"); } catch (e) {}
-    if (t && t.l1 && t.l2 && (Date.now() - t.at) < 12 * 36e5) return t; // 12h Cache
+    if (t && t.l1 && t.l2 && (Date.now() - t.at) < 48 * 36e5) return t; // 48h Cache (fuer Anzeige lang genug)
     const r = await fetch("https://tle.ivanstanojevic.me/api/tle/25544");
     if (!r.ok) throw new Error("TLE HTTP " + r.status);
     const j = await r.json();
@@ -1132,6 +1157,7 @@ async function renderAstro() {
         <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">💨 ${Math.round(j.velocity).toLocaleString("de-LU")} km/h</span>
       </div>
       <div class="hint" style="font-size:.8rem">Live-Position, aktualisiert alle 10 s \u00b7 Quelle: ${quelle} \u00b7 🌍 gestrichelte Linie = Bahn der n\u00e4chsten 90 Min</div>`;
+    try { localStorage.setItem("iss_last", JSON.stringify({ lat: j.latitude, lon: j.longitude })); } catch (e) {}
     // Leaflet-Weltkarte: einmal aufbauen, danach nur Marker bewegen
     if (typeof L !== "undefined" && $("issmap")) {
       if (window.issMap && window.issMap.getContainer && window.issMap.getContainer() !== $("issmap")) {
@@ -1148,7 +1174,11 @@ async function renderAstro() {
         window.issMarker = L.marker([j.latitude, j.longitude], {
           icon: L.divIcon({ html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px #38bdf8)">🛰\uFE0F</div>', iconSize: [26, 26], iconAnchor: [13, 13] })
         }).addTo(window.issMap).bindPopup("ISS \u2013 jetzt");
-        // Bahnkurve der naechsten ~92 Minuten + Luxemburg-Annaeherung
+      } else if (window.issMarker) {
+        window.issMarker.setLatLng([j.latitude, j.longitude]);
+      }
+      // Bahnkurve der naechsten ~92 Minuten + Luxemburg-Annaeherung (einmalig, sobald Karte steht)
+      if (!window.issTrack && window.issMap) {
         (async () => {
           try {
             let pts = null;
@@ -1180,8 +1210,6 @@ async function renderAstro() {
             }
           } catch (e2) { /* Bahnkurve optional */ }
         })();
-      } else if (window.issMarker) {
-        window.issMarker.setLatLng([j.latitude, j.longitude]);
       }
     }
   };
