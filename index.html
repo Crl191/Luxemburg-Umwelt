@@ -135,8 +135,6 @@
       <select id="loc"></select>
       <button onclick="useGPS()" title="Standort über GPS ermitteln">📍 GPS</button>
       <button onclick="loadAll()">↻ Neu laden</button>
-      <button id="lang-de" onclick="setLang('de')" title="Deutsch" style="font-weight:600">DE</button>
-      <button id="lang-lb" onclick="setLang('lb')" title="Lëtzebuergesch" style="font-weight:600">LB</button>
     </div>
   </header>
 
@@ -2172,64 +2170,6 @@ async function renderVerlauf() {
   }
 }
 
-// ===== Sprachschicht DE/LB =====
-window.lang = localStorage.getItem("umwelt_lang") || "de";
-const LBT = {
-  "Wetter, Luft & Strahlung live in Luxemburg": "Wieder, Loft & Stralung live zu L\u00ebtzebuerg",
-  "Live-Umweltdaten f\u00fcr Luxemburg aus offenen Quellen": "Live-\u00cBmweltdate fir L\u00ebtzebuerg aus oppene Quellen",
-  "\U0001F327\uFE0F Wetter": "\U0001F327\uFE0F Wieder",
-  "Luftqualit\u00e4t": "Loftqualit\u00e9it",
-  "UV & Strahlung": "UV & Stralung",
-  "\u2622\uFE0F Radioaktivit\u00e4t": "\u2622\uFE0F Radioaktivit\u00e9it",
-  "\U0001F30D Erde & Wasser": "\U0001F30D \u00C4erd & Waasser",
-  "\U0001F4C8 Verlauf": "\U0001F4C8 Verlaf",
-  "Mein RadiaCode": "M\u00e4i RadiaCode",
-  "Mein Server": "M\u00e4i Server",
-  "Mein Gamma-Spektrum": "M\u00e4i Gamma-Spektrum",
-  "Speichern": "Sp\u00e4icheren",
-  "Schl\u00fcssel speichern": "Schl\u00ebssel sp\u00e4icheren",
-  "Neu laden": "Nei lueden",
-  "Zuletzt": "Z\u00e4itpunkt",
-  "Requests": "Ufroen",
-  "Dieser Monat": "D\u00ebsen Mount",
-  "Messungen": "Miessungen",
-  "Europ\u00e4ischer AQI": "Europ\u00e4eschen AQI",
-  "Feinstaub PM2.5": "Feinst\u00ebs PM2.5",
-  "Niederschlag (mm/h)": "Nidderschlag (mm/h)",
-  "NO\u2082 \u2013 Verkehr": "NO\u2082 \u2013 Verk\u00e9ier",
-  "Warnungen": "Warnungen",
-  "Strahlung \u2013 mein RadiaCode": "Stralung \u2013 m\u00e4i RadiaCode",
-  "Akkumuliert seit der letzten vollen Stunde": "Zesummegerechent z\u00e4it der leschter voller Stonn",
-  "Noch keine Messwerte vorhanden": "Nach keng Miessw\u00e4erter dohier",
-  "Zugang verweigert (403)": "Zougang refus\u00e9iert (403)",
-  "Server nicht erreichbar": "Server net erreechbar"
-};
-function lbifyNodes(root) {
-  if (window.lang !== "lb") return;
-  const skip = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (skip[n.parentNode && n.parentNode.nodeName] ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
-  });
-  let n;
-  while ((n = w.nextNode())) {
-    let s = n.nodeValue, r = s;
-    for (const d in LBT) r = r.split(d).join(LBT[d]);
-    if (r !== s) n.nodeValue = r;
-  }
-}
-function setLang(l) {
-  localStorage.setItem("umwelt_lang", l);
-  location.reload();
-}
-(function () {
-  if (window.lang !== "lb") return;
-  lbifyNodes(document.body);
-  const mo = new MutationObserver(() => {
-    clearTimeout(window._lbt);
-    window._lbt = setTimeout(() => lbifyNodes(document.body), 40);
-  });
-  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
-})();
 const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "Luftqualität"], ["p-uv", "UV & Strahlung"], ["p-pollen", "Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde & Wasser"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
