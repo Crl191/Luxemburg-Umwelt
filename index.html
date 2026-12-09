@@ -83,6 +83,9 @@
     .card h3 { font-size: 1rem; }
     .hint { line-height: 1.55; }
   }
+  #issmap .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.85) saturate(.6); }
+  #issmap .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
+  #issmap .leaflet-control-attribution a { color: #7dd3fc; }
   footer { color: #475569; font-size: .85rem; margin-top: 22px; line-height: 1.6;
            border-top: 1px solid var(--line); padding-top: 14px; }
   a { color: var(--accent); text-decoration: none; }
@@ -1137,8 +1140,8 @@ async function renderAstro() {
       }
       if (!window.issMap) {
         window.issMap = L.map("issmap", { worldCopyJump: true, zoomControl: true }).setView([j.latitude, j.longitude], 2);
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-          maxZoom: 8, minZoom: 1, attribution: "\u0026copy; OpenStreetMap \u0026copy; CARTO"
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 8, minZoom: 1, attribution: "\u0026copy; OpenStreetMap-Mitwirkende"
         }).addTo(window.issMap);
         L.circleMarker(LUX, { radius: 6, color: "#f0c808", fillColor: "#f0c808", fillOpacity: 1, weight: 2 })
           .addTo(window.issMap).bindTooltip("Luxemburg", { permanent: true, direction: "top" });
