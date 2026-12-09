@@ -548,8 +548,10 @@ function refreshWarns() {
     items.push({ icon: "😷", txt: `Luftqualität schlecht (AQI ${Math.round(c.european_aqi)})`, when: "aktuell", col: "#f0c808" });
   if (typeof c.uv_index === "number" && c.uv_index >= 8)
     items.push({ icon: "☀️", txt: `UV-Index sehr hoch (${Math.round(c.uv_index)})`, when: "aktuell", col: "#fb923c" });
-  if (typeof window.rcDose === "number" && window.rcDose > 0.3)
-    items.push({ icon: "☢️", txt: `Erhöhte Strahlung: ${window.rcDose.toFixed(3).replace(".", ",")} µSv/h`, when: "RadiaCode live", col: "#4ade80" });
+  if (typeof window.rcDose === "number" && window.rcDose >= 5)
+    items.push({ icon: "☢️", txt: `Strahlung deutlich erhöht: ${window.rcDose.toFixed(2).replace(".", ",")} µSv/h – Messort wechseln und Wert beobachten (solche Werte sind natürlich sehr ungewöhnlich)`, when: "RadiaCode live", col: "#f87171" });
+  else if (typeof window.rcDose === "number" && window.rcDose >= 1)
+    items.push({ icon: "☢️", txt: `Erhöhte Strahlung: ${window.rcDose.toFixed(3).replace(".", ",")} µSv/h – Werte bis ~1 sind natürlich möglich (z. B. nach Regen), kein Grund zur Sorge`, when: "RadiaCode live", col: "#f0c808" });
   // --- Pollenbelastung (CAMS-Modell) ---
   (window.pollenWarns || []).forEach(p => items.push({
     icon: "🌾", txt: `Hohe Pollenbelastung: ${p.n} (${p.v} grains/m³)`,
@@ -1645,7 +1647,7 @@ function renderStrahlung() {
   $("p-strahlung").innerHTML = `
     <div id="rc-live"></div>
     <div class="grid" style="margin-bottom:12px">
-      ${gauge("Gamma-Ortsdosisleistung", 0.1, 1, gb, "Typisch für Luxemburg: 0,05–0,2 µSv/h · BfS-Informationsschwelle 0,6 · Warnwert 1,0", EXP.gamma, ampel(0.1, 0.3, 0.6), "☢️")}
+      ${gauge("Gamma-Ortsdosisleistung", 0.1, 1, gb, "Typisch für Luxemburg: 0,05–0,2 µSv/h · BfS-Informationsschwelle 0,6 · Warnwert 1,0", EXP.gamma, ampel(0.2, 0.6, 1.0), "☢️")}
       <div class="card">
         <h3>🧪 Beta-Strahlung – Laboranalysen (DRP) <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
         <div class="hint" style="margin:6px 0;font-size:.85rem">Die <b>Division de la radioprotection</b> filtert wöchentlich Luft-Aerosole an den Stationen <b>Findel</b> und <b>Site Barblé</b> und misst die Proben im Labor (HpGe-Detektor). Aktuelle Werte aus dem DRP-Monatsbericht (Stand: Januar 2026):</div>
