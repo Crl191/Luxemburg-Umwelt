@@ -1139,7 +1139,7 @@ async function renderAstro() {
         window.issMap = null; window.issMarker = null; window.issTrack = null;
       }
       if (!window.issMap) {
-        window.issMap = L.map("issmap", { worldCopyJump: true, zoomControl: true }).setView([j.latitude, j.longitude], 2);
+        window.issMap = L.map("issmap", { worldCopyJump: true, zoomControl: true }).setView([j.latitude, j.longitude], 1);
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 8, minZoom: 1, attribution: "\u0026copy; OpenStreetMap-Mitwirkende"
         }).addTo(window.issMap);
@@ -1189,31 +1189,29 @@ async function renderAstro() {
   if (window.issTimer) clearInterval(window.issTimer);
   window.issTimer = setInterval(issUpdate, 10000);
 
-  // --- Asteroiden: NASA NeoWs (7 Tage ab heute) ---
+  // --- Asteroiden: NASA/JPL CAD-API (schluessellos, robust) ---
   (async () => {
     const box = $("astros-box");
     if (!box) return;
     try {
-      const start = new Date().toISOString().slice(0, 10);
-      const endD = new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10);
-      const r = await fetch("https://api.nasa.gov/neo/rest/v1/feed?start_date=" + start + "&end_date=" + endD + "&api_key=DEMO_KEY");
+      const r = await fetch("https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B7&dist-max=20LD&sort=dist");
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
-      const alle = [];
-      Object.values(j.near_earth_objects || {}).forEach(list => list.forEach(a => {
-        const ca = (a.close_approach_data || [])[0];
-        if (!ca) return;
-        alle.push({
-          name: (a.name || "").replace(/\(|\)/g, ""),
-          m: ca.miss_distance.lunar, km: ca.miss_distance.kilometers,
-          d: a.estimated_diameter.meters,
-          haz: a.is_potentially_hazardous_asteroid,
-          dat: ca.close_approach_date,
-          v: ca.relative_velocity.kilometers_per_hour,
-        });
-      }));
+      const AU_KM = 149597870, LD_KM = 384400;
+      // Groessen-Schaetzung aus der absoluten Helligkeit h (Annahme Albedo 14 %)
+      const estM = (h) => Math.max(1, Math.round(1329 / Math.sqrt(0.14) * Math.pow(10, -Number(h) / 5)));
+      const f = j.fields || [];
+      const iDes = f.indexOf("des"), iCd = f.indexOf("cd"), iDist = f.indexOf("dist"), iV = f.indexOf("v_rel"), iH = f.indexOf("h");
+      const alle = (j.data || []).map(d => ({
+        name: d[iDes], dat: d[iCd],
+        m: Number(d[iDist]) * AU_KM / LD_KM,
+        km: Number(d[iDist]) * AU_KM,
+        d: { estimated_diameter_min: Math.round(estM(d[iH]) * 0.7), estimated_diameter_max: Math.round(estM(d[iH]) * 1.4) },
+        haz: false,
+        v: Number(d[iV]) * 3600,
+      })).filter(a => isFinite(a.m));
       alle.sort((a, b) => a.m - b.m);
-      const top = alle.slice(0, 8);
+      const top = alle.slice(0, 6);
       box.innerHTML = `<div class="hint" style="font-size:.8rem;margin:4px 0">${alle.length} Objekte in den nächsten 7 Tagen – die 6 nächsten:</div>
         ${top.slice(0, 6).map(a => `<div style="border:1px solid ${a.haz ? "#7f1d1d" : "#263449"};border-radius:12px;padding:8px 12px;margin:6px 0">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
@@ -1227,9 +1225,9 @@ async function renderAstro() {
             <span style="color:#64748b">≈ ${Math.round(Number(a.km) / 1e6)} Mio km</span>
           </div>
         </div>`).join("")}
-        <div class="hint" style="font-size:.75rem;margin-top:6px">1 LD = Erde-Mond-Entfernung · ⚠️ = potentiell gefährlich (kein Grund zur Sorge, nur Beobachtungsliste)</div>`;
+        <div class="hint" style="font-size:.75rem;margin-top:6px">1 LD = Erde-Mond-Entfernung · Größe aus Helligkeit geschätzt · Quelle: NASA/JPL Close-Approach-Datenbank (schlüssellos, robust)</div>`;
     } catch (e) {
-      box.innerHTML = `<div class="hint">NASA-Katalog nicht erreichbar (${e.message}). <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noreferrer" style="color:#7dd3fc">NASA NEO-Portal ↗</a></div>`;
+      box.innerHTML = `<div class="hint">Asteroiden-Daten nicht erreichbar (${e.message}). <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noreferrer" style="color:#7dd3fc">NASA NEO-Portal ↗</a></div>`;
     }
   })();
 }
