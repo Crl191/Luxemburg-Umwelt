@@ -50,7 +50,7 @@
   .big { font-size: 2.2rem; font-weight: 700; margin: 4px 0; letter-spacing: -0.01em; }
   .badge { display: inline-block; font-size: .85rem; padding: 3px 10px; border-radius: 999px; color: #0f172a; font-weight: 600; }
   .hint { font-size: .85rem; color: #64748b; margin-top: 6px; }
-  .tabs { display: flex; gap: 8px; margin: 20px 0 14px; flex-wrap: wrap;
+  .tabs { display: flex; gap: 8px; margin: 16px 0 14px; flex-wrap: wrap;
           background: #0b1120; padding: 6px; border-radius: 14px; border: 1px solid var(--line); width: fit-content; max-width: 100%; }
   .tab { padding: 8px 18px; border-radius: 10px; cursor: pointer; font-size: 1rem; color: #94a3b8;
          border: none; background: transparent; transition: all .18s ease; }
@@ -202,12 +202,12 @@
   </div>
 
   <div class="banner" id="banner"></div>
-  <div class="banner" id="warnbox" style="background:#3b0d0d;border-color:#b91c1c;color:#fca5a5;display:none"></div>
+  <div class="banner" id="warnbox" style="background:#3b0d0d;border-color:#b91c1c;color:#fca5a5;display:none;margin-bottom:18px"></div>
   <div class="statline"><span id="updated"></span><span id="autorefresh" style="display:none">⏳ Nächste Aktualisierung in <b id="countdown">5:00</b> Min.</span><button id="arToggle" onclick="toggleAutoRefresh()" style="font-size:.75rem;padding:4px 10px">⏸ Auto-Refresh: an</button></div>
 
-  <div class="grid" id="topcards"></div>
-
   <div class="tabs" id="tabs"></div>
+
+  <div class="grid" id="topcards" style="margin-top:4px"></div>
 
   <div class="panel" id="p-aqi"></div>
   <div class="panel" id="p-uv"></div>
