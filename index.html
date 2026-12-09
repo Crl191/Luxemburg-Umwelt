@@ -1004,9 +1004,14 @@ async function renderAstro() {
   setTimeout(() => window.skyDraw && window.skyDraw(), 900);
   if (typeof ResizeObserver !== "undefined") {
     if (window._skyRO) window._skyRO.disconnect();
-    window._skyRO = new ResizeObserver(() => window.skyDraw && window.skyDraw());
+    window._skyRO = new ResizeObserver(() => {
+      window.skyDraw && window.skyDraw();
+      if (window.issMap) { try { window.issMap.invalidateSize(); } catch (e) {} }
+    });
     const skycv = document.getElementById("sky-canvas");
     if (skycv && skycv.parentElement) window._skyRO.observe(skycv.parentElement);
+    const issEl = document.getElementById("issmap");
+    if (issEl) window._skyRO.observe(issEl);
   }
   // ISS-Karte sofort aufbauen (letzte bekannte Position), damit sie nicht auf die Daten wartet
   (function () {
@@ -1023,6 +1028,8 @@ async function renderAstro() {
     window.issMarker = L.marker(c0, {
       icon: L.divIcon({ html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px #38bdf8)">🛰️</div>', iconSize: [26, 26], iconAnchor: [13, 13] })
     }).addTo(window.issMap).bindPopup("ISS");
+    // Leaflet merkt sich die Rahmen-Groesse beim Start -> nachziehen, sobald das Layout steht
+    [100, 400, 1000].forEach(ms => setTimeout(() => { try { window.issMap.invalidateSize(); } catch (e) {} }, ms));
   })();
 
   // --- Sternschnuppen: aktive/naechste Schauer markieren ---
