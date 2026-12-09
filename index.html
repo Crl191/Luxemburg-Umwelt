@@ -36,11 +36,17 @@
   @keyframes peck { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-16deg); } 60% { transform: rotate(4deg); } }
   .wordmark { font-weight: 800; letter-spacing: -0.045em; padding-right: 6px; position: relative; }
   .wordmark .u { position: relative; display: inline-block; }
+  .wordmark .u { padding-right: .04em; }
   .wordmark .crest {
-    position: absolute; top: -0.02em; right: 22%; width: .34em; height: .52em;
-    background: linear-gradient(120deg, #f87171, #ef4444);
-    border-radius: 60% 40% 20% 50%; transform: rotate(14deg);
-    box-shadow: 0 0 6px #f8717166;
+    position: absolute; top: -0.16em; right: 16%; width: .42em; height: .78em;
+    background: linear-gradient(115deg, #fca5a5, #f87171 45%, #ef4444);
+    border-radius: 55% 45% 22% 50%; transform: rotate(16deg);
+    box-shadow: 0 0 10px #f8717199, 0 1px 4px #0006;
+    outline: 1.5px solid #0b1120;
+  }
+  .wordmark .crest::after {
+    content: ""; position: absolute; left: 22%; top: 8%; width: 34%; height: 60%;
+    background: #fecaca; border-radius: 50% 40% 30% 45%; opacity: .55; transform: rotate(-12deg);
   }
   .brand:hover .wordmark .crest { animation: crestbob .5s ease; }
   @keyframes crestbob { 0%,100% { transform: rotate(14deg); } 50% { transform: rotate(24deg) translateY(-1px); } }
