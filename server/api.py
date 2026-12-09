@@ -2,6 +2,7 @@
 """Umwelt-API: Messwert-Historie als JSON + Push-Endpunkt fuer den RadiaCode.
 Laeuft hinter Caddy (HTTPS) oder direkt (HTTP). Nur Python-Standardbibliothek."""
 import json
+import urllib.request
 import os
 import secrets
 import sqlite3
@@ -92,6 +93,22 @@ def rc_ts(now=None):
     return dt.strftime("%Y-%m-%dT%H:%M")
 
 
+# --- NASA/JPL Close-Approach-Daten als Proxy (Browser duerfen JPL evtl. nicht direkt laden) ---
+_NEO_CACHE = {"ts": 0.0, "body": None}
+NEO_URL = "https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B7&dist-max=20LD&sort=dist"
+
+def _neo_data():
+    """JPL-Daten holen, 6 Stunden im Speicher cachen."""
+    import time
+    if _NEO_CACHE["body"] and (time.time() - _NEO_CACHE["ts"]) < 6 * 3600:
+        return _NEO_CACHE["body"]
+    req = urllib.request.Request(NEO_URL, headers={"User-Agent": "umwelt-api/1.0"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        body = json.loads(r.read().decode())
+    _NEO_CACHE["body"], _NEO_CACHE["ts"] = body, time.time()
+    return body
+
+
 class Handler(BaseHTTPRequestHandler):
     def _client_ip(self):
         fwd = self.headers.get("X-Forwarded-For", "")
@@ -138,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
         if rate_limited(self._client_ip()):
             return self._json({"error": "rate limit exceeded, bitte langsamer"}, 429)
         u = urlparse(self.path)
-        if u.path in ("/history", "/radiacode", "/spectrum", "/traffic") and not self._access_ok(u):
+        if u.path in ("/history", "/radiacode", "/spectrum", "/traffic", "/neo") and not self._access_ok(u):
             return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
         if u.path in ("/", "/index.html"):
             self.send_response(302)
@@ -195,6 +212,11 @@ class Handler(BaseHTTPRequestHandler):
                 "limit_bytes": TRAFFIC_LIMIT_BYTES,
                 "pct": round(100.0 * total_month / TRAFFIC_LIMIT_BYTES, 2),
             })
+        if u.path == "/neo":
+            try:
+                return self._json(_neo_data())
+            except Exception as e:
+                return self._json({"error": f"JPL nicht erreichbar: {e}"}, 502)
         if u.path == "/spectrum":
             with sqlite3.connect(DB) as con:
                 row = con.execute(
@@ -207,7 +229,7 @@ class Handler(BaseHTTPRequestHandler):
                                "channels": [c for c, _ in spec],
                                "counts": [n for _, n in spec]})
         self._json({"error": "not found",
-                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N"]}, 404)
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)"]}, 404)
 
     def do_POST(self):
         if rate_limited(self._client_ip()):
@@ -245,5 +267,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ensure_db()
     print(f"API laeuft auf http://{BIND}:{PORT}")
-    print("Pfade: /, /health, /history?days=N, /radiacode?days=N, /spectrum, POST /push")
+    print("Pfade: /, /health, /history?days=N, /radiacode?days=N, /spectrum, /neo, POST /push")
     ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()
