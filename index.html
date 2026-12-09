@@ -1936,7 +1936,6 @@ async function renderRadiacodeLive() {
       }
     } catch (e) { /* Spektrum optional */ }
     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
-    setTimeout(() => window.rcSpecInit && window.rcSpecInit(el), 50); // Tap-Hinweise auf der Spektrum-Kurve aktivieren
       <div class="card" style="text-align:center">
         <h3>📡 Mein RadiaCode – Live ☢️ <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
         <div style="font-size:2.6rem;font-weight:800;color:${b2.c};margin:10px 0 2px">${dose.toFixed(3).replace(".", ",")} <span style="font-size:1.1rem;font-weight:600">µSv/h</span></div>
@@ -1947,6 +1946,7 @@ async function renderRadiacodeLive() {
       </div>
       ${specHtml}
     </div>`;
+    setTimeout(() => window.rcSpecInit && window.rcSpecInit(el), 50); // Tap-Hinweise aktivieren
   } catch (e) {
     el.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>📡 Mein RadiaCode</h3>
       <div class="hint">${String(e.message).includes("403") ? "Zugang verweigert (403) – trage im Tab „📈 Verlauf“ unter „Zugangsschlüssel“ deinen Schlüssel ein." : `Server nicht erreichbar (${e.message}). Läuft das Sync-Skript und der Server?`}</div></div>`;
