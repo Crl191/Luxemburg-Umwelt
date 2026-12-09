@@ -1204,7 +1204,7 @@ const EXP = {
   humidity: "<b>Relative Luftfeuchte in %</b>: Anteil Wasserdampf am maximal Möglichen. 40–60 % ist angenehm; hohe Feuchte verstärkt Hitzegefühl.",
   pressure: "<b>Luftdruck in Hektopascal (hPa)</b>, auf Meereshöhe bezogen. ~1013 hPa ist Normal; schneller Fall (unter ~1000) kündigt ein Tief an.",
   gamma: "<b>Gamma-Ortsdosisleistung in Mikrosievert pro Stunde (µSv/h)</b>: Strahlung aus Boden und Bauwerken plus kosmische Strahlung. Typisch Mitteleuropa: 0,05–0,2 µSv/h. 1 Sv = 1.000.000 µSv.",
-  beta: "<b>Beta-Strahlung</b>: Teilchenstrahlung, in Luft nur wenige Meter reichweit. Wird deshalb nicht ortsfest gemessen, sondern in Laborproben mit Tagen Verzögerung.",
+  beta: "<b>Beta-Strahlung</b>: Elektronen-Teilchenstrahlung mit nur wenigen Metern Reichweite in Luft – deshalb nicht ortsfest messbar, sondern über Aerosol-Filter, die das Labor mit Tagen Verzögerung auswertet. Beryllium-7 ist ein natürlicher Botenstoff aus der hohen Atmosphäre (kosmische Strahlung) und liegt typisch bei 0,001–0,02 Bq/m³ mit jahreszeitlichem Rhythmus (Frühjahrshoch). Cs-137 stammt noch aus dem Tschernobyl-Fallout von 1986 und liegt seit Jahrzehnten stabil auf Spurenniveau; ein Anstieg wäre das frühe Warnsignal für einen neuen Unfall – genau dafür macht die DRP diese Messung jede Woche. Die Werte hier sind kuratiert (Stand: Januar 2026, DRP-Monatsbericht); der monatliche App-Check aktualisiert sie.",
   mydose: "<b>Dein RadiaCode 103 misst live:</b> Die Gamma-Ortsdosisleistung deines eigenen Detektors, minütlich aktualisiert, gespeichert auf deinem eigenen Server. Typischer Wert in Luxemburg: 0,05–0,2 µSv/h. Kurze Ausschläge sind Statistik (Radioaktivität ist ein Zufallsprozess), kein Grund zur Sorge.",
   myspectrum: "<b>Gamma-Spektrum:</b> Jeder Kanal entspricht einer Energie. Der markante Berg bei Kanal ~585 ist Kalium-40 (K-40, 1461 keV) – natürlicherweise in Boden und Baumaterial. Cs-137 (662 keV) stammt aus dem Tschernobyl-Fallout und ist seit 1986 stark abgeklungen, aber mit empfindlichen Spektrometern noch messbar. Die Peak-Lagen sind Näherungen auf Basis der Standard-Kalibrierung.",
   beben: "<b>Erdbeben um Luxemburg:</b> Live-Daten der Kataloge von USGS und EMSC (offene APIs), Radius 500 km um Luxemburg, letzte 90 Tage. Luxemburg selbst ist erdbebenarm, aber die Eifel (Vulkangebiet), die Vogesen und das Rheingraben-System erzeugen regelmäßige kleine Beben – meist so schwach, dass sie niemand spürt. Magnitude (M) ist logarithmisch: M4 ist rund 10-mal stärker als M3. Ab etwa M4,5 in Fluchtiefe werden Beben in der Region spürbar. Längere Ladezeit oder ein stiller Katalog ist normal: die Region ist oft wochenlang völlig ruhig.",
@@ -1524,7 +1524,20 @@ function renderStrahlung() {
     <div id="rc-live"></div>
     <div class="grid" style="margin-bottom:12px">
       ${gauge("Gamma-Ortsdosisleistung", 0.1, 1, gb, "Typisch für Luxemburg: 0,05–0,2 µSv/h · BfS-Informationsschwelle 0,6 · Warnwert 1,0", EXP.gamma, ampel(0.1, 0.3, 0.6), "☢️")}
-      ${card("☢️ Beta-Strahlung", "Laboranalysen", "", { c: "#f0c808", l: "Keine Echtzeitwerte" }, "Ortsfeste Netze messen Gamma; Beta nur aus Aerosol-Proben, mit Tagen Verzögerung", EXP.beta, "🧪")}
+      <div class="card">
+        <h3>🧪 Beta-Strahlung – Laboranalysen (DRP) <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
+        <div class="hint" style="margin:6px 0;font-size:.85rem">Die <b>Division de la radioprotection</b> filtert wöchentlich Luft-Aerosole an den Stationen <b>Findel</b> und <b>Site Barblé</b> und misst die Proben im Labor (HpGe-Detektor). Aktuelle Werte aus dem DRP-Monatsbericht (Stand: Januar 2026):</div>
+        <table style="width:100%;border-collapse:collapse;font-size:.85rem;margin:4px 0">
+          <tr style="color:#94a3b8"><td style="padding:4px 8px">🌬️ <b>Be-7 (Beryllium-7)</b></td><td style="padding:4px 8px;color:#e2e8f0">0,005–0,015 Bq/m³</td><td style="padding:4px 8px;color:#4eb56a">✅ Normal – natürlich (kosmische Strahlung)</td></tr>
+          <tr style="color:#94a3b8"><td style="padding:4px 8px">☢️ <b>Cs-137</b></td><td style="padding:4px 8px;color:#e2e8f0">~0,000004 Bq/m³</td><td style="padding:4px 8px;color:#4eb56a">✅ Spuren – historischer Fallout (Tschernobyl)</td></tr>
+          <tr style="color:#94a3b8"><td style="padding:4px 8px">☢️ <b>Cs-134</b></td><td style="padding:4px 8px;color:#e2e8f0">&lt; Nachweisgrenze</td><td style="padding:4px 8px;color:#4eb56a">✅ Nicht nachweisbar</td></tr>
+          <tr style="color:#94a3b8"><td style="padding:4px 8px">💧 <b>Beta gesamt (Wasser)</b></td><td style="padding:4px 8px;color:#e2e8f0">0,13 Bq/l</td><td style="padding:4px 8px;color:#4eb56a">✅ Normal</td></tr>
+        </table>
+        <div class="hint" style="font-size:.78rem;margin:6px 0">Warum nicht live: Aerosol-Filter brauchen mehrere Tage Laborzeit – Echtzeit gibt es nur für Gamma (Messnetze + dein RadiaCode). Die Ergebnisse gehen zusätzlich an die EU-Kommission (Euratom, Art. 36). Zur Einordnung: In Milch gilt für Cs-137+Cs-134 der Grenzwert 370 Bq/kg – in der Luft liegen die Werte um den Faktor 100 Millionen darunter.</div>
+        ${srcChip("DRP-Monatsbericht (PDF)", "https://santesecu.public.lu/dam-assets/fr/publications/s/surveillance-radioactivit-2026/rm-2026-01.pdf")}
+        ${srcChip("DRP-Messprogramm", "https://radioprotection.public.lu")}
+        <div class="exp" style="text-align:left">${EXP.beta}</div>
+      </div>
       ${card("🛡️ Wer misst offiziell?", "4 Behörden", "", { c: "#38bdf8", l: "Live-Quellen unten" }, "BfS (bis an die Grenze) · IRSN · FANC/AFCN · Direction de la radioprotection", null, "🛡️")}
     </div>
     ${chartCard("Strahlenexposition im Vergleich – was bedeuten die Zahlen? (logisch gruppiert, in Mikrosievert)",
