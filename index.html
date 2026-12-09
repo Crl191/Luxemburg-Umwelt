@@ -262,6 +262,7 @@ async function reverseGeocode(lat, lon) {
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=14&accept-language=de`, { headers: { "Accept": "application/json" } });
     if (!r.ok) return fallback;
+    if (r.status === 403) throw new Error("Zugang verweigert (403) – Schlüssel im Feld oben eintragen oder VIEW_TOKEN prüfen");
     const j = await r.json();
     const a = j.address || {};
     const viertel = a.suburb || a.neighbourhood || a.quarter || a.city_district || "";
@@ -1725,6 +1726,14 @@ async function renderRadiacodeLive() {
 }
 
 function verlaufServer() { return (localStorage.getItem("umwelt_server") || "").replace(/\/+$/, ""); }
+function verlaufKey() { return localStorage.getItem("umwelt_key") || ""; }
+function saveVerlaufKey() {
+  const v = $("verlauf-key") && $("verlauf-key").value.trim();
+  localStorage.setItem("umwelt_key", v || "");
+  renderVerlauf();
+}
+function withKey(base, path) { const k = verlaufKey(); return apiBaseOf(base) + path + (k ? (path.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(k) : ""); }
+function apiBaseOf(base) { return /^http:\/\/\d+\.\d+\.\d+\.\d+$/.test(base) ? "https://" + base.slice(7) + ".sslip.io" : base; }
 function verlaufDays() { return parseInt(localStorage.getItem("umwelt_days") || "7", 10); }
 
 /* ===== Erde & Wasser: Erdbeben live (USGS), Pegel, Badewasser, Blitzortung ===== */
@@ -2002,6 +2011,12 @@ function verlaufSettingsCard(url, days) {
       <button onclick="saveVerlaufServer()">Speichern</button>
     </div>
     <div class="hint" style="margin-bottom:8px">Adresse deines Hetzner-Servers (ohne Schrägstrich am Ende). Wird nur in deinem Browser gespeichert. Tipp: Einfach die IP mit <code>http://</code> davor eintragen, die verschlüsselte sslip.io-Adresse wird automatisch genutzt.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+      <input id="verlauf-key" type="password" value="${verlaufKey()}" placeholder="Zugangsschlüssel (leer lassen, wenn kein VIEW_TOKEN gesetzt ist)"
+        style="flex:1;min-width:200px;background:#1e293b;border:1px solid #334155;border-radius:10px;color:#e2e8f0;padding:8px 12px;font-size:.95rem">
+      <button onclick="saveVerlaufKey()">Schlüssel speichern</button>
+    </div>
+    <div class="hint" style="margin-bottom:8px">Optional: Wenn auf dem Server <code>VIEW_TOKEN</code> gesetzt ist, brauchen Verlauf und Traffic diesen Schlüssel. Er wird nur lokal in deinem Browser gespeichert.</div>
     <div style="display:flex;gap:6px">${chip(7)}${chip(14)}${chip(30)}</div>
   </div>`;
 }
@@ -2097,10 +2112,10 @@ async function renderVerlauf() {
     </div></div>`;
     return;
   }
-  const apiBase = /^http:\/\/\d+\.\d+\.\d+\.\d+$/.test(url) ? "https://" + url.slice(7) + ".sslip.io" : url;
+  const apiBase = apiBaseOf(url);
   el.innerHTML = `<div class="card"><p style="color:#94a3b8"><span class="spin">🔄</span> Verlauf wird geladen… (${apiBase})</p></div>` + verlaufSettingsCard(url, days);
   try {
-    const r = await fetch(apiBase + "/history?days=" + days);
+    const r = await fetch(withKey(url, "/history?days=" + days));
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
     const rows = (j.rows || []).slice().reverse();
@@ -2109,7 +2124,7 @@ async function renderVerlauf() {
     const aqiI = get("aqi"), pmI = get("pm2_5"), tI = get("temp"), rnI = get("rain"), noI = get("no2");
     let rcChart = "", trafficCard = "";
     try {
-      const r3 = await fetch(apiBase + "/traffic?days=30");
+      const r3 = await fetch(withKey(url, "/traffic?days=30"));
       if (r3.ok) {
         const t = await r3.json();
         window.trafficInfo = t;
@@ -2129,7 +2144,7 @@ async function renderVerlauf() {
       }
     } catch (e3) { /* Traffic optional */ }
     try {
-      const r2 = await fetch(apiBase + "/radiacode?days=" + days);
+      const r2 = await fetch(withKey(url, "/radiacode?days=" + days));
       if (r2.ok) {
         const j2 = await r2.json();
         const rr = (j2.rows || []).filter(x => x[1] !== null && x[1] !== undefined).slice().reverse();

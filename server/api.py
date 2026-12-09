@@ -19,6 +19,7 @@ TOKEN_FILE = BASE / "push_token.txt"
 PORT = int(os.environ.get("API_PORT", "8080"))
 BIND = os.environ.get("API_BIND", "127.0.0.1")
 TRAFFIC_LIMIT_BYTES = int(os.environ.get("TRAFFIC_LIMIT_BYTES", str(500 * 1024**3)))
+VIEW_TOKEN = os.environ.get("VIEW_TOKEN", "").strip()
 RL_WINDOW = int(os.environ.get("RL_WINDOW", "60"))        # Sekunden
 RL_MAX = int(os.environ.get("RL_MAX", "120"))             # max. Requests pro IP im Fenster
 _rl_hits = defaultdict(deque)
@@ -98,6 +99,15 @@ class Handler(BaseHTTPRequestHandler):
             return fwd.split(",")[0].strip()
         return self.client_address[0] if self.client_address else "?"
 
+    def _access_ok(self, u):
+        """True, wenn Zugriff erlaubt: ohne VIEW_TOKEN offen, sonst Schluessel noetig."""
+        if not VIEW_TOKEN:
+            return True
+        q = parse_qs(u.query)
+        supplied = (self.headers.get("X-View-Token")
+                    or (q.get("key") or [""])[0])
+        return secrets.compare_digest(supplied, VIEW_TOKEN)
+
     def _track(self, path, nbytes):
         """Request zaehlen: pro Tag + IP aggregiert (Bytes ≈ Antwortgroesse)."""
         try:
@@ -128,6 +138,8 @@ class Handler(BaseHTTPRequestHandler):
         if rate_limited(self._client_ip()):
             return self._json({"error": "rate limit exceeded, bitte langsamer"}, 429)
         u = urlparse(self.path)
+        if u.path in ("/history", "/radiacode", "/spectrum", "/traffic") and not self._access_ok(u):
+            return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
         if u.path in ("/", "/index.html"):
             self.send_response(302)
             self.send_header("Location", "https://hupu.lu")
