@@ -239,6 +239,7 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script>
 const LOCS = [
   { key: "lux", lat: 49.6116, lon: 6.1319, name: "Luxemburg-Stadt" },
@@ -1080,68 +1081,105 @@ async function renderAstro() {
     }
   })();
 
-  // --- ISS: Live-Karte (Leaflet) + Bahnkurve + Luxemburg-Annaeherung ---
+  // --- ISS: eigene Bahnberechnung (satellite.js + TLE), wheretheiss.at nur als Fallback ---
   const LUX = [49.6116, 6.1319];
+  async function issTle() {
+    let t = null;
+    try { t = JSON.parse(localStorage.getItem("iss_tle") || "null"); } catch (e) {}
+    if (t && t.l1 && t.l2 && (Date.now() - t.at) < 12 * 36e5) return t; // 12h Cache
+    const r = await fetch("https://tle.ivanstanojevic.me/api/tle/25544");
+    if (!r.ok) throw new Error("TLE HTTP " + r.status);
+    const j = await r.json();
+    t = { l1: j.line1, l2: j.line2, at: Date.now() };
+    try { localStorage.setItem("iss_tle", JSON.stringify(t)); } catch (e) {}
+    return t;
+  }
+  const issPosAt = (rec, d) => {
+    const pv = satellite.propagate(rec, d);
+    if (!pv || !pv.position) return null;
+    const g = satellite.eciToGeodetic(pv.position, satellite.gstime(d));
+    return { latitude: g.latitude * 180 / Math.PI, longitude: g.longitude * 180 / Math.PI,
+             altitude: g.height, velocity: Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z) * 3600 };
+  };
   const issUpdate = async () => {
     const box = $("iss-box");
     if (!box) return;
+    let j = null, quelle = "";
+    // Weg 1: eigene Berechnung aus Bahndaten (robust, kein Live-API noetig)
     try {
-      const r = await fetch("https://api.wheretheiss.at/v1/satellites/25544");
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const j = await r.json();
-      box.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-          <span style="background:#7dd3fc22;border:1px solid #7dd3fc66;color:#7dd3fc;padding:6px 12px;border-radius:10px;font-size:.9rem">📍 ${j.latitude.toFixed(2)}°, ${j.longitude.toFixed(2)}°</span>
-          <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">⬆ ${Math.round(j.altitude)} km</span>
-          <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">💨 ${Math.round(j.velocity)} km/h</span>
-        </div>
-        <div class="hint" style="font-size:.8rem">Live-Position, aktualisiert alle 10 s · 🌍 Karte: eigene Karte + gestrichelt = Bahn der nächsten 90 Min</div>`;
-      // Leaflet-Weltkarte: einmal aufbauen, danach nur Marker bewegen
-      if (typeof L !== "undefined" && $("issmap")) {
-        // nach Tab-Neurender: alte Karte entsorgen, wenn sie nicht mehr im DOM haengt
-        if (window.issMap && window.issMap.getContainer && window.issMap.getContainer() !== $("issmap")) {
-          try { window.issMap.remove(); } catch (e) {}
-          window.issMap = null; window.issMarker = null; window.issTrack = null;
-        }
-        if (!window.issMap) {
-          window.issMap = L.map("issmap", { worldCopyJump: true, zoomControl: true }).setView([j.latitude, j.longitude], 2);
-          L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-            maxZoom: 8, minZoom: 1, attribution: "\u0026copy; OpenStreetMap \u0026copy; CARTO"
-          }).addTo(window.issMap);
-          L.circleMarker(LUX, { radius: 6, color: "#f0c808", fillColor: "#f0c808", fillOpacity: 1, weight: 2 })
-            .addTo(window.issMap).bindTooltip("Luxemburg", { permanent: true, direction: "top" });
-          window.issMarker = L.marker([j.latitude, j.longitude], {
-            icon: L.divIcon({ html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px #38bdf8)">\U0001F6F0\uFE0F</div>', iconSize: [26, 26], iconAnchor: [13, 13] })
-          }).addTo(window.issMap).bindPopup("ISS \u2013 jetzt");
-          // Bahnkurve der naechsten ~90 Minuten (10 Stuetzpunkte) + Luxemburg-Annaeherung
-          (async () => {
-            try {
+      const t = await issTle();
+      const rec = satellite.twoline2satrec(t.l1, t.l2);
+      const p = issPosAt(rec, new Date());
+      if (p && isFinite(p.latitude)) { j = p; quelle = "Bahndaten (TLE) \u2013 lokal berechnet"; window.issRec = rec; }
+    } catch (e) { /* weiter zum Fallback */ }
+    // Weg 2: wheretheiss.at (falls TLE nicht verfuegbar)
+    if (!j) {
+      try {
+        const r = await fetch("https://api.wheretheiss.at/v1/satellites/25544");
+        if (r.ok) { j = await r.json(); quelle = "wheretheiss.at"; }
+      } catch (e) { /* beide Wege versagt */ }
+    }
+    if (!j) {
+      box.innerHTML = `<div class="hint">ISS-Daten momentan nicht erreichbar. <a href="https://wheretheiss.at/w/25544" target="_blank" rel="noreferrer" style="color:#7dd3fc">Live-Karte \u00f6ffnen \u2197</a></div>`;
+      return;
+    }
+    box.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+        <span style="background:#7dd3fc22;border:1px solid #7dd3fc66;color:#7dd3fc;padding:6px 12px;border-radius:10px;font-size:.9rem">📍 ${j.latitude.toFixed(2)}\u00b0, ${j.longitude.toFixed(2)}\u00b0</span>
+        <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">\u2b06 ${Math.round(j.altitude)} km</span>
+        <span style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 12px;border-radius:10px;font-size:.9rem">💨 ${Math.round(j.velocity).toLocaleString("de-LU")} km/h</span>
+      </div>
+      <div class="hint" style="font-size:.8rem">Live-Position, aktualisiert alle 10 s \u00b7 Quelle: ${quelle} \u00b7 🌍 gestrichelte Linie = Bahn der n\u00e4chsten 90 Min</div>`;
+    // Leaflet-Weltkarte: einmal aufbauen, danach nur Marker bewegen
+    if (typeof L !== "undefined" && $("issmap")) {
+      if (window.issMap && window.issMap.getContainer && window.issMap.getContainer() !== $("issmap")) {
+        try { window.issMap.remove(); } catch (e) {}
+        window.issMap = null; window.issMarker = null; window.issTrack = null;
+      }
+      if (!window.issMap) {
+        window.issMap = L.map("issmap", { worldCopyJump: true, zoomControl: true }).setView([j.latitude, j.longitude], 2);
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+          maxZoom: 8, minZoom: 1, attribution: "\u0026copy; OpenStreetMap \u0026copy; CARTO"
+        }).addTo(window.issMap);
+        L.circleMarker(LUX, { radius: 6, color: "#f0c808", fillColor: "#f0c808", fillOpacity: 1, weight: 2 })
+          .addTo(window.issMap).bindTooltip("Luxemburg", { permanent: true, direction: "top" });
+        window.issMarker = L.marker([j.latitude, j.longitude], {
+          icon: L.divIcon({ html: '<div style="font-size:22px;filter:drop-shadow(0 0 4px #38bdf8)">🛰\uFE0F</div>', iconSize: [26, 26], iconAnchor: [13, 13] })
+        }).addTo(window.issMap).bindPopup("ISS \u2013 jetzt");
+        // Bahnkurve der naechsten ~92 Minuten + Luxemburg-Annaeherung
+        (async () => {
+          try {
+            let pts = null;
+            if (window.issRec && typeof satellite !== "undefined") {
+              pts = [];
+              for (let m = 0; m <= 92; m += 4) pts.push([issPosAt(window.issRec, new Date(Date.now() + m * 60000)), m]);
+              pts = pts.filter(x => x[0]);
+            } else {
               const now = Math.floor(Date.now() / 1000);
               const ts = Array.from({ length: 10 }, (_, i) => now + Math.round(i * 540));
               const r2 = await fetch("https://api.wheretheiss.at/v1/satellites/25544/positions?timestamps=" + ts.join(",") + "&units=kilometers");
               if (!r2.ok) return;
-              const pts = (await r2.json()).map(p => [p.latitude, p.longitude]);
-              for (let i = 1; i < pts.length; i++) {
-                while (pts[i][1] - pts[i - 1][1] > 180) pts[i][1] -= 360;
-                while (pts[i][1] - pts[i - 1][1] < -180) pts[i][1] += 360;
-              }
-              window.issTrack = L.polyline(pts, { color: "#7dd3fc", weight: 2, dashArray: "6 6", opacity: .8 }).addTo(window.issMap);
-              let bd = 1e9, bi = -1;
-              pts.forEach((p, i) => {
-                const d = Math.hypot(p[0] - LUX[0], (p[1] - LUX[1]) * Math.cos(LUX[0] * Math.PI / 180));
-                if (d < bd) { bd = d; bi = i; }
-              });
-              if (bi >= 0 && bd < 4) {
-                const t = new Date((now + bi * 540) * 1000).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" });
-                box.innerHTML += `<div style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:8px 12px;border-radius:10px;margin-top:8px;font-size:.9rem">\U0001F4CD Die ISS passiert den Grossraum Luxemburg gegen <b>${t} Uhr</b> (N\u00e4herung \u2013 Sichtbarkeit h\u00e4ngt von Tageszeit und Wetter ab, Details \u00fcber NASA-Sichtungen).</div>`;
-              }
-            } catch (e2) { /* Bahnkurve optional */ }
-          })();
-        } else if (window.issMarker) {
-          window.issMarker.setLatLng([j.latitude, j.longitude]);
-        }
+              pts = (await r2.json()).map((p, i) => [{ latitude: p.latitude, longitude: p.longitude }, Math.round(i * 540 / 60)]);
+            }
+            for (let i = 1; i < pts.length; i++) {
+              while (pts[i][0].longitude - pts[i - 1][0].longitude > 180) pts[i][0].longitude -= 360;
+              while (pts[i][0].longitude - pts[i - 1][0].longitude < -180) pts[i][0].longitude += 360;
+            }
+            window.issTrack = L.polyline(pts.map(p => [p[0].latitude, p[0].longitude]),
+              { color: "#7dd3fc", weight: 2, dashArray: "6 6", opacity: .8 }).addTo(window.issMap);
+            let bd = 1e9, bm = -1;
+            pts.forEach(p => {
+              const d = Math.hypot(p[0].latitude - LUX[0], (p[0].longitude - LUX[1]) * Math.cos(LUX[0] * Math.PI / 180));
+              if (d < bd) { bd = d; bm = p[1]; }
+            });
+            if (bm >= 0 && bd < 4) {
+              const t = new Date(Date.now() + bm * 60000).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" });
+              box.innerHTML += `<div style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:8px 12px;border-radius:10px;margin-top:8px;font-size:.9rem">📍 Die ISS passiert den Grossraum Luxemburg gegen <b>${t} Uhr</b> (in ${bm} Min \u00b7 N\u00e4herung \u2013 Sichtbarkeit h\u00e4ngt von Tageszeit und Wetter ab).</div>`;
+            }
+          } catch (e2) { /* Bahnkurve optional */ }
+        })();
+      } else if (window.issMarker) {
+        window.issMarker.setLatLng([j.latitude, j.longitude]);
       }
-    } catch (e) {
-      box.innerHTML = `<div class="hint">ISS-Daten momentan nicht erreichbar. <a href="https://wheretheiss.at/w/25544" target="_blank" rel="noreferrer" style="color:#7dd3fc">Live-Karte öffnen ↗</a></div>`;
     }
   };
   issUpdate();
