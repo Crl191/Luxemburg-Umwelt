@@ -61,12 +61,34 @@
   .panel.active { display: block; }
   @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .chart { width: 100%; height: 240px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
+  /* ===== Handy-Optimierung ===== */
+  @media (max-width: 640px) {
+    body { padding: 10px; }
+    h1 { font-size: 1.5rem; }
+    h1 svg { width: 40px; height: 40px; }
+    .sub { font-size: .82rem; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { padding: 8px 14px; white-space: nowrap; font-size: .95rem; }
+    .card { padding: 12px; }
+    .card h3 { font-size: 1rem; line-height: 1.35; }
+    .big { font-size: 1.7rem; }
+    .hint { font-size: .82rem; line-height: 1.5; }
+    .card table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    header { gap: 8px; }
+    footer { font-size: .8rem; }
+  }
+  /* ===== Desktop-Feinschliff ===== */
+  @media (min-width: 900px) {
+    .card h3 { font-size: 1rem; }
+    .hint { line-height: 1.55; }
+  }
   footer { color: #475569; font-size: .85rem; margin-top: 22px; line-height: 1.6;
            border-top: 1px solid var(--line); padding-top: 14px; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   .statline { font-size: .9rem; color: #64748b; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .q { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+  .q { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
        background: #334155; color: #94a3b8; font-size: .8rem; font-weight: 700; cursor: pointer; margin-left: 4px; vertical-align: middle;
        transition: all .15s ease; }
   .q:hover { background: var(--accent); color: #0f172a; transform: scale(1.15); }
@@ -1573,12 +1595,36 @@ function renderStrahlung() {
       <div class="card">
         <h3>🧪 Beta-Strahlung – Laboranalysen (DRP) <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
         <div class="hint" style="margin:6px 0;font-size:.85rem">Die <b>Division de la radioprotection</b> filtert wöchentlich Luft-Aerosole an den Stationen <b>Findel</b> und <b>Site Barblé</b> und misst die Proben im Labor (HpGe-Detektor). Aktuelle Werte aus dem DRP-Monatsbericht (Stand: Januar 2026):</div>
-        <table style="width:100%;border-collapse:collapse;font-size:.85rem;margin:4px 0">
-          <tr style="color:#94a3b8"><td style="padding:4px 8px">🌬️ <b>Be-7 (Beryllium-7)</b></td><td style="padding:4px 8px;color:#e2e8f0">0,005–0,015 Bq/m³</td><td style="padding:4px 8px;color:#4eb56a">✅ Normal – natürlich (kosmische Strahlung)</td></tr>
-          <tr style="color:#94a3b8"><td style="padding:4px 8px">☢️ <b>Cs-137</b></td><td style="padding:4px 8px;color:#e2e8f0">~0,000004 Bq/m³</td><td style="padding:4px 8px;color:#4eb56a">✅ Spuren – historischer Fallout (Tschernobyl)</td></tr>
-          <tr style="color:#94a3b8"><td style="padding:4px 8px">☢️ <b>Cs-134</b></td><td style="padding:4px 8px;color:#e2e8f0">&lt; Nachweisgrenze</td><td style="padding:4px 8px;color:#4eb56a">✅ Nicht nachweisbar</td></tr>
-          <tr style="color:#94a3b8"><td style="padding:4px 8px">💧 <b>Beta gesamt (Wasser)</b></td><td style="padding:4px 8px;color:#e2e8f0">0,13 Bq/l</td><td style="padding:4px 8px;color:#4eb56a">✅ Normal</td></tr>
-        </table>
+        <div style="display:grid;gap:8px;margin:10px 0">
+          <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+              <span style="color:#cbd5e1">🌬️ <b>Be-7</b> <span style="color:#64748b">Beryllium-7</span></span>
+              <b style="color:#e2e8f0">0,005–0,015 Bq/m³</b>
+            </div>
+            <div style="color:#4eb56a;font-size:.85rem;margin-top:4px">✅ Normal – natürlich (kosmische Strahlung)</div>
+          </div>
+          <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+              <span style="color:#cbd5e1">☢️ <b>Cs-137</b></span>
+              <b style="color:#e2e8f0">~0,000004 Bq/m³</b>
+            </div>
+            <div style="color:#4eb56a;font-size:.85rem;margin-top:4px">✅ Spuren – historischer Fallout (Tschernobyl)</div>
+          </div>
+          <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+              <span style="color:#cbd5e1">☢️ <b>Cs-134</b></span>
+              <b style="color:#e2e8f0">&lt; Nachweisgrenze</b>
+            </div>
+            <div style="color:#4eb56a;font-size:.85rem;margin-top:4px">✅ Nicht nachweisbar</div>
+          </div>
+          <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+              <span style="color:#cbd5e1">💧 <b>Beta gesamt</b> <span style="color:#64748b">Wasser</span></span>
+              <b style="color:#e2e8f0">0,13 Bq/l</b>
+            </div>
+            <div style="color:#4eb56a;font-size:.85rem;margin-top:4px">✅ Normal</div>
+          </div>
+        </div>
         <div class="hint" style="font-size:.78rem;margin:6px 0">Warum nicht live: Aerosol-Filter brauchen mehrere Tage Laborzeit – Echtzeit gibt es nur für Gamma (Messnetze + dein RadiaCode). Die Ergebnisse gehen zusätzlich an die EU-Kommission (Euratom, Art. 36). Zur Einordnung: In Milch gilt für Cs-137+Cs-134 der Grenzwert 370 Bq/kg – in der Luft liegen die Werte um den Faktor 100 Millionen darunter.</div>
         ${srcChip("DRP-Monatsbericht (PDF)", "https://santesecu.public.lu/dam-assets/fr/publications/s/surveillance-radioactivit-2026/rm-2026-01.pdf")}
         ${srcChip("DRP-Messprogramm", "https://radioprotection.public.lu")}
