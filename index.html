@@ -4,7 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>hupu – Wetter, Luft &amp; Strahlung live in Luxemburg</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27><circle cx=%2728%27 cy=%2734%27 r=%2719%27 fill=%27%231e293b%27 stroke=%27%23e2e8f0%27 stroke-width=%272%27/><path d=%27M13 26 C 13 11, 25 4, 39 8 C 30 12, 25 16, 22 24 Z%27 fill=%27%23f87171%27/><polygon points=%2745,29 63,26 63,34%27 fill=%27%2394a3b8%27/><circle cx=%2733%27 cy=%2739%27 r=%277%27 fill=%27%23f8fafc%27/><circle cx=%2734%27 cy=%2728%27 r=%274%27 fill=%27%23ffffff%27/><circle cx=%2735%27 cy=%2728.5%27 r=%272%27 fill=%27%230f172a%27/></svg>"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27><circle cx=%2728%27 cy=%2734%27 r=%2719%27 fill=%27%231e293b%27 stroke=%27%23e2e8f0%27 stroke-width=%272%27/><path d=%27M13 26 C 13 11, 25 4, 39 8 C 30 12, 25 16, 22 24 Z%27 fill=%27%23f87171%27/><polygon points=%2745,29 63,26 63,34%27 fill=%27%2394a3b8%27/><circle cx=%2733%27 cy=%2739%27 r=%277%27 fill=%27%23f8fafc%27/><circle cx=%2734%27 cy=%2728%27 r=%274%27 fill=%27%23ffffff%27/><circle cx=%2735%27 cy=%2728.5%27 r=%272%27 fill=%27%230f172a%27/></svg>"/>
 <style>
   :root {
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -22,9 +25,11 @@
     display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
   }
-  h1 { font-size: 1.8rem; letter-spacing: -0.02em;
-       background: linear-gradient(90deg, #7dd3fc, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .sub { color: #94a3b8; font-size: .95rem; margin-top: 2px; }
+  h1 { font-family: 'Outfit', -apple-system, 'Segoe UI', Roboto, sans-serif;
+       font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em;
+       background: linear-gradient(92deg, #7dd3fc 10%, #a78bfa 60%, #f0abfc 100%);
+       -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: #94a3b8; font-size: .92rem; margin-top: 4px; letter-spacing: .01em; }
   select, button {
     background: linear-gradient(180deg, #1e293b, #16203a); color: #e2e8f0;
     border: 1px solid #334155; border-radius: 10px; padding: 8px 12px; font-size: 1rem;
@@ -116,13 +121,28 @@
 <div class="wrap">
   <header>
     <div>
-      <h1 style="display:flex;align-items:center;gap:12px"><svg viewBox="0 0 64 64" width="44" height="44" role="img" aria-label="hupu – Specht-Logo" style="flex:0 0 auto">
-        <circle cx="28" cy="34" r="19" fill="#1e293b" stroke="#e2e8f0" stroke-width="2"/>
-        <path d="M13 26 C 13 11, 25 4, 39 8 C 30 12, 25 16, 22 24 Z" fill="#f87171"/>
-        <polygon points="45,29 63,26 63,34" fill="#94a3b8"/>
-        <circle cx="33" cy="39" r="7" fill="#f8fafc"/>
-        <circle cx="34" cy="28" r="4" fill="#ffffff"/><circle cx="35" cy="28.5" r="2" fill="#0f172a"/>
-      </svg>hupu</h1>
+      <h1 style="display:flex;align-items:center;gap:14px"><svg viewBox="0 0 72 64" width="58" height="52" role="img" aria-label="hupu – Specht-Logo" style="flex:0 0 auto">
+        <defs>
+          <linearGradient id="hpcrest" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#ef4444"/>
+          </linearGradient>
+          <radialGradient id="hphead" cx=".35" cy=".3" r="1">
+            <stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/>
+          </radialGradient>
+        </defs>
+        <circle cx="33" cy="34" r="28" fill="#38bdf8" opacity=".07"/>
+        <circle cx="33" cy="34" r="28" fill="none" stroke="#38bdf8" stroke-opacity=".3" stroke-width="1.5"/>
+        <polygon points="44,26 68,20 68,31" fill="#cbd5e1"/>
+        <polygon points="45,33 64,34 64,41" fill="#94a3b8"/>
+        <circle cx="32" cy="33" r="20" fill="url(#hphead)" stroke="#e2e8f0" stroke-width="2"/>
+        <path d="M16 26 C 15 10, 30 3, 46 8 C 36 11, 28 15, 25 24 Z" fill="url(#hpcrest)"/>
+        <circle cx="37" cy="39" r="7" fill="#f8fafc"/>
+        <circle cx="38" cy="27" r="4.2" fill="#ffffff"/>
+        <circle cx="39" cy="27.5" r="2" fill="#0f172a"/>
+        <circle cx="38.2" cy="26.2" r=".9" fill="#ffffff"/>
+        <path d="M58 12 c4 2 6 5 6 9" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
+        <path d="M62 7 c5 3 8 7 8 13" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" fill="none" opacity=".45"/>
+      </svg>hupu</h1>hupu</h1>
       <div class="sub">Luft, Wetter, Pollen &amp; Strahlung · Live aus offenen Daten (Open-Meteo)</div>
     </div>
     <div>
