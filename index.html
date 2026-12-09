@@ -2195,7 +2195,7 @@ function saveVerlaufServer() {
 function setVerlaufDays(d) { localStorage.setItem("umwelt_days", String(d)); renderVerlauf(); }
 
 function verlaufSettingsCard(url, days) {
-  const chip = (d) => `<div class="tab${d === days ? " active" : ""}" onclick="setVerlaufDays(${d})" style="padding:6px 14px">${d} Tage</div>`;
+  const chip = (d, lbl) => `<div class="tab${d === days ? " active" : ""}" onclick="setVerlaufDays(${d})" style="padding:6px 14px">${lbl || d + " Tage"}</div>`;
   return `<div class="card" style="margin-bottom:12px"><h3>🖥️ Mein Server</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
       <input id="verlauf-url" type="text" value="${url}" placeholder="http://123.45.67.89"
@@ -2209,7 +2209,7 @@ function verlaufSettingsCard(url, days) {
       <button onclick="saveVerlaufKey()">Schlüssel speichern</button>
     </div>
     <div class="hint" style="margin-bottom:8px">Optional: Wenn auf dem Server <code>VIEW_TOKEN</code> gesetzt ist, brauchen Verlauf und Traffic diesen Schlüssel. Er wird nur lokal in deinem Browser gespeichert.</div>
-    <div style="display:flex;gap:6px">${chip(7)}${chip(14)}${chip(30)}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${chip(7)}${chip(14)}${chip(30)}${chip(90)}${chip(365, "1 Jahr")}${chip(3650, "Maximal")}</div>
   </div>`;
 }
 

@@ -184,10 +184,20 @@ class Handler(BaseHTTPRequestHandler):
             q = parse_qs(u.query)
             days = min(int(q.get("days", ["7"])[0]), 3650)
             with sqlite3.connect(DB) as con:
-                rows = con.execute(
-                    f"SELECT {','.join(RC_COLS)} FROM radiacode "
-                    f"ORDER BY ts DESC LIMIT ?", (days * 1440,)
-                ).fetchall()
+                if days <= 30:
+                    rows = con.execute(
+                        f"SELECT {','.join(RC_COLS)} FROM radiacode "
+                        f"ORDER BY ts DESC LIMIT ?", (days * 1440,)
+                    ).fetchall()
+                else:
+                    # Lange Zeitraeume (90 Tage bis Max): stundenweise Mittelwerte,
+                    # damit die Antwort klein bleibt (Minutenwerte wuerden viele MB ergeben)
+                    rows = con.execute(
+                        "SELECT substr(ts,1,13) || ':00:00', AVG(dose_rate), AVG(count_rate) "
+                        "FROM radiacode WHERE ts >= date('now', ?) "
+                        "GROUP BY substr(ts,1,13) ORDER BY 1 DESC",
+                        (f"-{days} days",)
+                    ).fetchall()
             return self._json({"cols": RC_COLS, "rows": rows})
         if u.path == "/traffic":
             q = parse_qs(u.query)
