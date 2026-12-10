@@ -1044,6 +1044,8 @@ async function renderAstro() {
           ${chip("👀 NASA-Sichtungen (Luxemburg)", "https://iss-sts.hqmce.nasa.gov/")}
           ${chip("🗺️ NASA Live-Karte", "https://spotthestation.nasa.gov/tracking_map.cfm")}
         </div>
+        <div style="font-weight:600;margin:12px 0 4px;font-size:.95rem">🛰️ Weitere Satelliten: Tiangong &amp; Hubble ${q(EXP.flotte)}</div>
+        <div id="satfleet-box"><p style="color:#94a3b8"><span class="spin">🔄</span> Satelliten-Positionen werden ermittelt…</p></div>
         ${ex(EXP.iss)}
       </div>
       <div class="card">
@@ -1283,6 +1285,69 @@ async function renderAstro() {
   if (window.issTimer) clearInterval(window.issTimer);
   window.issTimer = setInterval(issUpdate, 10000);
 
+  // --- Satelliten-Flotte: Tiangong & Hubble (Berechnung im Browser, TLE 48h gecacht) ---
+  (async () => {
+    const box = $("satfleet-box");
+    if (!box || typeof satellite === "undefined") return;
+    const SATS = [
+      { id: 48274, name: "Tiangong", flag: "🇨🇳", info: "Chinesische Raumstation" },
+      { id: 20580, name: "Hubble", flag: "🔭", info: "Weltraumteleskop (NASA/ESA)" }
+    ];
+    const sLUX = [49.6116, 6.1319];
+    const tleGet = async (s) => {
+      const key = "tle_" + s.id;
+      let t = null;
+      try { t = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+      if (t && t.l1 && t.l2 && (Date.now() - t.at) < 48 * 36e5) return t;
+      const r = await fetch("https://tle.ivanstanojevic.me/api/tle/" + s.id);
+      if (!r.ok) throw new Error("TLE HTTP " + r.status);
+      const j = await r.json();
+      t = { l1: j.line1, l2: j.line2, at: Date.now() };
+      try { localStorage.setItem(key, JSON.stringify(t)); } catch (e) {}
+      return t;
+    };
+    const distKm = (a1, o1, a2, o2) => {
+      const rad = Math.PI / 180, dA = (a2 - a1) * rad, dO = (o2 - o1) * rad;
+      const x = Math.sin(dA / 2) ** 2 + Math.cos(a1 * rad) * Math.cos(a2 * rad) * Math.sin(dO / 2) ** 2;
+      return 6371 * 2 * Math.asin(Math.sqrt(x));
+    };
+    const recs = [];
+    for (const s of SATS) {
+      try {
+        const t = await tleGet(s);
+        recs.push({ ...s, rec: satellite.twoline2satrec(t.l1, t.l2) });
+      } catch (e) { /* Satellit ueberspringen, Rest anzeigen */ }
+    }
+    if (!recs.length) {
+      box.innerHTML = `<div class="hint">Satelliten-Bahndaten momentan nicht erreichbar.</div>`;
+      return;
+    }
+    const renderFleet = () => {
+      const d = new Date();
+      box.innerHTML = recs.map(s => {
+        const pv = satellite.propagate(s.rec, d);
+        if (!pv || !pv.position) return "";
+        const g = satellite.eciToGeodetic(pv.position, satellite.gstime(d));
+        const lat = g.latitude * 180 / Math.PI, lon = g.longitude * 180 / Math.PI;
+        const v = Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z) * 3600;
+        const dk = distKm(lat, lon, sLUX[0], sLUX[1]);
+        return `<div style="border:1px solid #263449;border-radius:12px;padding:8px 12px;margin:6px 0">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+            <span style="font-weight:600">${s.flag} ${s.name} <span style="color:#64748b;font-weight:400;font-size:.8rem">· ${s.info}</span></span>
+            <b style="color:#7dd3fc">${lat.toFixed(1)}°, ${lon.toFixed(1)}°</b>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
+            <span>✈️ ${Math.round(g.height)} km hoch</span>
+            <span>💨 ${Math.round(v).toLocaleString("de-LU")} km/h</span>
+            <span>📍 ${Math.round(dk).toLocaleString("de-LU")} km von Luxemburg</span>
+          </div>
+        </div>`;
+      }).join("") + `<div class="hint" style="font-size:.75rem;margin-top:4px">Bahndaten (TLE) werden 48 h im Browser gespeichert – nur 2 Anfragen pro 2 Tage, Positionsberechnung lokal alle 30 s.</div>`;
+    };
+    renderFleet();
+    setInterval(renderFleet, 30000);
+  })();
+
   // --- Asteroiden: NASA/JPL CAD-API (schluessellos, robust) ---
   (async () => {
     const box = $("astros-box");
@@ -1484,6 +1549,7 @@ const EXP = {
   sonne: "<b>Weltraumwetter:</b> Der Kp-Index (0–9, NOAA) misst das Störungsniveau des Erdmagnetfelds. Bis Kp 3 ruhig; ab Kp 5 = geomagnetischer Sturm, dann sind <b>Polarlichter</b> auch in Mitteleuropa möglich (bei Kp 7+ sogar von Luxemburg aus!); die Sonnenwind-Geschwindigkeit liegt normal bei 300–450 km/s – steigt sie über 500, transportiert der Wind mehr Energie Richtung Erde. Das Sonnenbild zeigt die Emissionen der Chromosphäre (304 Å, ca. 50.000 °C) – dunkle Flecken = Sonnenflecken, helle Zonen = aktive Regionen. Bei erhöhtem Kp lohnt der Blick nach Norden!",
   meteore: "<b>Sternschnuppen:</b> Meteorschauer entstehen, wenn die Erde jährlich durch die Staubspuren von Kometen fliegt (Geminiden: Asteroid Phaethon). In der Sternschnuppen-Nacht (Peak) sind je Stunde 50–150 Sternschnuppen sichtbar. Beste Beobachtungszeit: nach Mitternacht, wenn die Erde der Staubwolke „entgegenfährt“. Auge: 20 Minuten Dunkeladaption. Die Mondphase entscheidet über die Sichtbarkeit: Bei Vollmond überstrahlt sie die schwächeren Sternschnuppen.",
   iss: "<b>ISS:</b> Die Raumstation fliegt rund 400 km hoch mit etwa 27.600 km/h – ein Erdumlauf dauert ca. 93 Minuten, die Crew sieht 16 Sonnenauf- und -untergänge pro Tag. Die Position wird hier alle 10 Sekunden live abgerufen (wheretheiss.at). Überflüge über Luxemburg: kurz nach Abenddämmerung oder vor Morgengrauen – die ISS sieht dann aus wie ein sehr helles, gleichmäßig ziehendes „Sternchen“.",
+  flotte: "<b>Satelliten-Flotte:</b> Neben der ISS umkreisen zwei weitere große Objekte die Erde: <b>Tiangong</b>, die chinesische Raumstation (etwa 380–400 km hoch, bewohnt, gelegentlich mit bloßem Auge als heller Punkt sichtbar) und das <b>Hubble-Weltraumteleskop</b> (rund 540 km hoch, seit 1990 im Einsatz – zu dunkel für das bloße Auge, aber ein Riese im Orbit). Die Positionen werden aus offiziellen Bahndaten (TLE) direkt im Browser berechnet – kein ewiges Nachladen. Starlink-Satelliten zeigt die App bewusst nicht einzeln: Sie werden häufig ersetzt, so dass ihre Bahndaten nur wenige Tage gültig wären.",
   astros: "<b>Erdastreroide:</b> Die NASA listet alle Asteroiden, die dem Erd-Mond-System nahekommen (Katalog NeoWs, Standardeinheit: 1 LD = Erde-Mond-Entfernung = 384.400 km). Die rote Markierung „potentiell gefährlich“ heißt nicht, dass ein Einschlag droht – nur, dass die Bahn künftig genau beobachtet wird. Alles über 19,5 LD Distanz ist völlig alltäglich; unter 1 LD wird es in Fachkreisen spannend.",
   kometen: "<b>Kometen aktuell:</b> Die Helligkeit von Kometen wird in Magnituden (mag) angegeben – <b>je kleiner die Zahl, desto heller</b>. Mit bloßem Auge sind unter dunklem Himmel etwa 6 mag gerade so sichtbar; 10–12 mag braucht ein Teleskop (ab 100 mm Öffnung). Kometen sind Gäs- und Staubkessel aus der Frühzeit des Sonnensystems: Nahe der Sonne verdampft Eis, es bildet sich der Schweif – deshalb werden sie im Perihel (sonnennächster Punkt) am hellsten und können von Woche zu Woche ihre Helligkeit ändern. Die Liste hier ist kuratiert (Stand: Dezember 2026); die verlinkten Live-Quellen aktualisieren sich täglich.",
   sternkarte: "<b>Sternkarte:</b> Die Karte berechnet live im Browser, wo Sterne und Planeten gerade über Luxemburg stehen – ganz ohne API-Abruf. Dafür wird aus Datum und Uhrzeit die Sternzeit bestimmt und daraus für jeden Stern Himmelshöhe (Altitude) und Himmelsrichtung (Azimut) berechnet. Die Ansicht ist eine Weitwinkel-Sicht (62° Blickfeld, wie ein Fernglas): Blick mittig ca. 42° über dem Horizont in die gewählte Richtung, der gebogene Horizont schließt unten ab. Diese Projektion ist formtreu – Sternbilder erscheinen so, wie das Auge sie sieht. Grüne Linien verbinden die Hauptsterne bekannter Sternbilder. Die fünf Planeten Merkur bis Saturn (Symbol ☿♀♂♃♄) werden aus vereinfachten Bahnelementen berechnet (Genauigkeit ca. 1° – für das Auge völlig ausreichend). Der Katalog umfasst die ca. 150 hellsten Sterne, Positionen auf ca. 0,1° gerundet; der Mond ist (bewusst) nicht eingezeichnet. Am Tag zeigt die Karte die aktuelle Konstellation, sichtbar wird sie erst nach Einbruch der Dunkelheit.",
