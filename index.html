@@ -58,6 +58,7 @@
   .banner { background: linear-gradient(180deg, #451a03, #381106); border: 1px solid #b45309; color: #fcd34d;
             padding: 12px 16px; border-radius: 12px; font-size: .95rem; margin-bottom: 14px; display: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .grid.astro { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
   .card {
     background: linear-gradient(180deg, var(--card), #0c1425);
     border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
@@ -968,8 +969,8 @@ async function renderAstro() {
       <h3>🔭 Astro-Wetter – Sternenklarheit heute Nacht ${q(EXP.astro)}</h3>
       <p style="color:#94a3b8"><span class="spin">🔄</span> Wolkenprognose wird geladen…</p>
     </div>
-    <div class="grid">
-      <div class="card">
+    <div class="grid astro">
+      <div class="card" style="grid-column:1/-1">
         <h3>📅 Astronomie heute ${q(EXP.heute)}</h3>
         <div id="astroheute-box" style="margin-top:6px"></div>
         ${ex(EXP.heute)}
@@ -1039,7 +1040,7 @@ async function renderAstro() {
       </div>
       ${ex(EXP.sonne)}
     </div>
-    <div class="grid">
+    <div class="grid astro">
       <div class="card">
         <h3>🛰️ ISS &amp; Satelliten – Live-Karte ${q(EXP.iss)}</h3>
         <div id="issmap" style="height:270px;border-radius:12px;border:1px solid #334155;margin:8px 0;background:#0b1120"></div>
