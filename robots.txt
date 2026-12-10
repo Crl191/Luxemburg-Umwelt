@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+# Indizierung wird per Meta-Tag (noindex) in den Seiten unterbunden - diese Datei blockiert das Crawlen nicht,
+# damit Suchmaschinen den noindex-Hinweis ueberhaupt lesen koennen.
