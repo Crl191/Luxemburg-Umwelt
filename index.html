@@ -1335,7 +1335,7 @@ async function renderAstro() {
         </div>`).join("")}
         <div class="hint" style="font-size:.75rem;margin-top:6px">1 LD = Erde-Mond-Entfernung · Größe aus Helligkeit geschätzt · Quelle: NASA/JPL Close-Approach-Datenbank (schlüssellos, robust)</div>`;
     } catch (e) {
-      box.innerHTML = `<div class="hint">Asteroiden-Daten nicht erreichbar (${e.message}). <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noreferrer" style="color:#7dd3fc">NASA NEO-Portal ↗</a></div>`;
+      box.innerHTML = `<div class="hint">Asteroiden-Daten nicht erreichbar (${e.message}).<br><b>Abhilfe:</b> in den Verlauf-Einstellungen (Abschnitt "Messverlauf") einmalig Server <code>https://umwelt.hupu.lu</code> und Schlüssel speichern – dann lädt diese Box über den eigenen Server. <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noreferrer" style="color:#7dd3fc">NASA NEO-Portal ↗</a></div>`;
     }
   })();
 }
@@ -2023,7 +2023,12 @@ async function renderRadiacodeLive() {
   }
 }
 
-function verlaufServer() { return (localStorage.getItem("umwelt_server") || "").replace(/\/+$/, ""); }
+function verlaufServer() {
+  const v = (localStorage.getItem("umwelt_server") || "").replace(/\/+$/, "");
+  if (v) return v;
+  if (location.hostname === "umwelt.hupu.lu") return ""; // relative Pfade funktionieren dort direkt
+  return "https://umwelt.hupu.lu"; // Standard fuer alle anderen Adressen (z. B. hupu.lu)
+}
 function verlaufKey() { return localStorage.getItem("umwelt_key") || ""; }
 function saveVerlaufKey() {
   const v = $("verlauf-key") && $("verlauf-key").value.trim();
