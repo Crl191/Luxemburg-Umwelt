@@ -1,4 +1,60 @@
+# hupu - privates Projekt. Suchmaschinen-Fernhaltung per noindex-Meta-Tag (siehe HTML-Kopf).
+
+# --- KI-Crawler: Blockiert (kein Training, keine KI-Antworten mit Seiteninhalt) ---
+User-agent: GPTBot
+Disallow: /
+
+User-agent: OAI-SearchBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Google-CloudVertexBot
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Perplexity-User
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: ImagesiftBot
+Disallow: /
+
+# --- Klassische Suchmaschinen: Crawling erlaubt, damit sie den noindex-Tag lesen ---
 User-agent: *
 Allow: /
-# Indizierung wird per Meta-Tag (noindex) in den Seiten unterbunden - diese Datei blockiert das Crawlen nicht,
-# damit Suchmaschinen den noindex-Hinweis ueberhaupt lesen koennen.
