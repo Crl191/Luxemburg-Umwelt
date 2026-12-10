@@ -1036,7 +1036,7 @@ async function renderAstro() {
     </div>
     <div class="grid">
       <div class="card">
-        <h3>🛰️ ISS – Live-Karte ${q(EXP.iss)}</h3>
+        <h3>🛰️ ISS &amp; Satelliten – Live-Karte ${q(EXP.iss)}</h3>
         <div id="issmap" style="height:270px;border-radius:12px;border:1px solid #334155;margin:8px 0;background:#0b1120"></div>
         <div id="iss-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> ISS-Position wird ermittelt…</p></div>
         <div style="margin-top:8px">
@@ -1290,8 +1290,8 @@ async function renderAstro() {
     const box = $("satfleet-box");
     if (!box || typeof satellite === "undefined") return;
     const SATS = [
-      { id: 48274, name: "Tiangong", flag: "🇨🇳", info: "Chinesische Raumstation" },
-      { id: 20580, name: "Hubble", flag: "🔭", info: "Weltraumteleskop (NASA/ESA)" }
+      { id: 48274, name: "Tiangong", flag: "🇨🇳", info: "Chinesische Raumstation", color: "#ef4444" },
+      { id: 20580, name: "Hubble", flag: "🔭", info: "Weltraumteleskop (NASA/ESA)", color: "#a78bfa" }
     ];
     const sLUX = [49.6116, 6.1319];
     const tleGet = async (s) => {
@@ -1311,6 +1311,13 @@ async function renderAstro() {
       const x = Math.sin(dA / 2) ** 2 + Math.cos(a1 * rad) * Math.cos(a2 * rad) * Math.sin(dO / 2) ** 2;
       return 6371 * 2 * Math.asin(Math.sqrt(x));
     };
+    const posAt = (s, d) => {
+      const pv = satellite.propagate(s.rec, d);
+      if (!pv || !pv.position) return null;
+      const g = satellite.eciToGeodetic(pv.position, satellite.gstime(d));
+      return { lat: g.latitude * 180 / Math.PI, lon: g.longitude * 180 / Math.PI, h: g.height,
+               v: Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z) * 3600 };
+    };
     const recs = [];
     for (const s of SATS) {
       try {
@@ -1322,27 +1329,53 @@ async function renderAstro() {
       box.innerHTML = `<div class="hint">Satelliten-Bahndaten momentan nicht erreichbar.</div>`;
       return;
     }
+    // --- Karten-Update: Marker + komplette Bahnspur (ein Umlauf) je Satellit ---
+    const drawMap = () => {
+      if (typeof L === "undefined" || !window.issMap) return;
+      for (const s of recs) {
+        const p = posAt(s, new Date());
+        if (!p) continue;
+        if (!s._mk) {
+          s._mk = L.circleMarker([p.lat, p.lon], { radius: 5, color: s.color, fillColor: s.color, fillOpacity: 1, weight: 2 })
+            .addTo(window.issMap).bindTooltip(s.name, { permanent: true, direction: "top", className: "sat-tip" });
+        } else { s._mk.setLatLng([p.lat, p.lon]); }
+        // Umlaufdauer aus den Bahndaten (satrec.no = mittlere Bewegung in rad/min)
+        const perMin = 2 * Math.PI / (s.rec.no || 0.067);
+        const segs = []; let cur = [], prevLon = null;
+        for (let i = 0; i <= 60; i++) {
+          const d = new Date(Date.now() + perMin * 60000 * (i / 60));
+          const q = posAt(s, d);
+          if (!q) continue;
+          if (prevLon !== null && Math.abs(q.lon - prevLon) > 180) { segs.push(cur); cur = []; }
+          cur.push([q.lat, q.lon]); prevLon = q.lon;
+        }
+        if (cur.length) segs.push(cur);
+        if (s._tr) { try { window.issMap.removeLayer(s._tr); } catch (e) {} }
+        s._tr = L.layerGroup(segs.filter(c => c.length > 1).map(c =>
+          L.polyline(c, { color: s.color, weight: 1.5, opacity: 0.55, dashArray: "4 6" })
+        )).addTo(window.issMap);
+      }
+    };
     const renderFleet = () => {
       const d = new Date();
       box.innerHTML = recs.map(s => {
-        const pv = satellite.propagate(s.rec, d);
-        if (!pv || !pv.position) return "";
-        const g = satellite.eciToGeodetic(pv.position, satellite.gstime(d));
-        const lat = g.latitude * 180 / Math.PI, lon = g.longitude * 180 / Math.PI;
-        const v = Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z) * 3600;
-        const dk = distKm(lat, lon, sLUX[0], sLUX[1]);
+        const p = posAt(s, d);
+        if (!p) return "";
+        const dk = distKm(p.lat, p.lon, sLUX[0], sLUX[1]);
         return `<div style="border:1px solid #263449;border-radius:12px;padding:8px 12px;margin:6px 0">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
             <span style="font-weight:600">${s.flag} ${s.name} <span style="color:#64748b;font-weight:400;font-size:.8rem">· ${s.info}</span></span>
-            <b style="color:#7dd3fc">${lat.toFixed(1)}°, ${lon.toFixed(1)}°</b>
+            <b style="color:#7dd3fc">${p.lat.toFixed(1)}°, ${p.lon.toFixed(1)}°</b>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
-            <span>✈️ ${Math.round(g.height)} km hoch</span>
-            <span>💨 ${Math.round(v).toLocaleString("de-LU")} km/h</span>
+            <span>✈️ ${Math.round(p.h)} km hoch</span>
+            <span>💨 ${Math.round(p.v).toLocaleString("de-LU")} km/h</span>
             <span>📍 ${Math.round(dk).toLocaleString("de-LU")} km von Luxemburg</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.color};border:1px solid ${s.color};vertical-align:middle"></span> Farbe wie auf der Karte</span>
           </div>
         </div>`;
-      }).join("") + `<div class="hint" style="font-size:.75rem;margin-top:4px">Bahndaten (TLE) werden 48 h im Browser gespeichert – nur 2 Anfragen pro 2 Tage, Positionsberechnung lokal alle 30 s.</div>`;
+      }).join("") + `<div class="hint" style="font-size:.75rem;margin-top:4px">Bahndaten (TLE) 48 h im Browser gespeichert – nur 2 Anfragen pro 2 Tage, Position und Bahnspur werden lokal berechnet (Karte: 🇨🇳 Tiangong, 🔭 Hubble).</div>`;
+      drawMap();
     };
     renderFleet();
     setInterval(renderFleet, 30000);
