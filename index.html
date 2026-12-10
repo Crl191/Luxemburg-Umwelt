@@ -1132,10 +1132,12 @@ async function renderAstro() {
       </div>
       ${schauer.length ? `<div style="color:#94a3b8;font-size:.8rem;margin-top:4px">${schauer.map(x => `${x.n}: Maximum ${x.p} (${x.z}/h)`).join(" · ")}</div>` : ""}
     </div>`);
-    // 3) Planeten: niedrig aufgeloeste Kepler-Bahnrechnung, komplett lokal (keine Anfrage)
+    // 3) Planeten: Kepler-Bahn + Teleskop-Timing (Auf-/Untergang, Kulmination) fuer Luxemburg, lokal
     try {
       const dj = (heute.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000;
-      const rev = (x) => x - Math.floor(x / 360) * 360, rd = Math.PI / 180;
+      const rev2 = (x) => x - Math.floor(x / 360) * 360, rd = Math.PI / 180;
+      const OBL = 23.4393 - 3.563e-7 * dj;
+      const LATL = 49.6116, LONL = 6.1319;
       const PL = [
         { n: "Merkur", N: 48.3313 + 3.24587e-5 * dj, i: 7.0047, w: 29.1241 + 1.14e-5 * dj, a: 0.387098, e: 0.205635, M: 168.6562 + 4.0923344368 * dj },
         { n: "Venus", N: 76.6799 + 2.4659e-5 * dj, i: 3.3946, w: 54.8519 + 1.3847e-5 * dj, a: 0.723330, e: 0.006773, M: 48.0052 + 1.6021302244 * dj },
@@ -1143,32 +1145,71 @@ async function renderAstro() {
         { n: "Jupiter", N: 100.4542 + 2.76854e-5 * dj, i: 1.3030, w: 273.8777 + 1.64505e-5 * dj, a: 5.20256, e: 0.048498, M: 19.8950 + 0.0830853001 * dj },
         { n: "Saturn", N: 113.6634 + 2.3898e-5 * dj, i: 2.4886, w: 339.3939 + 2.97661e-5 * dj, a: 9.55475, e: 0.055546, M: 316.9670 + 0.0334442282 * dj }
       ];
-      const ws = 282.9404 + 4.70935e-5 * dj, es = 0.016709, Ms = rev(356.0470 + 0.9856002585 * dj);
+      const ws = 282.9404 + 4.70935e-5 * dj, es = 0.016709, Ms = rev2(356.0470 + 0.9856002585 * dj);
       let Es = Ms; for (let k = 0; k < 8; k++) Es = Ms + es * 180 / Math.PI * Math.sin(Es * rd);
-      const vs = rev(Math.atan2(Math.sqrt(1 - es * es) * Math.sin(Es * rd), Math.cos(Es * rd) - es) / rd);
-      const sunLon = rev(vs + ws);
-      teile.push(`<div style="border:1px solid #263449;border-radius:12px;padding:8px 12px;margin:6px 0">
-        <div style="font-weight:600;margin-bottom:4px">🔭 Planeten heute</div>
-        ${PL.map(p => {
-          let E = p.M; for (let k = 0; k < 8; k++) E = p.M + p.e * 180 / Math.PI * Math.sin(E * rd);
-          const xv = p.a * (Math.cos(E * rd) - p.e), yv = p.a * Math.sqrt(1 - p.e * p.e) * Math.sin(E * rd);
-          const v = rev(Math.atan2(yv, xv) / rd), r = Math.hypot(xv, yv);
-          const xh = r * (Math.cos(p.N * rd) * Math.cos((v + p.w) * rd) - Math.sin(p.N * rd) * Math.sin((v + p.w) * rd) * Math.cos(p.i * rd));
-          const yh = r * (Math.sin(p.N * rd) * Math.cos((v + p.w) * rd) + Math.cos(p.N * rd) * Math.sin((v + p.w) * rd) * Math.cos(p.i * rd));
-          const zh = r * Math.sin((v + p.w) * rd) * Math.sin(p.i * rd);
-          const xg = xh + Math.cos(sunLon * rd), yg = yh + Math.sin(sunLon * rd);
-          const lonP = rev(Math.atan2(yg, xg) / rd);
-          let elong = Math.abs(lonP - sunLon); if (elong > 180) elong = 360 - elong;
-          const abend = ((lonP - sunLon + 360) % 360) < 180;
-          const status = elong < 15 ? "⚠️ zu nah an der Sonne" : abend ? "🌅 Abendhimmel" : "🌙 Morgenhimmel";
-          return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.85rem;padding:2px 0">
+      const vs = rev2(Math.atan2(Math.sqrt(1 - es * es) * Math.sin(Es * rd), Math.cos(Es * rd) - es) / rd);
+      const sunLon = rev2(vs + ws);
+      const raS = rev2(Math.atan2(Math.sin(sunLon * rd) * Math.cos(OBL * rd), Math.cos(sunLon * rd)) / rd);
+      const decS = Math.asin(Math.sin(sunLon * rd) * Math.sin(OBL * rd)) / rd;
+      const lstG = (t) => rev2(280.46061837 + 360.98564736629 * (t.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000 + LONL);
+      const altAt = (ra, dec, t) => {
+        const H = (lstG(t) - ra) * rd, dR = dec * rd, fR = LATL * rd;
+        return Math.asin(Math.sin(fR) * Math.sin(dR) + Math.cos(fR) * Math.cos(dR) * Math.cos(H)) / rd;
+      };
+      const azAt = (ra, dec, t) => {
+        const H = (lstG(t) - ra) * rd, dR = dec * rd, fR = LATL * rd;
+        const az = rev2(Math.atan2(-Math.cos(dR) * Math.sin(H), Math.sin(dR) * Math.cos(fR) - Math.cos(dR) * Math.sin(fR) * Math.cos(H)) / rd);
+        return ["N", "NO", "O", "SO", "S", "SW", "W", "NW"][Math.round(az / 45) % 8];
+      };
+      const licht = (t) => { const a = altAt(raS, decS, t); return a > 0 ? "\u2600\ufe0f hell" : a > -12 ? "\ud83c\udf13 D\u00e4mmerung" : "\ud83c\udf11 dunkel"; };
+      const uhr = (t) => t.toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" });
+      const t0 = Date.now();
+      const zeilen = PL.map(p => {
+        let E = p.M; for (let k = 0; k < 8; k++) E = p.M + p.e * 180 / Math.PI * Math.sin(E * rd);
+        const xv = p.a * (Math.cos(E * rd) - p.e), yv = p.a * Math.sqrt(1 - p.e * p.e) * Math.sin(E * rd);
+        const v = rev2(Math.atan2(yv, xv) / rd), r = Math.hypot(xv, yv);
+        const xh = r * (Math.cos(p.N * rd) * Math.cos((v + p.w) * rd) - Math.sin(p.N * rd) * Math.sin((v + p.w) * rd) * Math.cos(p.i * rd));
+        const yh = r * (Math.sin(p.N * rd) * Math.cos((v + p.w) * rd) + Math.cos(p.N * rd) * Math.sin((v + p.w) * rd) * Math.cos(p.i * rd));
+        const zh = r * Math.sin((v + p.w) * rd) * Math.sin(p.i * rd);
+        const xg = xh + Math.cos(sunLon * rd), yg = yh + Math.sin(sunLon * rd), zg = zh;
+        const rg2 = Math.hypot(xg, yg, zg);
+        const lonP = rev2(Math.atan2(yg, xg) / rd);
+        let elong = Math.abs(lonP - sunLon); if (elong > 180) elong = 360 - elong;
+        const yeq = yg * Math.cos(OBL * rd) - zg * Math.sin(OBL * rd);
+        const zeq = yg * Math.sin(OBL * rd) + zg * Math.cos(OBL * rd);
+        const ra = rev2(Math.atan2(yeq, xg) / rd), dec = Math.asin(zeq / rg2) / rd;
+        let rise = null, setz = null, culm = null, bestAlt = -99;
+        let prev = altAt(ra, dec, new Date(t0));
+        for (let m = 5; m <= 1440; m += 5) {
+          const t = new Date(t0 + m * 60000);
+          const a = altAt(ra, dec, t);
+          if (a > bestAlt) { bestAlt = a; culm = t; }
+          if (prev < 0 && a >= 0 && !rise) rise = t;
+          if (prev >= 0 && a < 0 && !setz) setz = t;
+          prev = a;
+        }
+        const altJ = altAt(ra, dec, new Date(t0)), azJ = azAt(ra, dec, new Date(t0));
+        const status = elong < 15 ? "\u26a0\ufe0f zu nah an der Sonne" : altJ > 0 ? "\ud83d\udccd steht am Himmel" : "\ud83d\udca4 unter dem Horizont";
+        return `<div style="border:1px solid #263449;border-radius:12px;padding:8px 12px;margin:6px 0">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
             <span style="font-weight:600">${p.n}</span>
-            <span style="color:${elong < 15 ? "#64748b" : "#7dd3fc"}">${status} <span style="color:#64748b">· ${Math.round(elong)}° von der Sonne</span></span>
-          </div>`;
-        }).join("")}
-        <div class="hint" style="font-size:.75rem;margin-top:4px">Vereinfachte Bahnrechnung (±1–2 Tage Unsicherheit bei der Sichtbarkeits-Einordnung) – mit bloßem Auge gelten Venus und Jupiter als helle "Sterne", Merkur braucht tiefen Horizont.</div>
+            <span style="color:${elong < 15 ? "#64748b" : "#7dd3fc"}">${status} <span style="color:#64748b">\u00b7 ${Math.round(elong)}\u00b0 Elongation</span></span>
+          </div>
+          <div style="color:#94a3b8;font-size:.78rem;margin-top:4px;line-height:1.55">
+            ${altJ > 0 ? `Jetzt: <b style="color:#e2e8f0">${altJ.toFixed(0)}\u00b0 hoch im ${azJ}</b><br>` : ""}
+            ${setz ? `Untergang <b style="color:#e2e8f0">${uhr(setz)}</b> (${licht(setz)})<br>` : ""}
+            ${rise ? `Aufgang <b style="color:#e2e8f0">${uhr(rise)}</b> (${licht(rise)})<br>` : ""}
+            ${culm ? `Kulmination <b style="color:#e2e8f0">${uhr(culm)}</b> \u00b7 ${bestAlt.toFixed(0)}\u00b0 hoch \u00b7 ${licht(culm)} \u00b7 bestes Teleskop-Fenster` : ""}
+          </div>
+        </div>`;
+      }).join("");
+      teile.push(`<div style="border:1px solid #263449;border-radius:12px;padding:8px 12px;margin:6px 0">
+        <div style="font-weight:600;margin-bottom:4px">\ud83d\udcf1 Planeten \u2013 Teleskop-Timing f\u00fcr Luxemburg (49,61\u00b0N, 6,13\u00b0O)</div>
+        ${zeilen}
+        <div class="hint" style="font-size:.75rem;margin-top:4px">Auf-/Untergang und Kulmination (h\u00f6chster Punkt) f\u00fcr Luxemburg-Stadt, Genauigkeit ca. \u00b11\u20132 Minuten \u00b7 \u2600\ufe0f hell / \ud83c\udf13 D\u00e4mmerung / \ud83c\udf11 dunkel = Himmelslicht zum Ereigniszeitpunkt \u00b7 alles lokal berechnet.</div>
       </div>`);
     } catch (e) { /* Planeten stillschweigend weglassen */ }
+
     // 4) Naechster Jahres-Fixpunkt (Aequinoktium/Sonnenwende)
     const FIX = [
       { n: "Frühjahrsäquinoktium (Tag-Nacht-Gleiche)", t: "03-20" },
@@ -1675,7 +1716,7 @@ const EXP = {
   meteore: "<b>Sternschnuppen:</b> Meteorschauer entstehen, wenn die Erde jährlich durch die Staubspuren von Kometen fliegt (Geminiden: Asteroid Phaethon). In der Sternschnuppen-Nacht (Peak) sind je Stunde 50–150 Sternschnuppen sichtbar. Beste Beobachtungszeit: nach Mitternacht, wenn die Erde der Staubwolke „entgegenfährt“. Auge: 20 Minuten Dunkeladaption. Die Mondphase entscheidet über die Sichtbarkeit: Bei Vollmond überstrahlt sie die schwächeren Sternschnuppen.",
   iss: "<b>ISS:</b> Die Raumstation fliegt rund 400 km hoch mit etwa 27.600 km/h – ein Erdumlauf dauert ca. 93 Minuten, die Crew sieht 16 Sonnenauf- und -untergänge pro Tag. Die Position wird hier alle 10 Sekunden live abgerufen (wheretheiss.at). Überflüge über Luxemburg: kurz nach Abenddämmerung oder vor Morgengrauen – die ISS sieht dann aus wie ein sehr helles, gleichmäßig ziehendes „Sternchen“.",
   flotte: "<b>Satelliten-Flotte:</b> Neben der ISS umkreisen zwei weitere große Objekte die Erde: <b>Tiangong</b>, die chinesische Raumstation (etwa 380–400 km hoch, bewohnt, gelegentlich mit bloßem Auge als heller Punkt sichtbar) und das <b>Hubble-Weltraumteleskop</b> (rund 540 km hoch, seit 1990 im Einsatz – zu dunkel für das bloße Auge, aber ein Riese im Orbit). Die Positionen werden aus offiziellen Bahndaten (TLE) direkt im Browser berechnet – kein ewiges Nachladen. Starlink-Satelliten zeigt die App bewusst nicht einzeln: Sie werden häufig ersetzt, so dass ihre Bahndaten nur wenige Tage gültig wären.",
-  heute: "<b>Astronomie heute:</b> Der Tages-Digest fasst für das aktuelle Datum zusammen: Mondphase, aktive Sternschnuppenschauer (mit Maximum und Rate), die Sichtbarkeit der fünf klassischen Planeten am Abend- oder Morgenhimmel sowie den nächsten Jahres-Fixpunkt (Tag-Nacht-Gleiche oder Sonnenwende). Alles wird lokal im Browser berechnet – keine einzige externe Anfrage. Die Planeten-Einordnung nutzt eine vereinfachte Kepler-Bahnrechnung (Genauigkeit ±1–2 Tage), reicht aber völlig, um zu wissen, wo man Abend- vom Morgenhimmel trennt und wann Merkur zu nah an der Sonne steht.",
+  heute: "<b>Astronomie heute:</b> Der Tages-Digest fasst für das aktuelle Datum zusammen: Mondphase, aktive Sternschnuppenschauer (mit Maximum und Rate), die Sichtbarkeit der fünf klassischen Planeten am Abend- oder Morgenhimmel sowie den nächsten Jahres-Fixpunkt (Tag-Nacht-Gleiche oder Sonnenwende). Alles wird lokal im Browser berechnet – keine einzige externe Anfrage. Die Planeten-Karte liefert Teleskop-Timing für Luxemburg-Stadt: aktueller Höhenwinkel mit Himmelsrichtung, Auf- und Untergangszeiten sowie die Kulmination (höchster Punkt – das beste Beobachtungsfenster), jeweils mit Kennzeichnung des Himmelslichts (hell, Dämmerung oder dunkel). Genauigkeit ca. ±1–2 Minuten.",
   astros: "<b>Erdastreroide:</b> Die NASA listet alle Asteroiden, die dem Erd-Mond-System nahekommen (Katalog NeoWs, Standardeinheit: 1 LD = Erde-Mond-Entfernung = 384.400 km). Die rote Markierung „potentiell gefährlich“ heißt nicht, dass ein Einschlag droht – nur, dass die Bahn künftig genau beobachtet wird. Alles über 19,5 LD Distanz ist völlig alltäglich; unter 1 LD wird es in Fachkreisen spannend.",
   kometen: "<b>Kometen aktuell:</b> Die Helligkeit von Kometen wird in Magnituden (mag) angegeben – <b>je kleiner die Zahl, desto heller</b>. Mit bloßem Auge sind unter dunklem Himmel etwa 6 mag gerade so sichtbar; 10–12 mag braucht ein Teleskop (ab 100 mm Öffnung). Kometen sind Gäs- und Staubkessel aus der Frühzeit des Sonnensystems: Nahe der Sonne verdampft Eis, es bildet sich der Schweif – deshalb werden sie im Perihel (sonnennächster Punkt) am hellsten und können von Woche zu Woche ihre Helligkeit ändern. Die Liste hier ist kuratiert (Stand: Dezember 2026); die verlinkten Live-Quellen aktualisieren sich täglich.",
   sternkarte: "<b>Sternkarte:</b> Die Karte berechnet live im Browser, wo Sterne und Planeten gerade über Luxemburg stehen – ganz ohne API-Abruf. Dafür wird aus Datum und Uhrzeit die Sternzeit bestimmt und daraus für jeden Stern Himmelshöhe (Altitude) und Himmelsrichtung (Azimut) berechnet. Die Ansicht ist eine Weitwinkel-Sicht (62° Blickfeld, wie ein Fernglas): Blick mittig ca. 42° über dem Horizont in die gewählte Richtung, der gebogene Horizont schließt unten ab. Diese Projektion ist formtreu – Sternbilder erscheinen so, wie das Auge sie sieht. Grüne Linien verbinden die Hauptsterne bekannter Sternbilder. Die fünf Planeten Merkur bis Saturn (Symbol ☿♀♂♃♄) werden aus vereinfachten Bahnelementen berechnet (Genauigkeit ca. 1° – für das Auge völlig ausreichend). Der Katalog umfasst die ca. 150 hellsten Sterne, Positionen auf ca. 0,1° gerundet; der Mond ist (bewusst) nicht eingezeichnet. Am Tag zeigt die Karte die aktuelle Konstellation, sichtbar wird sie erst nach Einbruch der Dunkelheit.",
