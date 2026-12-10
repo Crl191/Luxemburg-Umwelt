@@ -2235,7 +2235,7 @@ async function renderRadiacodeLive() {
       const r2 = await fetch(withKey(base, "/spectrum"));
       const j2 = await r2.json();
       if (j2.channels && j2.channels.length) {
-        specHtml = chartCard("Mein Gamma-Spektrum – " + (j2.ts || "aktuell"), spectrumSvg(j2.channels, j2.counts)
+        specHtml = chartCard("Gamma-Spektrum – " + (j2.ts || "aktuell"), spectrumSvg(j2.channels, j2.counts)
           + `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse in keV (≈ 2,5 keV je Kanal, Näherung) · Maus über die Kurve bzw. mit dem Finger tippen für genaue Werte</div>`, EXP.myspectrum);
       }
     } catch (e) { /* Spektrum optional */ }
