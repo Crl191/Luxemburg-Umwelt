@@ -2894,35 +2894,13 @@ async function renderErde(force) {
     try {
       const occ = await gbifQueryAll("Canis lupus", "2021", 900);
       const age = (d) => (Date.now() - new Date(d).getTime()) / (365.25 * 864e5);
-      const rec12 = occ.filter(o => age(o.eventDate.slice(0, 10)) <= 1).length;
-      const rec90 = occ.filter(o => (Date.now() - new Date(o.eventDate).getTime()) <= 90 * 864e5).length;
-      // Zweitabfrage: Rest-Europa ausserhalb der Grossregion (nur Zaehler, limit=1 genuegt)
-      let outside90 = 0;
-      try {
-        const d90 = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
-        const d2 = new Date().toISOString().slice(0, 10);
-        const urlEu = "https://api.gbif.org/v1/occurrence/search?scientificName=Canis%20lupus&limit=1&hasCoordinate=true&hasGeospatialIssue=false" +
-          "&eventDate=" + d90 + "," + d2 + "&decimalLatitude=35,60&decimalLongitude=-10,30";
-        const rEu = await withTimeout(urlEu, 10000);
-        if (rEu.ok) {
-          const jEu = await rEu.json();
-          outside90 = Math.max(0, (jEu.count || 0) - rec90);
-        }
-      } catch (e2) { /* Europa-Zaehler optional */ }
-      const slim = outside90 > 0
-        ? `<div style="font-size:.75rem;color:#94a3b8;margin-top:4px;border-top:1px dashed #4ade8044;padding-top:4px">🌍 Daneben: <b>${outside90}</b> weitere Wolfsmeldungen im übrigen Europa (letzte 90 Tage, außerhalb der Großregion) – <a href="https://www.gbif.org/species/Canis%20lupus" target="_blank" rel="noreferrer" style="color:#7dd3fc">GBIF ↗</a></div>`
-        : "";
+      // Willkommens-Nachricht nur bei frischem Nachweis: mind. 1 Sichtung in der
+      // Grossregion innerhalb der letzten 14 Tage (nicht: 12-Monats-Statistik).
+      const rec14 = occ.filter(o => (Date.now() - new Date(o.eventDate).getTime()) <= 14 * 864e5).length;
       if (!box) return;
-      if (rec12 > 0) {
+      if (rec14 > 0) {
         box.style.display = "block";
-        box.innerHTML = (rec90 > 0
-          ? `🐺🎉 <b>Willkommens-Nachricht:</b> Wölfe sind in der Großregion unterwegs – <b>${rec12}</b> Nachweis${rec12 === 1 ? "" : "se"} in den letzten 12 Monaten, davon <b>${rec90} ganz frisch</b> (90 Tage). Ein Naturschutz-Erfolg direkt vor der Haustür! Wolfs-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`
-          : `🐺 <b>Schöne Nachricht:</b> <b>${rec12}</b> Wolf-Nachweis${rec12 === 1 ? "" : "se"} in der Großregion (letzte 12 Monate) – der Wolf ist zurück, ein Erfolg für die wilde Natur. Wolfs-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`) +
-          ` <span style="color:#94a3b8;font-size:.8rem">Quelle: GBIF, alle 30 Min. geprüft · Wölfe meiden Menschen – Begegnungen sind selten und harmlos</span>` + slim;
-      } else if (outside90 > 0) {
-        // Abgespeckte Meldung: nur im Rest-Europa Nachweise, nichts in der Grossregion
-        box.style.display = "block";
-        box.innerHTML = `<span style="font-size:.82rem">🌍 <b>${outside90}</b> Wolfsmeldungen im übrigen Europa (letzte 90 Tage, außerhalb der Großregion) – <a href="https://www.gbif.org/species/Canis%20lupus" target="_blank" rel="noreferrer" style="color:#7dd3fc">GBIF ↗</a> <span style="color:#94a3b8;font-size:.75rem">In der Großregion aktuell keine Nachweise · alle 30 Min. geprüft</span></span>`;
+        box.innerHTML = `\u{1F993}\u{1F389} <b>Frischer Wolf-Nachweis!</b> <b>${rec14}</b> Sichtung${rec14 === 1 ? "" : "en"} in der Gro\u00DFregion in den letzten 14 Tagen. Wolfs-Karte im Tab <b>\u{1F30D} Erde, Wasser &amp; bedrohte Tierarten</b> (Klick hier). <span style="color:#94a3b8;font-size:.8rem">Quelle: GBIF, alle 30 Min. gepr\u00FCft \u00B7 W\u00F6lfe meiden Menschen \u2013 Begegnungen sind selten und harmlos</span>`;
       } else {
         box.style.display = "none";
       }
