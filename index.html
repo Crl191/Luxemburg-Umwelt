@@ -2550,7 +2550,7 @@ async function renderErde(force) {
     </div>`;
 
   const RL_SPECIES = [
-    ["Canis lupus", "🐺 Wolf", "NT", "Wieder angekommen: seit 2021 regelmäßige Nachweise in der Großregion"],
+    ["Canis lupus", "🐺 Wolf", "NT", "Wieder angekommen: seit 2021 regelmäßige Nachweise in der Großregion", 900],
     ["Lynx lynx", "🐈‍⬛ Luchs", "CR", "Ausgestorben & wieder angesiedelt (Vogesen/Ardenner Wald); in Luxemburg einzelne Durchwanderer"],
     ["Felis silvestris", "🐱 Wildkatze", "NT", "Stabil im Ösling; schwer von getüpfelten Hauskatzen zu unterscheiden"],
     ["Cricetus cricetus", "🐹 Feldhamster", "CR", "Vom Aussterben bedroht; Luxemburg züchtet bei Helmstal (Sanem) wieder aus"],
@@ -2861,7 +2861,7 @@ async function renderErde(force) {
       if (window.rlLayer) map.removeLayer(window.rlLayer);
       window.rlLayer = L.layerGroup().addTo(map);
       if (status) status.innerHTML = `<span class="spin">🔄</span> Funddaten für <b>${meta[1]}</b> werden geladen…`;
-      const occ = await gbifQueryAll(sci, "2020", 600);
+      const occ = await gbifQueryAll(sci, "2020", meta[4] || 600);
       const fmt = (o) => ({
         lat: o.decimalLatitude, lon: o.decimalLongitude,
         date: (o.eventDate || "").slice(0, 10),
@@ -2870,7 +2870,7 @@ async function renderErde(force) {
       });
       const seen = new Set();
       const pts = occ.map(fmt).filter(o => { const k = o.lat + "|" + o.lon + "|" + o.date; if (seen.has(k)) return false; seen.add(k); return true; })
-        .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 600);
+        .sort((a, b) => b.date.localeCompare(a.date)).slice(0, meta[4] || 600);
       if (!pts.length) throw new Error("keine Fundpunkte mit Koordinaten");
       const age = (d) => (Date.now() - new Date(d).getTime()) / (365.25 * 864e5);
       pts.forEach(o => {
