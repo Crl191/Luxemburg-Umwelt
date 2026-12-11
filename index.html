@@ -1547,7 +1547,16 @@ async function renderAstro() {
           if (r2.ok) j = await r2.json(); else lastErr += " | JPL direkt HTTP " + r2.status;
         } catch (e2) { lastErr += " | JPL direkt: " + e2.message; }
       }
+      let ausCache = false;
+      if (!j) {
+        // Fallback: zuletzt geladene Asteroiden-Daten aus dem Browser-Cache
+        try {
+          const c = JSON.parse(localStorage.getItem("astros_cache") || "null");
+          if (c && c.j && Date.now() - c.t < 36 * 3600e3) { j = c.j; ausCache = true; }
+        } catch (e3) { /* Cache unbrauchbar */ }
+      }
       if (!j) throw new Error(lastErr || "keine Daten");
+      if (!ausCache) { try { localStorage.setItem("astros_cache", JSON.stringify({ t: Date.now(), j })); } catch (e4) {} }
       const AU_KM = 149597870, LD_KM = 384400;
       // Groessen-Schaetzung aus der absoluten Helligkeit h (Annahme Albedo 14 %)
       const estM = (h) => Math.max(1, Math.round(1329 / Math.sqrt(0.14) * Math.pow(10, -Number(h) / 5)));
@@ -1576,7 +1585,7 @@ async function renderAstro() {
             <span style="color:#64748b">≈ ${Math.round(Number(a.km) / 1e6)} Mio km</span>
           </div>
         </div>`).join("")}
-        <div class="hint" style="font-size:.75rem;margin-top:6px">1 LD = Erde-Mond-Entfernung · Größe aus Helligkeit geschätzt · Quelle: NASA/JPL Close-Approach-Datenbank (schlüssellos, robust)</div>`;
+        <div class="hint" style="font-size:.75rem;margin-top:6px">1 LD = Erde-Mond-Entfernung · Größe aus Helligkeit geschätzt · Quelle: NASA/JPL Close-Approach-Datenbank (schlüssellos, robust)${ausCache ? ` · <b style="color:#fbbf24">⚠️ NASA gerade nicht erreichbar – gespeicherter Stand von ${new Date(JSON.parse(localStorage.getItem("astros_cache")).t).toLocaleString("de-LU")}</b>` : ""}</div>`;
     } catch (e) {
       box.innerHTML = `<div class="hint">Asteroiden-Daten nicht erreichbar (${e.message}).<br><b>Abhilfe:</b> in den Verlauf-Einstellungen (Abschnitt "Messverlauf") einmalig Server <code>https://umwelt.hupu.lu</code> und Schlüssel speichern – dann lädt diese Box über den eigenen Server. <a href="https://cneos.jpl.nasa.gov/" target="_blank" rel="noreferrer" style="color:#7dd3fc">NASA NEO-Portal ↗</a></div>`;
     }
