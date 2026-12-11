@@ -2859,7 +2859,7 @@ async function renderErde(force) {
       });
       const seen = new Set();
       const pts = occ.map(fmt).filter(o => { const k = o.lat + "|" + o.lon + "|" + o.date; if (seen.has(k)) return false; seen.add(k); return true; })
-        .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);
+        .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 600);
       if (!pts.length) throw new Error("keine Fundpunkte mit Koordinaten");
       const age = (d) => (Date.now() - new Date(d).getTime()) / (365.25 * 864e5);
       pts.forEach(o => {
