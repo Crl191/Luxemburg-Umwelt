@@ -1830,6 +1830,7 @@ async function loadAll() {
   } else {
     loc = LOCS.find(l => l.key === sel) || LOCS[0];
   }
+  window.locCur = { lat: loc.lat, lon: loc.lon, name: loc.name }; // aktuell gewaehlte Region fuer Tier-Karten
   $("banner").style.display = "none";
   $("updated").innerHTML = '<span class="spin">🔄</span> Lade Daten…';
   const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}` +
@@ -2953,14 +2954,15 @@ async function renderErde(force) {
         taxonId = window.wolfTaxonId = tx.id;
       }
       const d1 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+      const cl = window.locCur || { lat: 49.815, lon: 6.13, name: "Luxemburg-Stadt" };
       const url = "https://api.inaturalist.org/v1/observations?taxon_id=" + taxonId +
-        "&lat=49.815&lng=6.13&radius=80&d1=" + d1 + "&order=desc&order_by=observed_on&per_page=40";
+        "&lat=" + cl.lat + "&lng=" + cl.lon + "&radius=80&d1=" + d1 + "&order=desc&order_by=observed_on&per_page=40";
       const r = await withTimeout(url, 15000);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const obs = j.results || [];
       if (!obs.length) {
-        if (status) status.innerHTML = `✅ Aktuell keine Wolf-Meldungen auf inaturalist.lu (letzte 60 Tage, 80 km um Luxemburg-Stadt) – sobald jemand ein Foto meldet, erscheint es hier innerhalb von Minuten.`;
+        if (status) status.innerHTML = `✅ Aktuell keine Wolf-Meldungen auf inaturalist.lu (letzte 60 Tage, 80 km um ${cl.name}) – sobald jemand ein Foto meldet, erscheint es hier innerhalb von Minuten.`;
         if (listEl) listEl.innerHTML = "";
         return;
       }
@@ -2994,7 +2996,8 @@ async function renderErde(force) {
     const status = $("ticker-status"); const listEl = $("ticker-list");
     try {
       const d1 = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-      const url = "https://api.inaturalist.org/v1/observations?lat=49.815&lng=6.13&radius=45" +
+      const cl = window.locCur || { lat: 49.815, lon: 6.13, name: "Luxemburg-Stadt" };
+      const url = "https://api.inaturalist.org/v1/observations?lat=" + cl.lat + "&lng=" + cl.lon + "&radius=45" +
         "&iconic_taxa=Animalia&photos=true&d1=" + d1 + "&order=desc&order_by=observed_on&per_page=60";
       const r = await withTimeout(url, 15000);
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -3012,7 +3015,7 @@ async function renderErde(force) {
           <span style="color:#94a3b8;font-size:.72rem">${(o.observed_on || "").slice(0, 10)}${o.place_guess ? " · " + o.place_guess.slice(0, 22) : ""}</span></div>
         </a>`;
       }).join("");
-      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${obs.length}</b> Wildtier-Sichtungen der letzten 14 Tage (inaturalist.lu / iNaturalist, 45 km um Luxemburg-Stadt)`;
+      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${obs.length}</b> Wildtier-Sichtungen der letzten 14 Tage (inaturalist.lu / iNaturalist, 45 km um ${cl.name})`;
     } catch (e) {
       if (status) status.innerHTML = `⚠️ Live-Ticker nicht ladbar (${e.message}). Direkt zur Plattform: <a href="https://www.inaturalist.lu" target="_blank" rel="noreferrer" style="color:#7dd3fc">inaturalist.lu ↗</a>`;
       if (listEl) listEl.innerHTML = "";
@@ -3293,7 +3296,12 @@ $("tabs").addEventListener("click", (e) => {
 });
 $("p-wetter").classList.add("active");
 if (window.topcardsTab) window.topcardsTab();
-$("loc").addEventListener("change", loadAll);
+$("loc").addEventListener("change", () => {
+  loadAll();
+  // Tier-Karten (Ticker, Verdacht) auf die neue Region umstellen:
+  if (window.tickerDone) { try { window.tickerInit(); } catch (e) {} }
+  if (window.verdachtDone) { try { window.verdachtInit(); } catch (e) {} }
+});
 const REFRESH_MS = 5 * 60 * 1000;
 let arTimer = null, cdTimer = null, nextAt = 0;
 
