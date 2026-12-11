@@ -284,7 +284,7 @@
     </div>
     Datenquelle: Open-Meteo Air Quality &amp; Weather API (CAMS/ECMWF, offene Daten, keine API-Keys).
     Werte sind Modellprognosen; behördliche Messwerte: <a href="https://emwelt.lu" target="_blank" rel="noreferrer">🏛️ emwelt.lu</a>.
-    Radioaktivität (Ortsdosisleistung): offizielle Karten des <a href="https://www.bfs.de/EN/topics/environment/environmental-radioactivity/odl/odl_node.html" target="_blank" rel="noreferrer">☢️ BfS-ODL-Messnetzes</a> reichen bis an die luxemburgische Grenze.
+    Radioaktivität (Ortsdosisleistung): offizielle Karten des <a href="https://www.bfs.de/EN/topics/ion/environment/air/odl/odl_node.html" target="_blank" rel="noreferrer">☢️ BfS-ODL-Messnetzes</a> reichen bis an die luxemburgische Grenze.
     <div style="margin-top:16px;padding:12px 14px;background:#3b2a06;border:1px solid #b45309;color:#fcd34d;border-radius:12px;font-size:.85rem">
       <b>⚠️ KI-Hinweis:</b> Diese App, ihre Auswertungen und Monatsberichte werden von einer <b>künstlichen Intelligenz (Vibe/KI-Assistent)</b> entwickelt, gepflegt, geprüft und automatisch erzeugt. Die Inhalte sind <b>nicht wissenschaftlich geprüft und nicht von Menschen redaktionell kontrolliert</b>. Kein Ersatz für behördliche Messungen, amtliche Warnungen oder medizinischen Rat.
     </div>
@@ -1047,7 +1047,7 @@ async function renderAstro() {
       </div>
       <div style="margin-top:8px">
         ${chip("🚀 NOAA Weltraumwetter", "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings")}
-        ${chip("🌠 Aurora-Vorhersage (SpaceWeatherLive)", "https://www.spaceweatherlive.com/de/aurora-vorhersage.html")}
+        ${chip("🌠 Aurora-Vorhersage (SpaceWeatherLive)", "https://www.spaceweatherlive.com/de/polarlichtaktivitat.html")}
       </div>
       ${ex(EXP.sonne)}
     </div>
@@ -1950,7 +1950,7 @@ function render() {
     `<div style="margin-bottom:12px">${legendRow(UV_BANDS, 0, 11, "")}</div>` +
     `<div class="card"><h3>☀️ UV-Schutz-Tipp</h3><p style="font-size:1rem;margin-top:6px;color:#94a3b8">${uvTip}</p></div>`;
   $("p-uv").innerHTML += `<div class="card" style="margin-top:12px"><h3>🔗 UV-Quellen &amp; Ratgeber</h3>
-    <div style="margin-top:6px">${qChip("🏙️ MeteoLux · amtlich", "https://www.meteolux.lu")}${qChip("📚 WHO · UV-Index-Ratgeber", "https://www.who.int/news-room/questions-and-answers/item/radiation-the-global-solar-uv-index")}</div>
+    <div style="margin-top:6px">${qChip("🏙️ MeteoLux · amtlich", "https://www.meteolux.lu")}${qChip("📚 WHO · UV-Index-Ratgeber", "https://www.who.int/news-room/questions-and-answers/item/radiation-the-ultraviolet-(uv)-index")}</div>
     <div class="hint" style="margin-top:6px">UV-Werte: Open-Meteo (Modell) · Sonnenschutz-Tipps im WHO-Ratgeber.</div></div>`;
 
   const polTypes = [["alder_pollen", "Erle", "🌳"], ["birch_pollen", "Birke", "🌲"], ["grass_pollen", "Gräser", "🌾"], ["mugwort_pollen", "Beifuß", "🌿"], ["olive_pollen", "Olive", "🫒"], ["ragweed_pollen", "Ambrosia", "🌾"]];
@@ -2637,8 +2637,8 @@ async function renderErde(force) {
         <div style="display:inline-block;background:#4ade8022;border:1px solid #4ade8066;color:#4ade80;padding:3px 12px;border-radius:999px;font-size:.85rem;margin:4px 0">≥90 % „ausgezeichnet“ (EEA)</div>
         <div class="hint" style="margin:6px 0">Luxemburgs Badegewässer sind europäische Spitzengruppe: alle erfüllen die EU-Mindestanforderungen. Gemessen werden E. coli und intestinale Enterokokken. Aktuelle Messwerte je Badestelle:</div>
         ${chip("🏊 baignade.lu · Badestellen", "https://baignade.lu")}
-        ${chip("📊 EEA-Badewasserbericht", "https://www.eea.europa.eu/en/topics/in-depth/water-bathing-quality")}
-        ${chip("📜 Memorial: Badegewässer-Verordnung", "https://data.legilux.public.lu/eli/etat/leg/memorial/2024/")}
+        ${chip("📊 EEA-Badewasserbericht", "https://www.eea.europa.eu/en/topics/in-depth/bathing-water")}
+        ${chip("📜 Memorial: Badegewässer-Verordnung", "https://legilux.public.lu/eli/etat/leg/memorial/2024/")}
         ${ex(EXP.baden)}
       </div>
       <div class="card">
