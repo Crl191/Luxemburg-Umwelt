@@ -3093,7 +3093,7 @@ async function renderErde(force) {
       return `<tr>
         <td style="padding:5px 8px"><b style="color:${b.c}">M ${e.mag.toFixed(1)}</b></td>
         <td style="padding:5px 8px">${e.place.replace(/^.* of /, "")}</td>
-        <td style="padding:5px 8px;color:#94a3b8">${e.dist} km · ${e.depth} km tief</td>
+        <td style="padding:5px 8px;color:#94a3b8">${e.dist} km Luftlinie · ${e.depth} km tief</td>
         <td style="padding:5px 8px;color:#94a3b8">${ago === 0 ? "heute" : ago + " T."}</td>
         <td style="padding:5px 8px"><a href="${e.url}" target="_blank" rel="noreferrer" style="color:#7dd3fc">${e.src} ↗</a></td>
       </tr>`;
