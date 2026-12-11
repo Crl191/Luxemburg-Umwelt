@@ -1728,6 +1728,7 @@ const EXP = {
   chartUv: "<b>Was das Diagramm verrät:</b> Der UV-Index folgt der Sonne: Null in der Nacht, Gipfel um die Mittagszeit, im Sommer höher als im Winter. Die Fläche unter der Kurve ist die Tagesdosis – für Hauttyp II reicht sie im Sommer oft schon in 15 Minuten zum Sonnenbrand.",
   chartRain: "<b>Was das Diagramm verrät:</b> Jeder Balken ist der Niederschlag einer Stunde, Vorhersage bis 48 h voraus. Die Balkenhöhe ist <b>wurzel-skaliert</b>: Auch feiner Regen (0,1–0,5 mm) bleibt gut sichtbar, ohne dass starke Schauer den Maßstab sprengen – die Zahl über dem Balken ist der exakte Wert in mm. Lange Linien am Boden bedeuten Trockenheit; Balken am Rand einer Front bedeuten: Regenschauer ist fast vorbei.",
   rainyear: "<b>Jahresniederschlag:</b> Die Karte zeigt die Niederschlagssumme des laufenden Jahres im Vergleich zu den Vorjahren und zum Klimanormal 1991\u20132020 (gelbe gestrichelte Linie). Grundlage sind ERA5-Reanalysedaten (Wettermodell-Rückrechnung) für Luxemburg-Stadt \u2013 Näherung mit möglichen Abweichungen gegenüber einer amtlichen Stationsmessung. Luxemburg liegt mit rund 750\u2013850 mm im eher niederschlagsreichen Westeuropa; feuchte und trockene Jahre wechseln natürlich, ein einzelnes Trockenjahr ist noch kein Klimawandel-Signal \u2013 der Trend über Jahrzehnte zählt.",
+  tempyear: "<b>Jahresmittel-Temperatur:</b> Mittel aller Tagesmittel eines Jahres – die Klimazahl schlechthin. Verglichen wird mit dem Klimanormal 1991–2020 (gelbe Linie). Achtung: Das laufende Jahr ist nur ein Vorab-Wert (Januar bis heute); Winterjahresende (Silvester) fixiert die endgültige Zahl. Deutlich über dem Schnitt liegende Jahre mehren sich seit den 2000ern – genau hier zeigt sich der Klimawandel in Luxemburg am deutlichsten: Das Jahresmittel ist seit den 1990ern um rund 1,5 °C gestiegen.",
   chartDose: "<b>Was das Diagramm vergleicht:</b> Effektive Strahlendosen in Mikrosievert (µSv) – zur Einordnung der Alltagsstrahlung. Die Balken sind linear skaliert, weshalb kleine Werte (wie die Hintergrundstrahlung) kaum sichtbar sind: genau das ist die Botschaft.",
 };
 
@@ -2017,6 +2018,7 @@ function render() {
     `<div class="sec">🌧️ Regen</div>` +
     chartCard("Niederschlag (mm) – nächste 48 Stunden", barChart(rain, "#38bdf8", "mm"), EXP.chartRain) +
     `<div class="card" style="margin-bottom:12px"><h3>📊 Jahresniederschlag &amp; Jahresvergleich ${q(EXP.rainyear)}</h3><div id="rainyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div></div>` +
+    `<div class="card" style="margin-bottom:12px"><h3>🌡️ Jahresmittel-Temperatur &amp; Vergleich ${q(EXP.tempyear)}</h3><div id="tempyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div></div>` +
     `<div class="card" style="margin-bottom:12px"><h3>🛰️ Regenradar &amp; Nowcast</h3><div id="nowcast" style="margin-top:10px"></div><div id="radar" style="margin-top:14px"></div></div>` +
     `<div class="sec">⚠️ Sicherheit</div>` +
     `<div class="card" style="margin-bottom:12px"><h3>Wetterwarnungen – nächste 48 Stunden</h3><div id="warnlist" style="margin-top:8px"></div></div>`;
@@ -2031,64 +2033,105 @@ function render() {
 }
 
 async function fillRainYear() {
-  const box = $("rainyear-box");
-  if (!box) return;
-  // Historie holen (Open-Meteo Archiv, ERA5-Reanalyse) und 3 Tage im Browser cachen
+  const box = $("rainyear-box"), tbox = $("tempyear-box");
+  if (!box && !tbox) return;
+  // Historie holen (Open-Meteo Archiv, ERA5): Regen UND Temperatur in EINEM Abruf, 3 Tage gecacht
   let dat = null;
   try { dat = JSON.parse(localStorage.getItem("rainyear") || "null"); } catch (e) {}
-  if (!dat || !dat.years || (Date.now() - dat.at) > 3 * 864e5) {
+  if (!dat || dat.v !== 2 || (Date.now() - dat.at) > 3 * 864e5) {
     try {
       const heute = new Date(), iso = heute.toISOString().slice(0, 10);
-      const r = await fetch("https://archive-api.open-meteo.com/v1/archive?latitude=49.6116&longitude=6.1319&start_date=1991-01-01&end_date=" + iso + "&daily=precipitation_sum&timezone=Europe%2FLuxembourg");
+      const r = await fetch("https://archive-api.open-meteo.com/v1/archive?latitude=49.6116&longitude=6.1319&start_date=1991-01-01&end_date=" + iso + "&daily=precipitation_sum,temperature_2m_mean&timezone=Europe%2FLuxembourg");
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
-      const T = j.daily?.time || [], P = j.daily?.precipitation_sum || [];
-      const years = {};
+      const T = j.daily?.time || [], P = j.daily?.precipitation_sum || [], M = j.daily?.temperature_2m_mean || [];
+      const years = {}, tsum = {}, tcnt = {};
       for (let i = 0; i < T.length; i++) {
-        if (P[i] == null) continue;
         const y = T[i].slice(0, 4);
-        years[y] = (years[y] || 0) + P[i];
+        if (P[i] != null) years[y] = (years[y] || 0) + P[i];
+        if (M[i] != null) { tsum[y] = (tsum[y] || 0) + M[i]; tcnt[y] = (tcnt[y] || 0) + 1; }
       }
-      dat = { at: Date.now(), years };
+      const tyears = {}; for (const y of Object.keys(tsum)) tyears[y] = tsum[y] / tcnt[y];
+      dat = { v: 2, at: Date.now(), years, tyears };
       try { localStorage.setItem("rainyear", JSON.stringify(dat)); } catch (e) {}
     } catch (e) {
-      if (!dat || !dat.years) { box.innerHTML = `<div class="hint">Historische Niederschlagsdaten momentan nicht erreichbar.</div>`; return; }
+      if (!dat || !dat.years) {
+        const msg = `<div class="hint">Historische Daten momentan nicht erreichbar.</div>`;
+        if (box) box.innerHTML = msg;
+        if (tbox) tbox.innerHTML = msg;
+        return;
+      }
     }
   }
-  const Y = dat.years, aktuell = String(new Date().getFullYear());
-  const voll = Object.keys(Y).filter(y => y < aktuell).map(Number);
-  if (!voll.length) { box.innerHTML = `<div class="hint">Zu wenig Historie.</div>`; return; }
-  // Klimanormal 1991-2020 (volle Jahre)
-  const normal = voll.filter(y => y >= 1991 && y <= 2020);
-  const schnitt = normal.length ? normal.reduce((s, y) => s + Y[y], 0) / normal.length : null;
-  const feucht = voll.reduce((a, b) => (Y[b] > Y[a] ? b : a));
-  const trocken = voll.reduce((a, b) => (Y[b] < Y[a] ? b : a));
-  const summe = Y[aktuell] || 0;
-  const letztes = Y[String(aktuell - 1)];
-  // Balkendiagramm: letzte 12 Jahre
-  const liste = [];
-  for (let y = aktuell - 11; y <= Number(aktuell); y++) { const k = String(y); if (Y[k] != null) liste.push({ y: k, v: Y[k] }); }
-  const maxV = Math.max(...liste.map(x => x.v), schnitt || 0) * 1.08;
-  const balken = liste.map((x, i) => {
-    const w = 460 / liste.length, bh = Math.max(2, (x.v / maxV) * 110);
-    const xx = 10 + i * w, istJetzt = x.y === aktuell;
-    return `<rect x="${xx.toFixed(1)}" y="${(120 - bh).toFixed(1)}" width="${(w - 8).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${istJetzt ? "#f0c808" : "#38bdf8"}" opacity="${istJetzt ? "1" : "0.75"}"><title>${x.y}: ${Math.round(x.v)} mm</title></rect>` +
-      `<text x="${(xx + (w - 8) / 2).toFixed(1)}" y="132" text-anchor="middle" font-size="9" fill="#64748b">${x.y.slice(2)}</text>`;
-  }).join("");
-  const schnittLinie = schnitt ? `<line x1="6" x2="466" y1="${(120 - (schnitt / maxV) * 110).toFixed(1)}" y2="${(120 - (schnitt / maxV) * 110).toFixed(1)}" stroke="#f0c808" stroke-dasharray="4 5" stroke-width="1"/><text x="468" y="${(123 - (schnitt / maxV) * 110).toFixed(1)}" font-size="9" fill="#f0c808">⌀</text>` : "";
-  box.innerHTML = `
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px">
-      <span style="font-size:1.6rem;font-weight:700;color:#38bdf8">${Math.round(summe)} mm</span>
-      <span style="color:#94a3b8">${aktuell} bisher (bis ${new Date().toLocaleDateString("de-LU", { day: "2-digit", month: "2-digit" })})</span>
-      ${schnitt ? `<span style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:2px 10px;border-radius:999px;font-weight:700">${summe > schnitt ? "+" : ""}${Math.round((summe / schnitt - 1) * 100)} % vs. Schnitt 1991–2020 (${Math.round(schnitt)} mm)</span>` : ""}
-    </div>
-    <svg viewBox="0 0 480 138" style="width:100%;height:auto">${balken}${schnittLinie}</svg>
-    <div style="display:flex;gap:14px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
-      ${letztes != null ? `<span>☝ Vorjahr (${aktuell - 1}): <b style="color:#e2e8f0">${Math.round(letztes)} mm</b></span>` : ""}
-      <span>💧 feuchtestes Jahr: <b style="color:#e2e8f0">${feucht} (${Math.round(Y[feucht])} mm)</b></span>
-      <span>🏕 trockenstes Jahr: <b style="color:#e2e8f0">${trocken} (${Math.round(Y[trocken])} mm)</b></span>
-    </div>
-    <div class="hint" style="font-size:.75rem;margin-top:4px">ERA5-Reanalysedaten (Open-Meteo Archiv), approximiert für Luxemburg-Stadt – Abweichung zu einer Stationsmessung möglich. Ein Abruf für 35 Jahre Tagesdaten, im Browser 3 Tage gecacht.</div>`;
+  const aktuell = String(new Date().getFullYear());
+  const voll = Object.keys(dat.years).filter(y => y < aktuell).map(Number);
+  const norma = voll.filter(y => y >= 1991 && y <= 2020);
+  // ---- Karte 1: Niederschlag ----
+  if (box) {
+    const Y = dat.years;
+    const schnitt = norma.length ? norma.reduce((s, y) => s + Y[y], 0) / norma.length : null;
+    const feucht = voll.reduce((a, b) => (Y[b] > Y[a] ? b : a));
+    const trocken = voll.reduce((a, b) => (Y[b] < Y[a] ? b : a));
+    const summe = Y[aktuell] || 0, letztes = Y[String(aktuell - 1)];
+    const liste = [];
+    for (let y = aktuell - 11; y <= Number(aktuell); y++) { const k = String(y); if (Y[k] != null) liste.push({ y: k, v: Y[k] }); }
+    const maxV = Math.max(...liste.map(x => x.v), schnitt || 0) * 1.08;
+    const balken = liste.map((x, i) => {
+      const w = 460 / liste.length, bh = Math.max(2, (x.v / maxV) * 110);
+      const xx = 10 + i * w, jetzt = x.y === aktuell;
+      return `<rect x="${xx.toFixed(1)}" y="${(120 - bh).toFixed(1)}" width="${(w - 8).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${jetzt ? "#f0c808" : "#38bdf8"}" opacity="${jetzt ? "1" : "0.75"}"><title>${x.y}: ${Math.round(x.v)} mm</title></rect><text x="${(xx + (w - 8) / 2).toFixed(1)}" y="132" text-anchor="middle" font-size="9" fill="#64748b">${x.y.slice(2)}</text>`;
+    }).join("");
+    const sl = schnitt ? `<line x1="6" x2="466" y1="${(120 - (schnitt / maxV) * 110).toFixed(1)}" y2="${(120 - (schnitt / maxV) * 110).toFixed(1)}" stroke="#f0c808" stroke-dasharray="4 5" stroke-width="1"/>` : "";
+    box.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px">
+        <span style="font-size:1.6rem;font-weight:700;color:#38bdf8">${Math.round(summe)} mm</span>
+        <span style="color:#94a3b8">${aktuell} bisher</span>
+        ${schnitt ? `<span style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:2px 10px;border-radius:999px;font-weight:700">${summe > schnitt ? "+" : ""}${Math.round((summe / schnitt - 1) * 100)} % vs. Schnitt 1991–2020 (${Math.round(schnitt)} mm)</span>` : ""}
+      </div>
+      <svg viewBox="0 0 480 138" style="width:100%;height:auto">${balken}${sl}</svg>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
+        ${letztes != null ? `<span>☝ Vorjahr: <b style="color:#e2e8f0">${Math.round(letztes)} mm</b></span>` : ""}
+        <span>💧 feuchtestes Jahr: <b style="color:#e2e8f0">${feucht} (${Math.round(Y[feucht])} mm)</b></span>
+        <span>🏕 trockenstes: <b style="color:#e2e8f0">${trocken} (${Math.round(Y[trocken])} mm)</b></span>
+      </div>
+      <div class="hint" style="font-size:.75rem;margin-top:4px">ERA5-Reanalysedaten (Open-Meteo Archiv) – ein Abruf für Regen und Temperatur, im Browser 3 Tage gecacht.</div>`;
+  }
+  // ---- Karte 2: Temperatur ----
+  if (tbox) {
+    const TY = dat.tyears || {};
+    const vollT = Object.keys(TY).filter(y => y < aktuell).map(Number);
+    if (!vollT.length) { tbox.innerHTML = `<div class="hint">Zu wenig Historie.</div>`; }
+    else {
+      const normaT = vollT.filter(y => y >= 1991 && y <= 2020);
+      const schnittT = normaT.length ? normaT.reduce((s, y) => s + TY[y], 0) / normaT.length : null;
+      const warm = vollT.reduce((a, b) => (TY[b] > TY[a] ? b : a));
+      const kalt = vollT.reduce((a, b) => (TY[b] < TY[a] ? b : a));
+      const mittel = TY[aktuell] || 0, letztesT = TY[String(aktuell - 1)];
+      const listeT = [];
+      for (let y = aktuell - 11; y <= Number(aktuell); y++) { const k = String(y); if (TY[k] != null) listeT.push({ y: k, v: TY[k] }); }
+      const basis = Math.min(...listeT.map(x => x.v), schnittT || 99) - 0.8;
+      const oben = Math.max(...listeT.map(x => x.v), schnittT || 0) + 0.4;
+      const balkenT = listeT.map((x, i) => {
+        const w = 460 / listeT.length, bh = Math.max(2, ((x.v - basis) / (oben - basis)) * 110);
+        const xx = 10 + i * w, jetzt = x.y === aktuell;
+        return `<rect x="${xx.toFixed(1)}" y="${(120 - bh).toFixed(1)}" width="${(w - 8).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${jetzt ? "#f0c808" : "#fb923c"}" opacity="${jetzt ? "1" : "0.8"}"><title>${x.y}: ${x.v.toFixed(1).replace(".", ",")} °C</title></rect><text x="${(xx + (w - 8) / 2).toFixed(1)}" y="132" text-anchor="middle" font-size="9" fill="#64748b">${x.y.slice(2)}</text>`;
+      }).join("");
+      const slT = schnittT ? `<line x1="6" x2="466" y1="${(120 - ((schnittT - basis) / (oben - basis)) * 110).toFixed(1)}" y2="${(120 - ((schnittT - basis) / (oben - basis)) * 110).toFixed(1)}" stroke="#f0c808" stroke-dasharray="4 5" stroke-width="1"/>` : "";
+      tbox.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px">
+          <span style="font-size:1.6rem;font-weight:700;color:#fb923c">${mittel.toFixed(1).replace(".", ",")} °C</span>
+          <span style="color:#94a3b8">${aktuell} bisher (Mittel Jan–heute)</span>
+          ${schnittT ? `<span style="background:#f0c80822;border:1px solid #f0c80866;color:#f0c808;padding:2px 10px;border-radius:999px;font-weight:700">${mittel >= schnittT ? "+" : ""}${(mittel - schnittT).toFixed(1).replace(".", ",")} °C vs. Schnitt 1991–2020 (${schnittT.toFixed(1).replace(".", ",")} °C)</span>` : ""}
+        </div>
+        <svg viewBox="0 0 480 138" style="width:100%;height:auto">${balkenT}${slT}</svg>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
+          ${letztesT != null ? `<span>☝ Vorjahr: <b style="color:#e2e8f0">${letztesT.toFixed(1).replace(".", ",")} °C</b></span>` : ""}
+          <span>🔥 wärmstes Jahr: <b style="color:#e2e8f0">${warm} (${TY[warm].toFixed(1).replace(".", ",")} °C)</b></span>
+          <span>❄️ kältestes: <b style="color:#e2e8f0">${kalt} (${TY[kalt].toFixed(1).replace(".", ",")} °C)</b></span>
+        </div>
+        <div class="hint" style="font-size:.75rem;margin-top:4px">Jahresmittel aus Tagesmitteln (ERA5) – das laufende Jahr ist noch unvollständig, wächst im 3-Tage-Takt nach. 2026er-Wert kann sich bis Jahresende noch ändern.</div>`;
+    }
+  }
 }
 
 function renderStrahlung() {
