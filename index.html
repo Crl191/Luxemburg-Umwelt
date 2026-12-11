@@ -957,10 +957,20 @@ window.addEventListener("resize",()=>{ if(document.getElementById("sky-canvas"))
 
 
 
+// Zentraler Erklär-Toggle: oeffnet die Erklärung und scrollt sanft dorthin,
+// damit bei hohen Karten (Rotliste, Wolfskarte) nichts "unsichtbar" aufklappt.
+window.toggleExp = (span) => {
+  const card = span.closest(".card");
+  const exp = card ? card.querySelector(".exp") : null;
+  if (!exp) return;
+  exp.classList.toggle("open");
+  if (exp.classList.contains("open")) exp.scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
+
 async function renderAstro() {
   const el = $("p-astro");
   if (!el) return;
-  const q = (exp) => `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>`;
+  const q = (exp) => `<span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span>`;
   const ex = (e) => `<div class="exp" style="text-align:left">${e}</div>`;
   const chip = (name, url) => `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
 
@@ -1575,7 +1585,7 @@ async function renderAstro() {
 
 function card(title, value, unit, b, hint, exp, amp, wm) {
   const badge = b ? `<span class="badge" style="background:${b.c}">${b.l}</span>` : "";
-  const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
+  const q = exp ? `<span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span>` : "";
   const ex = exp ? `<div class="exp">${exp}</div>` : "";
   const w = wm ? `<span class="wm">${wm}</span>` : "";
   return `<div class="card"><h3>${title} ${q}</h3><div class="big" style="color:${b ? b.c : "#e2e8f0"}">${value}${unit ? ` <span style="font-size:1rem;font-weight:400;color:#94a3b8">${unit}</span>` : ""}</div>${badge}${amp ? amp : ""}${hint ? `<div class="hint">${hint}</div>` : ""}${ex}${w}</div>`;
@@ -1744,7 +1754,7 @@ const weatherIcon = (code) => WCODES[code] || ["🌡️", "Wetter"];
 function gauge(title, value, max, b, sub, exp, amp, wm) {
   const frac = Math.min((value ?? 0) / max, 1);
   const R = 42, C = 2 * Math.PI * R;
-  const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
+  const q = exp ? `<span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span>` : "";
   const ex = exp ? `<div class="exp" style="text-align:left">${exp}</div>` : "";
   return `<div class="card" style="text-align:center"><h3>${title} ${q}</h3>
     <svg viewBox="0 0 100 78" style="width:120px;margin:6px auto;display:block">
@@ -1764,7 +1774,7 @@ function legendRow(bands, minV, maxV, unit) {
 }
 
 const chartCard = (title, inner, exp) => {
-  const q = exp ? `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>` : "";
+  const q = exp ? `<span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span>` : "";
   const ex = exp ? `<div class="exp" style="margin-top:8px">${exp}</div>` : "";
   return `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:8px">${title} ${q}</h3>${inner}${ex}</div>`;
 };
@@ -1912,7 +1922,7 @@ function render() {
     legendRow(AQI_BANDS, 0, 120, "") +
     chartCard("Europäischer AQI – Verlauf (7 Tage zurück, 3 Tage Prognose) · nachts schattiert", lineChart(hs.map(p => ({ t: p.t, v: p.aqi, now: p.now })), aqiB.c, "AQI", true), EXP.lesen + "<br><br>" + EXP.chartAqi) +
     chartCard("PM2.5 – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.pm25, now: p.now })), "#38bdf8", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartPm) +
-    `<div class="card" style="margin-bottom:12px"><h3>📊 PM2.5 – Jahresvergleich <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3><div id="aqyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen… (beim ersten Mal einige Sekunden)</p></div><div class="exp" style="text-align:left">${EXP.aqyear}</div></div>` +
+    `<div class="card" style="margin-bottom:12px"><h3>📊 PM2.5 – Jahresvergleich <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3><div id="aqyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen… (beim ersten Mal einige Sekunden)</p></div><div class="exp" style="text-align:left">${EXP.aqyear}</div></div>` +
     chartCard("NO₂ – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.no2, now: p.now })), "#a78bfa", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartNo2);
   $("p-aqi").innerHTML += `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
     <div style="margin-top:6px">${qChip("🌍 luftqualite.lu · amtlich", "https://luftqualite.lu")}${qChip("🇪🇺 EEA · Luftqualitätsindex", "https://airindex.eea.europa.eu/AQI/index.html")}${qChip("🏙️ IQAir · Echtzeit-Lüftqualität", "https://www.iqair.com/de/luxembourg")}</div>
@@ -2033,8 +2043,8 @@ function render() {
       <div class="hint" style="font-size:.75rem;margin-top:8px">Der Mondzyklus dauert 29,53 Tage; die Darstellung zeigt die beleuchtete Seite je Tagesmitte, lokal berechnet.</div></div>` +
     `<div class="sec">🌧️ Regen</div>` +
     chartCard("Niederschlag (mm) – nächste 48 Stunden", barChart(rain, "#38bdf8", "mm"), EXP.chartRain) +
-    `<div class="card" style="margin-bottom:12px"><h3>📊 Jahresniederschlag &amp; Jahresvergleich <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3><div id="rainyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div><div class="exp" style="text-align:left">${EXP.rainyear}</div></div>` +
-    `<div class="card" style="margin-bottom:12px"><h3>🌡️ Jahresmittel-Temperatur &amp; Vergleich <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3><div id="tempyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div><div class="exp" style="text-align:left">${EXP.tempyear}</div></div>` +
+    `<div class="card" style="margin-bottom:12px"><h3>📊 Jahresniederschlag &amp; Jahresvergleich <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3><div id="rainyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div><div class="exp" style="text-align:left">${EXP.rainyear}</div></div>` +
+    `<div class="card" style="margin-bottom:12px"><h3>🌡️ Jahresmittel-Temperatur &amp; Vergleich <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3><div id="tempyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div><div class="exp" style="text-align:left">${EXP.tempyear}</div></div>` +
     `<div class="card" style="margin-bottom:12px"><h3>🛰️ Regenradar &amp; Nowcast</h3><div id="nowcast" style="margin-top:10px"></div><div id="radar" style="margin-top:14px"></div></div>` +
     `<div class="sec">⚠️ Sicherheit</div>` +
     `<div class="card" style="margin-bottom:12px"><h3>Wetterwarnungen – nächste 48 Stunden</h3><div id="warnlist" style="margin-top:8px"></div></div>`;
@@ -2247,7 +2257,7 @@ function renderStrahlung() {
     <div class="grid" style="margin-bottom:12px">
       ${gauge("Gamma-Ortsdosisleistung", 0.1, 1, gb, "Typisch für Luxemburg: 0,05–0,2 µSv/h · BfS-Informationsschwelle 0,6 · Warnwert 1,0", EXP.gamma, ampel(0.2, 0.6, 1.0), "☢️")}
       <div class="card">
-        <h3>🧪 Beta-Strahlung – Laboranalysen (DRP) <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
+        <h3>🧪 Beta-Strahlung – Laboranalysen (DRP) <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
         <div class="hint" style="margin:6px 0;font-size:.85rem">Die <b>Division de la radioprotection</b> filtert wöchentlich Luft-Aerosole an den Stationen <b>Findel</b> und <b>Site Barblé</b> und misst die Proben im Labor (HpGe-Detektor). Aktuelle Werte aus dem DRP-Monatsbericht (Stand: Januar 2026):</div>
         <div style="display:grid;gap:8px;margin:10px 0">
           <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px">
@@ -2436,7 +2446,7 @@ async function renderRadiacodeLive() {
     } catch (e) { /* Spektrum optional */ }
     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
       <div class="card" style="text-align:center">
-        <h3>📡 RadiaCode – Live ☢️ <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3>
+        <h3>📡 RadiaCode – Live ☢️ <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
         <div style="font-size:2.6rem;font-weight:800;color:${b2.c};margin:10px 0 2px">${dose.toFixed(3).replace(".", ",")} <span style="font-size:1.1rem;font-weight:600">µSv/h</span></div>
         <div style="display:inline-block;background:${b2.c}22;border:1px solid ${b2.c}66;color:${b2.c};padding:3px 12px;border-radius:999px;font-size:.85rem">${b2.l}</div>
         <div class="hint" style="margin-top:10px">Zählrate: <b>${cps !== null && cps !== undefined ? cps.toFixed(1).replace(".", ",") : "–"} Imp/s</b> · Letzte Messung: <b>${ts}</b> (UTC)</div>
@@ -2497,7 +2507,7 @@ async function renderErde(force) {
   };
 
   const chip = (name, url) => `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
-  const q = (exp) => `<span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span>`;
+  const q = (exp) => `<span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span>`;
   const ex = (e) => `<div class="exp" style="text-align:left">${e}</div>`;
 
   const bebenBox = `<div id="beben-box" class="card" style="margin-bottom:12px">
