@@ -1818,7 +1818,7 @@ async function loadAll() {
     `&current=european_aqi,pm10,pm2_5,nitrogen_dioxide,ozone,carbon_monoxide,uv_index,dust,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen` +
     `&hourly=european_aqi,uv_index,pm2_5,pm10,nitrogen_dioxide,ozone&past_days=7&forecast_days=3&timezone=Europe%2FLuxembourg`;
   const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}` +
-    `&current=temperature_2m,apparent_temperature,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,weather_code` +
+    `&current=temperature_2m,apparent_temperature,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code` +
     `&hourly=precipitation,temperature_2m,wind_speed_10m,weather_code` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset&forecast_days=7&timezone=Europe%2FLuxembourg`;
   const [aqR, wR] = await Promise.all([getJSON(aqUrl, "Luft"), getJSON(wUrl, "Wetter")]);
@@ -1984,8 +1984,8 @@ function render() {
             return Math.floor(m / 60) + " h " + (m % 60) + " min";
           })(), null, null, "🌇")}
         ${card("🌡️ Gefühlte Temperatur", fmt(wc.apparent_temperature) + "°C", "", null, null, EXP.temp, null, "🤗")}
-        ${card("🧭 Windrichtung", dirName + " (" + fmt(windDir, 0) + "°)", "", null, null,
-          `<div style="display:inline-block;font-size:1.4rem;color:#38bdf8;transform:rotate(${(windDir ?? 0)}deg)">↑</div> Richtung, aus der der Wind kommt`, null, "🧭")}
+        ${card("🧭 Windrichtung", dirName + " · " + fmt(wc.wind_speed_10m) + " km/h", "", null, null,
+          `<div style="display:inline-block;font-size:1.4rem;color:#38bdf8;transform:rotate(${(windDir ?? 0)}deg)">↑</div> aus der der Wind kommt (${fmt(windDir, 0)}°) · Böen bis ${fmt(wc.wind_gusts_10m)} km/h`, null, "🧭")}
         ${card("🌙 " + moonName, moonIll + " %", "beleuchtet", null,
           `<div style="display:flex;gap:2px">${moonImg(new Date(), 64)}</div> Aktueller Mondstand – NASA-Rendering (SVS/LRO); lokal gezeichnete Ansicht als Ersatzbild`, null, "🌌")}
       </div>`
