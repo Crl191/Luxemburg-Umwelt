@@ -1726,7 +1726,7 @@ const EXP = {
   beta: "<b>Beta-Strahlung</b>: Elektronen-Teilchenstrahlung mit nur wenigen Metern Reichweite in Luft – deshalb nicht ortsfest messbar, sondern über Aerosol-Filter, die das Labor mit Tagen Verzögerung auswertet. Beryllium-7 ist ein natürlicher Botenstoff aus der hohen Atmosphäre (kosmische Strahlung) und liegt typisch bei 0,001–0,02 Bq/m³ mit jahreszeitlichem Rhythmus (Frühjahrshoch). Cs-137 stammt noch aus dem Tschernobyl-Fallout von 1986 und liegt seit Jahrzehnten stabil auf Spurenniveau; ein Anstieg wäre das frühe Warnsignal für einen neuen Unfall – genau dafür macht die DRP diese Messung jede Woche. Die Werte hier sind kuratiert (Stand: Januar 2026, DRP-Monatsbericht); der monatliche App-Check aktualisiert sie.",
   mydose: "<b>Dein RadiaCode 103 misst live:</b> Die Gamma-Ortsdosisleistung deines eigenen Detektors, minütlich aktualisiert, gespeichert auf deinem eigenen Server. Typischer Wert in Luxemburg: 0,05–0,2 µSv/h. Kurze Ausschläge sind Statistik (Radioaktivität ist ein Zufallsprozess), kein Grund zur Sorge.",
   myspectrum: "<b>Gamma-Spektrum:</b> Jeder Kanal entspricht einer Energie. Der markante Berg bei Kanal ~585 ist Kalium-40 (K-40, 1461 keV) – natürlicherweise in Boden und Baumaterial. Cs-137 (662 keV) stammt aus dem Tschernobyl-Fallout und ist seit 1986 stark abgeklungen, aber mit empfindlichen Spektrometern noch messbar. Die Peak-Lagen sind Näherungen auf Basis der Standard-Kalibrierung.",
-  beben: "<b>Erdbeben um Luxemburg:</b> Live-Daten der Kataloge von USGS und EMSC (offene APIs), Radius 500 km um Luxemburg, letzte 90 Tage. Luxemburg selbst ist erdbebenarm, aber die Eifel (Vulkangebiet), die Vogesen und das Rheingraben-System erzeugen regelmäßige kleine Beben – meist so schwach, dass sie niemand spürt. Magnitude (M) ist logarithmisch: M4 ist rund 10-mal stärker als M3. Ab etwa M4,5 in Fluchtiefe werden Beben in der Region spürbar. Längere Ladezeit oder ein stiller Katalog ist normal: die Region ist oft wochenlang völlig ruhig.",
+  beben: "<b>Erdbeben um Luxemburg:</b> Live-Daten der Kataloge von USGS, EMSC und GEOFON/GFZ (offene APIs), Radius 500 km um Luxemburg, letzte 90 Tage. Luxemburg selbst ist erdbebenarm, aber die Eifel (Vulkangebiet), die Vogesen und das Rheingraben-System erzeugen regelmäßige kleine Beben – meist so schwach, dass sie niemand spürt. Magnitude (M) ist logarithmisch: M4 ist rund 10-mal stärker als M3. Ab etwa M4,5 in Fluchtiefe werden Beben in der Region spürbar. Kleine Eifel-Beben (z. B. am Laacher See) tauchen oft nur im GEOFON-Katalog auf, USGS führt sie nicht. Längere Ladezeit oder ein stiller Katalog ist normal: die Region ist oft wochenlang völlig ruhig.",
   pegel: "<b>Flusspegel:</b> Die Administration de la gestion de l'eau (AGE) betreibt über 50 Messstationen an Sûre, Mosel, Our, Alzette & Co. Die Live-Graphen auf inondations.lu zeigen Wasserstand und Abfluss je Pegel. Schönes Zusammenspiel mit deiner Regenkurve im Verlauf: Starkregen im Einzugsgebiet lässt die Pegel oft erst 1–2 Tage später ansteigen.",
   baden: "<b>Badewasser-Qualität:</b> Luxemburgs Badegewässer gehören laut Europäischer Umweltagentur (EEA) zur europäischen Spitzengruppe: mindestens 90 % der Binnen-Badestellen sind „ausgezeichnet“, alle erfüllen die EU-Mindestanforderungen. Gemessen werden vor allem E. coli und intestinale Enterokokken (Hinweis auf fäkale Verunreinigung). Aktuelle Messwerte der Badestellen liefert baignade.lu des Gesundheitsministeriums.",
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
@@ -3066,6 +3066,26 @@ async function renderErde(force) {
         });
       }
     } catch (e2) { /* EMSC optional (CORS/Verfuegbarkeit) */ }
+    // GEOFON (GFZ Potsdam) als dritte Quelle - erfasst auch kleine Eifel-/Vogesen-Beben,
+    // die USGS und EMSC oft nicht listen (z.B. Laacher-See-Schwarmbeben).
+    try {
+      const r3 = await withTimeout("https://geofon.gfz-potsdam.de/fdsnws/event/1/query?format=geojson&latitude=" + ERDE_REF.lat + "&longitude=" + ERDE_REF.lon + "&maxradiuskm=400&starttime=" + start + "&orderby=time&limit=60", 12000);
+      if (r3.ok) {
+        const j3 = await r3.json();
+        (j3.features || []).forEach(f => {
+          const p = f.properties || {};
+          if (p.mag === null || p.mag === undefined) return;
+          evs.push({
+            mag: p.mag, place: p.place || "unbekannt",
+            depth: Math.round(f.geometry.coordinates[2] || 0), time: p.time,
+            url: p.url || "https://geofon.gfz-potsdam.de/eqinfo/list.php", src: "GEOFON",
+            dist: distKm(f.geometry.coordinates[1], f.geometry.coordinates[0]),
+          });
+        });
+      }
+    } catch (e3) { /* GEOFON optional */ }
+    // Dubletten zwischen den Katalogen entfernen (gleiches Beben, gleiche Minute)
+    evs = evs.filter((e, i, a) => a.findIndex(o => Math.abs(o.time - e.time) < 120000 && Math.abs(o.mag - e.mag) < 0.4) === i);
     evs = evs.filter(e => e.mag !== null && e.mag !== undefined && !isNaN(e.time)).sort((a, b) => b.time - a.time).slice(0, 14);
     const list = evs.map(e => {
       const b = bebenBadge(e.mag);
@@ -3081,7 +3101,7 @@ async function renderErde(force) {
     const maxM = evs.length ? Math.max(...evs.map(e => e.mag)) : null;
     box.innerHTML = `
       <h3>🌍 Erdbeben – 500 km um Luxemburg (90 Tage) ${q(EXP.beben)}</h3>
-      <div class="hint" style="margin:6px 0">${evs.length} Beben${maxM ? ", stärkstes: <b>M " + maxM.toFixed(1) + "</b>" : ""} – Quelle(n): USGS- und EMSC-Katalog${evs.length ? "" : " (EMSC nicht erreichbar)"}</div>
+      <div class="hint" style="margin:6px 0">${evs.length} Beben${maxM ? ", stärkstes: <b>M " + maxM.toFixed(1) + "</b>" : ""} – Quelle(n): USGS, EMSC und GEOFON${evs.length ? "" : " (alle Kataloge ohne Treffer)"}</div>
       ${evs.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.9rem">
         <thead><tr style="color:#64748b;text-align:left"><th style="padding:5px 8px">Stärke</th><th style="padding:5px 8px">Region</th><th style="padding:5px 8px">Entfernung/Tiefe</th><th style="padding:5px 8px">Zeit</th><th></th></tr></thead>
         <tbody>${list}</tbody></table></div>`
