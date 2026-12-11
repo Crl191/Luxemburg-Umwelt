@@ -2586,7 +2586,7 @@ async function renderErde(force) {
       <div class="hint" style="margin:6px 0">Art wählen, die Karte zeigt GBIF-Fundmeldungen seit 2020 in der Großregion. Status nach Roter Liste: <b style="color:#f87171">CR vom Aussterben bedroht</b> · <b style="color:#fb923c">EN stark gefährdet</b> · <b style="color:#f0c808">VU gefährdet</b> · <b style="color:#4ade80">NT potenziell gefährdet</b>.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0">
         <select id="rl-species" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:.9rem">
-          ${RL_SPECIES.map(s => `<option value="${s[0]}"${s[0] === "Canis lupus" ? " selected" : ""}>${s[1]}</option>`).join("")}
+          ${RL_SPECIES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join("")}
         </select>
         <span id="rl-badge" style="color:#94a3b8;font-size:.85rem"></span>
       </div>
@@ -2854,7 +2854,7 @@ async function renderErde(force) {
         }).addTo(map);
         window.rlMap = map;
       }
-      const sci = sel ? sel.value : "Canis lupus";
+      const sci = sel ? sel.value : RL_SPECIES[0][0];
       const meta = RL_SPECIES.find(s => s[0] === sci) || ["", "", "", ""];
       const stCol = { CR: "#f87171", EN: "#fb923c", VU: "#f0c808", NT: "#4ade80" }[meta[2]] || "#94a3b8";
       if (badge) badge.innerHTML = `<b style="color:${stCol}">${meta[2]}</b> – ${meta[3]}`;
