@@ -1724,6 +1724,7 @@ const EXP = {
   lesen: "<b>So liest du dieses Diagramm:</b> Die X-Achse zeigt die Zeit, die Y-Achse den Wert. <b>Dunkle Streifen</b> = Nachtstunden, <b>rote gestrichelte Linie „jetzt“</b> = aktueller Zeitpunkt, links davon 7 Tage Messung, rechts 3 Tage Prognose. Fahre/tippe auf Punkte, um exakte Werte zu sehen.",
   chartAqi: "<b>Was das Diagramm verrät:</b> Der Verlauf zeigt den Tagesrhythmus: niedriger am Morgen, Spitzen im Berufsverkehr (NO₂) und bei Sonne (O₃). Steigt die Kurve über die gelbe Zone (60), ist die Luft für Empfindliche belastend. Kanten im Verlauf kommen vom Modellraster.",
   chartPm: "<b>Was das Diagramm verrät:</b> Feinstaub fällt bei Regen und steigt bei windstillem Wetter. Eine Glockenform über mehrere Tage deutet auf eine Wetterlage mit schlechtem Luftaustausch hin; ein einzelner Nadel-Tipp meist auf Saharastaub.",
+  aqyear: "<b>PM2.5-Jahresvergleich:</b> Das Jahresmittel der Feinstaubbelastung (PM2.5) im Vergleich zur Vorjahren. Grüne gestrichelte Linie = WHO-Jahresrichtwert (5 µg/m³, seit 2021); die EU-Grenzwerte liegen deutlich höher. PM2.5 ist die gesundheitlich relevanteste Luftschadstoffgruppe – die Partikel sind so klein, dass sie bis in die Lungenbläschen und ins Blut gelangen. Typisch für Luxemburg-Stadt (Hintergrund, 11-km-Modellraster): Werte zwischen den Jahreszeiten schwankend, Jahresmittel meist im einstelligen bis niedrigen zweistelligen Bereich. Wichtig: Modellreanalyse (CAMS), keine amtliche Stationsmessung – dafür lückenlos seit 2016.",
   chartNo2: "<b>Was das Diagramm verrät:</b> NO₂ folgt dem Verkehr: zwei Buckel täglich, montags bis freitags am stärksten, am Wochenende deutlich flacher. Deshalb zeigt es auch, wie nahe dein Standort an einer stark befahrenen Straße liegt.",
   chartUv: "<b>Was das Diagramm verrät:</b> Der UV-Index folgt der Sonne: Null in der Nacht, Gipfel um die Mittagszeit, im Sommer höher als im Winter. Die Fläche unter der Kurve ist die Tagesdosis – für Hauttyp II reicht sie im Sommer oft schon in 15 Minuten zum Sonnenbrand.",
   chartRain: "<b>Was das Diagramm verrät:</b> Jeder Balken ist der Niederschlag einer Stunde, Vorhersage bis 48 h voraus. Die Balkenhöhe ist <b>wurzel-skaliert</b>: Auch feiner Regen (0,1–0,5 mm) bleibt gut sichtbar, ohne dass starke Schauer den Maßstab sprengen – die Zahl über dem Balken ist der exakte Wert in mm. Lange Linien am Boden bedeuten Trockenheit; Balken am Rand einer Front bedeuten: Regenschauer ist fast vorbei.",
@@ -1898,10 +1899,12 @@ function render() {
     legendRow(AQI_BANDS, 0, 120, "") +
     chartCard("Europäischer AQI – Verlauf (7 Tage zurück, 3 Tage Prognose) · nachts schattiert", lineChart(hs.map(p => ({ t: p.t, v: p.aqi, now: p.now })), aqiB.c, "AQI", true), EXP.lesen + "<br><br>" + EXP.chartAqi) +
     chartCard("PM2.5 – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.pm25, now: p.now })), "#38bdf8", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartPm) +
+    `<div class="card" style="margin-bottom:12px"><h3>📊 PM2.5 – Jahresvergleich <span class="q" onclick="this.closest('.card').querySelector('.exp').classList.toggle('open')" title="Erklärung anzeigen">?</span></h3><div id="aqyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen… (beim ersten Mal einige Sekunden)</p></div><div class="exp" style="text-align:left">${EXP.aqyear}</div></div>` +
     chartCard("NO₂ – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.no2, now: p.now })), "#a78bfa", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartNo2);
   $("p-aqi").innerHTML += `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
     <div style="margin-top:6px">${qChip("🌍 luftqualite.lu · amtlich", "https://luftqualite.lu")}${qChip("🇪🇺 EEA · Luftqualitätsindex", "https://airindex.eea.europa.eu/AQI/index.html")}${qChip("🏙️ IQAir · Echtzeit-Lüftqualität", "https://www.iqair.com/de/luxembourg")}</div>
     <div class="hint" style="margin-top:6px">Luftqualitätswerte: Open-Meteo (CAMS-Modell) · verbindliche Messwerte nur von den amtlichen Stellen.</div></div>`;
+  fillAqYear();
 
   const uvTip = (c.uv_index ?? 0) <= 2 ? "Kein Schutz nötig."
     : (c.uv_index ?? 0) <= 5 ? "Mittags Schatten suchen, bei empfindlicher Haut Sonnenschutz."
@@ -2132,6 +2135,77 @@ async function fillRainYear() {
         <div class="hint" style="font-size:.75rem;margin-top:4px">Jahresmittel aus Tagesmitteln (ERA5) – das laufende Jahr ist noch unvollständig, wächst im 3-Tage-Takt nach. 2026er-Wert kann sich bis Jahresende noch ändern.</div>`;
     }
   }
+}
+
+async function fillAqYear() {
+  const box = $("aqyear-box");
+  if (!box) return;
+  const KEY = "aqyear", HEUTE_ISO = new Date().toISOString().slice(0, 10);
+  const jahr = new Date().getFullYear();
+  let dat = null;
+  try { dat = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  const aqUrl = (von, bis) => "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=49.6116&longitude=6.1319&hourly=pm2_5&start_date=" + von + "&end_date=" + bis + "&timezone=Europe%2FLuxembourg";
+  const jahresMittel = async (von, bis) => {
+    const r = await fetch(aqUrl(von, bis));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    const T = j.hourly?.time || [], P = j.hourly?.pm2_5 || [];
+    const sum = {}, cnt = {};
+    for (let i = 0; i < T.length; i++) {
+      if (P[i] == null) continue;
+      const y = T[i].slice(0, 4);
+      sum[y] = (sum[y] || 0) + P[i]; cnt[y] = (cnt[y] || 0) + 1;
+    }
+    const erg = {};
+    for (const y of Object.keys(sum)) erg[y] = sum[y] / cnt[y];
+    return erg;
+  };
+  try {
+    if (!dat || !dat.years) {
+      // Erster Besuch: ein Abruf seit 2016, danach dauerhaft gecacht
+      const erg = await jahresMittel("2016-01-01", HEUTE_ISO);
+      dat = { v: 1, at: Date.now(), years: erg };
+    } else if ((Date.now() - dat.at) > 3 * 864e5) {
+      // Folgebesuche: nur das laufende Jahr aktualisieren (winziger Abruf)
+      const erg = await jahresMittel(jahr + "-01-01", HEUTE_ISO);
+      dat = { v: 1, at: Date.now(), years: Object.assign(dat.years, erg) };
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(dat)); } catch (e) {}
+  } catch (e) {
+    if (!dat || !dat.years) { box.innerHTML = `<div class="hint">Historische Luftqualitätsdaten momentan nicht erreichbar.</div>`; return; }
+  }
+  const Y = dat.years, aktuell = String(jahr);
+  const voll = Object.keys(Y).filter(y => y < aktuell).map(Number);
+  if (!voll.length) { box.innerHTML = `<div class="hint">Zu wenig Historie.</div>`; return; }
+  const mittel = Y[aktuell] || 0, letztes = Y[String(jahr - 1)];
+  const best = voll.reduce((a, b) => (Y[b] < Y[a] ? b : a));
+  const schlecht = voll.reduce((a, b) => (Y[b] > Y[a] ? b : a));
+  const schnitt5 = voll.filter(y => y >= jahr - 5).reduce((s, y) => s + Y[y], 0) / Math.max(1, voll.filter(y => y >= jahr - 5).length);
+  const liste = [];
+  for (let y = Math.min(...voll); y <= jahr; y++) { const k = String(y); if (Y[k] != null) liste.push({ y: k, v: Y[k] }); }
+  const basis = Math.min(...liste.map(x => x.v)) * 0.75;
+  const oben = Math.max(...liste.map(x => x.v)) * 1.05;
+  const balken = liste.map((x, i) => {
+    const w = 460 / liste.length, bh = Math.max(2, ((x.v - basis) / (oben - basis)) * 110);
+    const xx = 10 + i * w, jetzt = x.y === aktuell;
+    return `<rect x="${xx.toFixed(1)}" y="${(120 - bh).toFixed(1)}" width="${(w - 8).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${jetzt ? "#f0c808" : "#38bdf8"}" opacity="${jetzt ? "1" : "0.8"}"><title>${x.y}: ${x.v.toFixed(1).replace(".", ",")} µg/m³</title></rect><text x="${(xx + (w - 8) / 2).toFixed(1)}" y="132" text-anchor="middle" font-size="9" fill="#64748b">${x.y.slice(2)}</text>`;
+  }).join("");
+  const WHO = 5;
+  const sl = `<line x1="6" x2="466" y1="${(120 - ((WHO - basis) / (oben - basis)) * 110).toFixed(1)}" y2="${(120 - ((WHO - basis) / (oben - basis)) * 110).toFixed(1)}" stroke="#4ade80" stroke-dasharray="4 5" stroke-width="1.5"/><text x="468" y="${(123 - ((WHO - basis) / (oben - basis)) * 110).toFixed(1)}" font-size="9" fill="#4ade80" title="WHO-Jahresrichtwert">WHO</text>`;
+  box.innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px">
+      <span style="font-size:1.6rem;font-weight:700;color:#38bdf8">${mittel.toFixed(1).replace(".", ",")} µg/m³</span>
+      <span style="color:#94a3b8">${aktuell} bisher (Jahresmittel aus Stundenwerten)</span>
+      <span style="background:${mittel <= WHO ? "#4ade8022;border:1px solid #4ade8066;color:#4ade80" : "#f0c80822;border:1px solid #f0c80866;color:#f0c808"};padding:2px 10px;border-radius:999px;font-weight:700">${mittel <= WHO ? "✅ unter" : "⚠️ " + mittel.toFixed(1).replace(".", ",") + "/" + WHO + " – über"} WHO-Jahresrichtwert (5 µg/m³)</span>
+    </div>
+    <svg viewBox="0 0 480 138" style="width:100%;height:auto">${balken}${sl}</svg>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;color:#94a3b8;font-size:.8rem;margin-top:4px">
+      ${letztes != null ? `<span>☝ Vorjahr: <b style="color:#e2e8f0">${letztes.toFixed(1).replace(".", ",")} µg/m³</b></span>` : ""}
+      <span>✨ sauberstes Jahr: <b style="color:#e2e8f0">${best} (${Y[best].toFixed(1).replace(".", ",")})</b></span>
+      <span>🚨 schlechtestes: <b style="color:#e2e8f0">${schlecht} (${Y[schlecht].toFixed(1).replace(".", ",")})</b></span>
+      <span>5-Jahre-Schnitt: <b style="color:#e2e8f0">${schnitt5.toFixed(1).replace(".", ",")}</b></span>
+    </div>
+    <div class="hint" style="font-size:.75rem;margin-top:4px">CAMS-Modellreanalyse (Open-Meteo) – ein einmaliger Abruf seit 2016 im Browser gecacht; nur das laufende Jahr wird alle 3 Tage aktualisiert. Modellwerte, keine amtliche Messung.</div>`;
 }
 
 function renderStrahlung() {
