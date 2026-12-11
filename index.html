@@ -2606,7 +2606,7 @@ async function renderErde(force) {
       ${ex(EXP.flussampel)}
     </div>`;
 
-  el.innerHTML = bebenBox + karteCard + wolfCard + verdachtCard + rlCard + tickerCard + jagdCard + ampelCard + `
+  el.innerHTML = bebenBox + karteCard + wolfCard + verdachtCard + `<div id="wolfnews-box" style="display:none"></div>` + rlCard + tickerCard + jagdCard + ampelCard + `
     <div class="grid">
       <div class="card">
         <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
@@ -2921,6 +2921,34 @@ async function renderErde(force) {
     setTimeout(() => { try { window.wolfBanner(); } catch (e) {} }, 600);
     setInterval(() => { try { window.wolfBanner(); } catch (e) {} }, 30 * 60 * 1000);
   }
+  // Wolf-Nachrichten: taeglicher Medien-Scan (RTL, L'essentiel, Wort, Tageblatt) schreibt
+  // wolf-news.json ins Repo; die App laedt sie von derselben Domain und zeigt die Karte nur,
+  // wenn Treffer existieren (kein externer Abruf, kein CORS-Problem).
+  window.wolfNewsInit = async () => {
+    const box = $("wolfnews-box");
+    if (!box || box.dataset.loaded) return;
+    box.dataset.loaded = "1";
+    try {
+      const r = await withTimeout("wolf-news.json?t=" + Date.now(), 10000);
+      if (!r.ok) return;
+      const j = await r.json();
+      if (!j.items || !j.items.length) return;
+      box.style.display = "block";
+      const items = j.items.slice(0, 8).map(n =>
+        `<a href="${n.url}" target="_blank" rel="noreferrer" style="display:block;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px 12px;margin:6px 0;text-decoration:none">
+          <b style="color:#e2e8f0;font-size:.9rem">${n.title}</b><br>
+          <span style="color:#94a3b8;font-size:.78rem">${n.source} · ${(n.date || "").slice(0, 10)}</span>
+        </a>`).join("");
+      box.innerHTML = `<div class="card" style="margin-bottom:12px;border:1px solid #fdba7444">
+        <h3>📰 Wolf in den Nachrichten</h3>
+        <div class="hint" style="margin:6px 0">Luxemburger Medien (RTL, L'essentiel, Wort, Tageblatt), täglich automatisch durchsucht – dieser Tag brachte Treffer:</div>
+        ${items}
+        <div class="hint" style="font-size:.72rem;color:#64748b;margin-top:6px">Letzter Scan: ${j.updated || "unbekannt"} · Artikel öffnen in neuem Tab</div>
+      </div>`;
+    } catch (e) { /* Karte bleibt einfach weg */ }
+  };
+  setTimeout(() => { try { window.wolfNewsInit(); } catch (e) {} }, 700);
+
   // Wolf-Verdachtsmeldungen: live von inaturalist.lu (iNaturalist), inkl. unbestätigter
   // Vermutungen. Taxon-ID wird dynamisch aufgeloest (robuster als hart codiert).
   window.verdachtInit = async () => {
