@@ -256,6 +256,7 @@
 
   <div class="banner" id="banner"></div>
   <div class="banner" id="warnbox" style="background:#3b0d0d;border-color:#b91c1c;color:#fca5a5;display:none;margin-bottom:18px"></div>
+  <div class="banner" id="wolfbox" style="background:#2a1a0d;border-color:#fb923c;color:#fdba74;display:none;margin-bottom:18px;cursor:pointer" onclick="document.querySelector('.tab[data-p=&quot;p-erde&quot;]').click()"></div>
   <div class="statline"><span id="updated"></span><span id="autorefresh" style="display:none">⏳ Nächste Aktualisierung in <b id="countdown">5:00</b> Min.</span><button id="arToggle" onclick="toggleAutoRefresh()" style="font-size:.75rem;padding:4px 10px">⏸ Auto-Refresh: an</button></div>
 
   <div class="tabs" id="tabs"></div>
@@ -2823,6 +2824,39 @@ async function renderErde(force) {
       if (status) status.innerHTML = `⚠️ GBIF-Daten nicht ladbar (${e.message}). Mehr zur Art: <a href="https://www.gbif.org" target="_blank" rel="noreferrer" style="color:#7dd3fc">GBIF ↗</a>`;
     }
   };
+  // Wolf-Banner auf der Startseite: prueft regelmaessig GBIF auf frische Wolfsmeldungen
+  // in der Grossregion und zeigt oben einen Hinweis, wenn es Nachweise gibt.
+  window.wolfBanner = async () => {
+    const box = $("wolfbox");
+    try {
+      const url = "https://api.gbif.org/v1/occurrence/search?scientificName=Canis%20lupus&limit=300&hasCoordinate=true&hasGeospatialIssue=false" +
+        "&eventDate=2021-01-01," + GBIF_BBOX;
+      const r = await withTimeout(url, 15000);
+      if (!r.ok) return;
+      const j = await r.json();
+      const occ = (j.results || []).filter(o =>
+        o.occurrenceStatus !== "ABSENT" &&
+        !(/CAPTIVE|MANAGED/i).test(o.establishmentMeans || "") &&
+        o.eventDate);
+      const age = (d) => (Date.now() - new Date(d).getTime()) / (365.25 * 864e5);
+      const rec12 = occ.filter(o => age(o.eventDate.slice(0, 10)) <= 1).length;
+      const rec90 = occ.filter(o => (Date.now() - new Date(o.eventDate).getTime()) <= 90 * 864e5).length;
+      if (!box) return;
+      if (rec12 > 0) {
+        box.style.display = "block";
+        box.innerHTML = (rec90 > 0
+          ? `🐺 <b>Wolf gemeldet:</b> ${rec12} Nachweis${rec12 === 1 ? "" : "se"} in der Großregion (letzte 12 Monate), davon <b>${rec90} in den letzten 90 Tagen</b> – Details in der Wolf-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`
+          : `🐺 <b>Wölfe in der Region:</b> ${rec12} Nachweis${rec12 === 1 ? "" : "se"} in der Großregion (letzte 12 Monate) – Wolf-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`) +
+          ` <span style="color:#94a3b8;font-size:.8rem">Quelle: GBIF, alle 30 Min. geprüft</span>`;
+      } else {
+        box.style.display = "none";
+      }
+    } catch (e) { /* Banner still lassen, kein Fehler-Banner fuer Wolf-Lagen */ }
+  };
+  if (!window.wolfBannerTimer) { window.wolfBannerTimer = true;
+    setTimeout(() => { try { window.wolfBanner(); } catch (e) {} }, 600);
+    setInterval(() => { try { window.wolfBanner(); } catch (e) {} }, 30 * 60 * 1000);
+  }
   // Naturist-Ticker: neueste Wildtier-Sichtungen aus Luxemburg von naturistit.lu
   // (naturmusee-Plattform auf iNaturalist-Basis; offene API, CORS-faehig).
   window.tickerInit = async () => {
@@ -2856,6 +2890,8 @@ async function renderErde(force) {
   setTimeout(() => { if (!erdeTabVisible()) return; try { window.wolfInit(); } catch (e) {} }, 120);
   setTimeout(() => { if (!erdeTabVisible()) return; try { window.rlInit(); window.bindRlSelect(); } catch (e) {} }, 260);
   setTimeout(() => { try { window.tickerInit(); window.tickerDone = true; } catch (e) {} }, 400);
+  // Naturist-Ticker alle 15 Minuten frisch laden (reine DOM-Aktualisierung, keine Leaflet-Karte)
+  if (!window.tickerTimer) { window.tickerTimer = true; setInterval(() => { try { window.tickerInit(); } catch (e) {} }, 15 * 60 * 1000); }
 
   // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
   // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
