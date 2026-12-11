@@ -2821,8 +2821,9 @@ async function renderErde(force) {
       if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${occ.length}</b> Wolf-Nachweise seit 2021 in der Großregion · <b style="color:#fb923c">${recent}</b> davon in den letzten 12 Monaten · <a href="https://www.gbif.org/species/Canis%20lupus" target="_blank" rel="noreferrer" style="color:#7dd3fc">GBIF-Register ↗</a>`;
       if (listEl) listEl.innerHTML = "<b style='color:#e2e8f0'>Neueste Meldungen:</b> " + occ.slice(0, 6).map(o =>
         `<span title="${o.loc}" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:3px 10px;border-radius:999px;font-size:.8rem;margin:3px 3px 0 0">${o.date} · ${o.loc.slice(0, 28)}</span>`).join("");
-      const lats = occ.map(o => o.lat), lons = occ.map(o => o.lon);
-      if (occ.length > 1) map.fitBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { padding: [18, 18], maxZoom: 8 });
+      // Startblick bleibt auf Luxemburg (Anforderung): kein Auto-Refit auf
+      // die gesamte Punktwolke - Grossregions-Funde sind per Zoom erreichbar.
+      map.fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [12, 12] });
     } catch (e) {
       if (status) status.innerHTML = `⚠️ GBIF-Wolfsdaten nicht ladbar (${e.message}). Live-Karte mit Bürgermeldungen: <a href="https://wolfssichtungen.de/" target="_blank" rel="noreferrer" style="color:#7dd3fc">wolfssichtungen.de ↗</a>`;
       const m = $("wolf-map"); if (m && !m._leaflet_id) m.innerHTML = `<div style="padding:20px;color:#94a3b8">Karte nicht verfügbar (${e.message}).</div>`;
@@ -2870,8 +2871,7 @@ async function renderErde(force) {
       });
       const recent = pts.filter(o => age(o.date) <= 1).length;
       if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${pts.length}</b> Fundmeldungen seit 2020 · <b style="color:#fb923c">${recent}</b> aus den letzten 12 Monaten · <a href="https://www.gbif.org/species/${encodeURIComponent(sci)}" target="_blank" rel="noreferrer" style="color:#7dd3fc">Art bei GBIF ↗</a>`;
-      const lats = pts.map(o => o.lat), lons = pts.map(o => o.lon);
-      if (pts.length > 1) map.fitBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { padding: [18, 18], maxZoom: 8 });
+      map.fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [12, 12] });
     } catch (e) {
       if (status) status.innerHTML = `⚠️ GBIF-Daten nicht ladbar (${e.message}). Mehr zur Art: <a href="https://www.gbif.org" target="_blank" rel="noreferrer" style="color:#7dd3fc">GBIF ↗</a>`;
     }
