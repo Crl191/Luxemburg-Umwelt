@@ -1711,6 +1711,7 @@ const EXP = {
   baden: "<b>Badewasser-Qualität:</b> Luxemburgs Badegewässer gehören laut Europäischer Umweltagentur (EEA) zur europäischen Spitzengruppe: mindestens 90 % der Binnen-Badestellen sind „ausgezeichnet“, alle erfüllen die EU-Mindestanforderungen. Gemessen werden vor allem E. coli und intestinale Enterokokken (Hinweis auf fäkale Verunreinigung). Aktuelle Messwerte der Badestellen liefert baignade.lu des Gesundheitsministeriums.",
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
   wolf: "<b>Wolfs-Sichtungen:</b> Die Karte zeigt Wolf-Nachweise (Canis lupus) aus dem internationalen Biodiversitätsregister <b>GBIF</b>, in dem Museen, Behörden und Forschungsprojekte weltweit ihre Funddaten zusammenführen – für Luxemburg fließen die offiziellen Meldungen (u. a. über das naturmusée) ebenfalls ein. Abgedeckt ist die Großregion (ca. 300 km um Luxemburg: Luxemburg, Ostbelgien, Saarland/Rheinland-Pfalz, Lothringen und die Vogesen) seit 2021. <b>Orange</b> = Meldung innerhalb der letzten 12 Monate, hell = älter. Wichtig: GBIF ist ein wissenschaftliches Register, kein Echtzeit-Ticker – Meldungen erscheinen oft erst Wochen oder Monate nach der Sichtung. Für aktuelle Bürger-Meldungen gibt es die verlinkte Live-Karte wolfssichtungen.de; einzelne Einträge dort sind nicht amtlich geprüft.",
+  naturist: "<b>Naturist-Ticker:</b> naturistit.lu ist die offizielle Citizen-Science-Plattform des naturmusée für Luxemburg (technische Basis: iNaturalist). Jede*r kann dort Tier- und Pflanzenbeobachtungen mit Foto melden, die Community bestimmt die Art. Der Ticker hier zeigt die neuesten <b>Wildtier-Sichtungen der letzten 14 Tage</b> aus Luxemburg, frisch aus der Plattform – mit Foto, Artname und Datum, verlinkt zur Original-Meldung. Die Fotos gehören den Meldenden, hier nur verkleinert angezeigt. Für Meldungen seltener oder geschützter Arten gilt: Fundort nicht verraten, Tiere nicht stören.",
   rota: "<b>Bedrohte Tierarten:</b> Die Karte zeigt Fundmeldungen ausgewählter Rotliste-Arten der Großregion aus dem <b>GBIF</b>-Register (seit 2020, ca. 300 km um Luxemburg). Luxemburg führt eigene Rote Listen (Grundlage: EU-Naturschutzrichtlinien und IUCN-Kriterien), herausgegeben u. a. vom naturmusée. Die Status-Kurzzeichen: <b>CR</b> = vom Aussterben bedroht (critically endangered), <b>EN</b> = stark gefährdet, <b>NT</b> = potenziell gefährdet (near threatened), <b>VU</b> = gefährdet. Fundpunkte bedeuten nicht automatisch eine dauerhafte Population: Wölfe und Luchse streichen hunderte Kilometer, der Feldhamster wird bei Helmstal ausgewildert, und manche Meldungen sind Einzeltiere auf Wanderschaft. Art im Dropdown wählen – die Karte lädt die Funde frisch aus GBIF.",
   jagd: "<b>Treibjagden („Battues“):</b> Die Naturverwaltung (ANF) veröffentlicht angekündigte Treibjagden als amtlichen Karten-Layer auf geoportail.lu (Saison etwa November bis 31. Januar, Datenbasis: Angaben der Jagdpächter). Das direkte Einbetten der Flächen in diese App würde einen Geoportail-API-Schlüssel erfordern, den das Katasteramt (ACT) nur auf formelle Anfrage und servergebunden vergibt – deshalb führt der große Button direkt zum offiziellen Kartenviewer mit vorausgewähltem Jagd-Layer. Ausnahmen, die <b>nicht</b> veröffentlicht werden: Bewegungsjagden mit bis zu 12 Schützen und kurzfristig (<15 Tage) organisierte Schwarzwild-Jagden. Der Wald bleibt an Jagdtagen auf eigene Gefahr zugänglich, das absichtliche Stören der Jagd ist verboten. Die Rechtsgrundlage ist die Großherzogliche Verordnung vom 13. März 2015 über Sicherheitsmaßnahmen bei der Jagd.",
   flussampel: "<b>Fluss-Ampel (amtliche Messwerte):</b> Die Wasserwirtschaft (AGE) veröffentlicht die gemessenen Wasserstände aller Pegelstationen über die offizielle Héichwaasser-API (heichwaasser.lu), aktualisiert alle 15 Minuten. Die Ampel nutzt genau die <b>amtlichen Alarmstufen-Schwellen</b> je Station: <b>🟢 Grün</b> = Wasserstand unter Stufe 1 (alles normal), <b>🟡 Gelb</b> = Stufe 1 erreicht (Vorsicht, Wasser steigt in kritische Bereiche – aktuelle Lagen auf inondations.lu prüfen), <b>🔴 Rot</b> = Stufe 2 erreicht (Hochwasser-Alarmierung, offizielle Verlautbarungen beachten). Der Pfeil zeigt die Tendenz seit der letzten Messung (steigend/gleich/fallend). Zeitangaben der API gelten ganzjährig in Winterzeit (WET).",
@@ -2536,6 +2537,16 @@ async function renderErde(force) {
     ["Hyla arborea", "🐸 Laubfrosch", "VU", "Kletterkünstler in Feuchtgebieten; dank Wiederansiedlung wieder häufiger in Luxemburg"]
   ];
 
+  const tickerCard = `
+    <div class="card" style="margin-bottom:12px;border:1px solid #a78bfa44">
+      <h3>🎥 Naturist-Ticker – neueste Wildtier-Sichtungen ${q(EXP.naturist)}</h3>
+      <div class="hint" style="margin:6px 0">Live-Meldungen der letzten <b>14 Tage</b> aus Luxemburg, direkt von der naturmusée-Plattform <b>naturistit.lu</b> (Citizen Science). Neueste zuerst – Foto anklicken öffnet die Original-Meldung.</div>
+      <div id="ticker-status" style="color:#94a3b8;font-size:.8rem;margin:8px 0"><span class="spin">🔄</span> Live-Sichtungen werden geladen…</div>
+      <div id="ticker-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:10px 0"></div>
+      <div>${chip("🎥 naturistit.lu · Plattform", "https://naturistit.lu")}${chip("📷 Selbst eine Beobachtung melden", "https://naturistit.lu/observations/new")}</div>
+      ${ex(EXP.naturist)}
+    </div>`;
+
   const rlCard = `
     <div class="card" style="margin-bottom:12px;border:1px solid #4ade8044">
       <h3>🦔 Bedrohte Tierarten – Rotliste-Funde ${q(EXP.rota)}</h3>
@@ -2573,7 +2584,7 @@ async function renderErde(force) {
       ${ex(EXP.flussampel)}
     </div>`;
 
-  el.innerHTML = bebenBox + karteCard + wolfCard + rlCard + jagdCard + ampelCard + `
+  el.innerHTML = bebenBox + karteCard + wolfCard + rlCard + tickerCard + jagdCard + ampelCard + `
     <div class="grid">
       <div class="card">
         <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
@@ -2806,8 +2817,39 @@ async function renderErde(force) {
       if (status) status.innerHTML = `⚠️ GBIF-Daten nicht ladbar (${e.message}). Mehr zur Art: <a href="https://www.gbif.org" target="_blank" rel="noreferrer" style="color:#7dd3fc">GBIF ↗</a>`;
     }
   };
+  // Naturist-Ticker: neueste Wildtier-Sichtungen aus Luxemburg von naturistit.lu
+  // (naturmusee-Plattform auf iNaturalist-Basis; offene API, CORS-faehig).
+  window.tickerInit = async () => {
+    const status = $("ticker-status"); const listEl = $("ticker-list");
+    try {
+      const d1 = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+      const url = "https://api.inaturalist.org/v1/observations?lat=49.815&lng=6.13&radius=45" +
+        "&iconic_taxa=Animalia&photos=true&d1=" + d1 + "&order=desc&order_by=observed_on&per_page=60";
+      const r = await withTimeout(url, 15000);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const obs = (j.results || []).filter(o => o && (o.species_guess || (o.taxon && o.taxon.name)));
+      if (!obs.length) throw new Error("keine aktuellen Sichtungen");
+      const img = (o) => (o.photos && o.photos[0] && (o.photos[0].square_url || o.photos[0].url)) ||
+        (o.taxon && o.taxon.default_photo && (o.taxon.default_photo.square_url || o.taxon.default_photo.url)) || "";
+      const nm = (o) => o.species_guess || (o.taxon && (o.taxon.common_name && o.taxon.common_name.name || o.taxon.name)) || "Unbestimmt";
+      listEl.innerHTML = obs.slice(0, 18).map(o => {
+        const src = img(o);
+        return `<a href="${o.uri || "https://naturistit.lu/observations"}" target="_blank" rel="noreferrer" style="display:block;text-decoration:none;background:#1e293b;border:1px solid #334155;border-radius:10px;overflow:hidden">
+          ${src ? `<img src="${src}" alt="${nm(o)}" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block" onerror="this.style.display='none'">` : ""}
+          <div style="padding:6px 8px"><b style="color:#e2e8f0;font-size:.8rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm(o)}</b>
+          <span style="color:#94a3b8;font-size:.72rem">${(o.observed_on || "").slice(0, 10)}${o.place_guess ? " · " + o.place_guess.slice(0, 22) : ""}</span></div>
+        </a>`;
+      }).join("");
+      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${obs.length}</b> Wildtier-Sichtungen der letzten 14 Tage (naturistit.lu / iNaturalist, 45 km um Luxemburg-Stadt)`;
+    } catch (e) {
+      if (status) status.innerHTML = `⚠️ Live-Ticker nicht ladbar (${e.message}). Direkt zur Plattform: <a href="https://naturistit.lu" target="_blank" rel="noreferrer" style="color:#7dd3fc">naturistit.lu ↗</a>`;
+      if (listEl) listEl.innerHTML = "";
+    }
+  };
   setTimeout(() => { try { window.wolfInit(); } catch (e) {} }, 120);
   setTimeout(() => { try { window.rlInit(); const s = $("rl-species"); if (s) s.onchange = () => window.rlInit(); } catch (e) {} }, 260);
+  setTimeout(() => { try { window.tickerInit(); } catch (e) {} }, 400);
 
   // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
   // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
