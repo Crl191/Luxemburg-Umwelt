@@ -2618,6 +2618,11 @@ async function renderErde(force) {
       </div>
     </div>`;
 
+  // Nur initialisieren, wenn der Erde-Tab wirklich sichtbar ist (sonst rendert
+  // Leaflet mit Null-Groesse und die Marker stehen spaeter ausserhalb des Rahmens).
+  const erdeTabVisible = () => { const p = document.querySelector(".panel.active"); return !!p && p.id === "p-erde"; };
+  window.bindRlSelect = () => { const s = $("rl-species"); if (s && !s.dataset.bound) { s.dataset.bound = "1"; s.onchange = () => window.rlInit(); } };
+
   // Interaktive Karte: Leaflet mit Treibjagd-WMS-Overlay + Pegel-Stationen
   // Karte erst initialisieren, wenn der Tab sichtbar ist (sonst rechnet Leaflet
   // mit Null-Groesse und rahmt Luxemburg falsch ein). Aufgeruf via Tab-Klick.
@@ -2724,6 +2729,7 @@ async function renderErde(force) {
     try {
       if (typeof L === "undefined") throw new Error("Leaflet nicht geladen (CDN blockiert?)");
       const map = L.map("wolf-map", { zoomControl: true, attributionControl: true }).fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [20, 20] });
+      window.wolfMap = map;
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18, attribution: "© OpenStreetMap-Mitwirkende · Wolfsdaten: GBIF"
       }).addTo(map);
@@ -2847,9 +2853,9 @@ async function renderErde(force) {
       if (listEl) listEl.innerHTML = "";
     }
   };
-  setTimeout(() => { try { window.wolfInit(); } catch (e) {} }, 120);
-  setTimeout(() => { try { window.rlInit(); const s = $("rl-species"); if (s) s.onchange = () => window.rlInit(); } catch (e) {} }, 260);
-  setTimeout(() => { try { window.tickerInit(); } catch (e) {} }, 400);
+  setTimeout(() => { if (!erdeTabVisible()) return; try { window.wolfInit(); } catch (e) {} }, 120);
+  setTimeout(() => { if (!erdeTabVisible()) return; try { window.rlInit(); window.bindRlSelect(); } catch (e) {} }, 260);
+  setTimeout(() => { try { window.tickerInit(); window.tickerDone = true; } catch (e) {} }, 400);
 
   // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
   // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
@@ -3106,6 +3112,15 @@ $("tabs").addEventListener("click", (e) => {
         if (!window.erdeMapTouched) window.erdeFitLux();
       }, 80);
     }
+    // Wolf-, Rotliste- und Ticker-Karten: beim ersten Oeffnen initialisieren,
+    // danach nur Groesse nachziehen (Leaflet initialisiert sonst mit 0 Pixeln)
+    setTimeout(() => {
+      if (typeof window.wolfInit === "function" && !window.wolfMap) window.wolfInit();
+      else if (window.wolfMap) window.wolfMap.invalidateSize();
+      if (typeof window.rlInit === "function" && !window.rlMap) { window.rlInit(); window.bindRlSelect(); }
+      else if (window.rlMap) window.rlMap.invalidateSize();
+      if (typeof window.tickerInit === "function" && !window.tickerDone) { window.tickerDone = true; window.tickerInit(); }
+    }, 90);
   }
 });
 $("p-wetter").classList.add("active");
