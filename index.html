@@ -1878,6 +1878,16 @@ window.rcAlterText = function () {
   return "live";
 };
 
+// Uebersichtskacheln sind tab-gebunden: jede Kachel (data-tab) erscheint nur
+// auf dem Tab, zu dem sie thematisch gehoert. Ohne data-tab: immer sichtbar.
+window.topcardsTab = function () {
+  const p = document.querySelector(".panel.active");
+  const active = p ? p.id : null;
+  document.querySelectorAll("#topcards [data-tab]").forEach(el => {
+    el.style.display = (!active || el.dataset.tab === active) ? "contents" : "none";
+  });
+};
+
 function rcTopCard() {
   const d = window.rcDose;
   const ok = typeof d === "number";
@@ -1904,11 +1914,12 @@ function render() {
   window.CUR = c; // aktuelle Werte global fuer das Warn-Popup-System
   refreshWarns();
   $("topcards").innerHTML =
-    gauge("Europäischer AQI", c.european_aqi ?? 0, 120, aqiB, "GD-AQI: PM2.5, PM10, NO₂, O₃", EXP.aqi, ampel(c.european_aqi, 40, 60), "🏙️") +
-    gauge("UV-Index", c.uv_index ?? 0, 12, uvB, "Solare UV-Belastung", EXP.uv, ampel(c.uv_index, 3, 7), "☀️") +
-    card(wi[0] + " " + wi[1], fmt(wc.temperature_2m) + "°C", "", null, "Gefühlt wie im Freien · Wind " + fmt(wc.wind_speed_10m) + " km/h", EXP.temp) +
-    card("Wind", fmt(wc.wind_speed_10m), "km/h", null, "10 m über Grund", EXP.wind, null, "🌬️") +
-    '<div style="display:contents" id="rc-topcard">' + rcTopCard() + "</div>";
+    '<div style="display:contents" data-tab="p-aqi">' + gauge("Europäischer AQI", c.european_aqi ?? 0, 120, aqiB, "GD-AQI: PM2.5, PM10, NO₂, O₃", EXP.aqi, ampel(c.european_aqi, 40, 60), "🏙️") + "</div>" +
+    '<div style="display:contents" data-tab="p-uv">' + gauge("UV-Index", c.uv_index ?? 0, 12, uvB, "Solare UV-Belastung", EXP.uv, ampel(c.uv_index, 3, 7), "☀️") + "</div>" +
+    '<div style="display:contents" data-tab="p-wetter">' + card(wi[0] + " " + wi[1], fmt(wc.temperature_2m) + "°C", "", null, "Gefühlt wie im Freien · Wind " + fmt(wc.wind_speed_10m) + " km/h", EXP.temp) + "</div>" +
+    '<div style="display:contents" data-tab="p-wetter">' + card("Wind", fmt(wc.wind_speed_10m), "km/h", null, "10 m über Grund", EXP.wind, null, "🌬️") + "</div>" +
+    '<div style="display:contents" id="rc-topcard" data-tab="p-strahlung">' + rcTopCard() + "</div>";
+  window.topcardsTab();
 
   const pollutants = card("PM2.5", fmt(c.pm2_5), "µg/m³", null, "Feinstaub < 2,5 µm", EXP.pm25, ampel(c.pm2_5, 10, 25), "🌫️") +
     card("PM10", fmt(c.pm10), "µg/m³", null, "Feinstaub < 10 µm", EXP.pm10, ampel(c.pm10, 20, 45), "💨") +
@@ -3278,6 +3289,7 @@ $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " act
 $("tabs").addEventListener("click", (e) => {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === e.target));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === e.target.dataset.p));
+  if (window.topcardsTab) window.topcardsTab();
   if (e.target.dataset.p === "p-erde") {
     renderErde(false);
     // Karte erst jetzt initialisieren (Panel ist sichtbar -> korrekte Groesse, Luxemburg passt genau)
@@ -3302,6 +3314,7 @@ $("tabs").addEventListener("click", (e) => {
   }
 });
 $("p-wetter").classList.add("active");
+if (window.topcardsTab) window.topcardsTab();
 $("loc").addEventListener("change", loadAll);
 const REFRESH_MS = 5 * 60 * 1000;
 let arTimer = null, cdTimer = null, nextAt = 0;
