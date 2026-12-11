@@ -1855,12 +1855,20 @@ function qChip(name, url) {
   return `<a href="${url}" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">${name} ↗</a>`;
 }
 
+window.rcAlterText = function () {
+  if (!window.rcTs) return "live";
+  const aMin = Math.round((Date.now() - new Date(window.rcTs + ":00Z").getTime()) / 60000);
+  if (aMin >= 90) return "letzter Wert vor " + (aMin / 60).toFixed(0) + " Std \u2013 Sync/Detektor gerade nicht aktiv?";
+  if (aMin >= 10) return "letzter Wert vor " + aMin + " Min \u2013 Sync/Detektor gerade nicht aktiv?";
+  return "live";
+};
+
 function rcTopCard() {
   const d = window.rcDose;
   const ok = typeof d === "number";
   return card("Strahlung", ok ? d.toFixed(2).replace(".", ",") : "–", "µSv/h",
-    ok ? doseBadge(d) : { c: "#64748b", l: "warte auf Detektor" },
-    ok ? "RadiaCode · dein eigener Detektor, live" : "Detektor-Daten kommen mit dem nächsten Server-Sync",
+    ok ? doseBadge(d) : { c: "#64748b", l: "warte auf Detektor-Daten" },
+    ok ? "RadiaCode · dein eigener Detektor · " + window.rcAlterText() : "Noch kein Wert abgerufen – wird automatisch jede Minute erneut versucht",
     EXP.gamma, ampel(ok ? d : null, 0.2, 0.6), "☢️");
 }
 
@@ -2293,6 +2301,7 @@ function renderStrahlung() {
       </div>
     </div>`;
   renderRadiacodeLive();
+  if (!window.rcTimer) window.rcTimer = setInterval(renderRadiacodeLive, 60000); // 1x/Min vom eigenen Server
 }
 
 /* ===== Mein RadiaCode: Live-Dosisrate + Spektrum vom eigenen Detektor ===== */
@@ -2408,7 +2417,7 @@ async function renderRadiacodeLive() {
     }
     const last = rows[0]; // neuester Eintrag (API liefert DESC)
     const dose = last[1], cps = last[2], ts = last[0];
-    window.rcDose = dose; refreshWarns(); // Popup, falls Strahlung erhoeht
+    window.rcDose = dose; window.rcTs = ts; refreshWarns(); // Popup, falls Strahlung erhoeht
     const rcTop = $("rc-topcard"); if (rcTop) rcTop.innerHTML = rcTopCard(); // Uebersichtskarte mit Live-Wert fuellen
     const b2 = doseBadge(dose);
     let specHtml = "";
