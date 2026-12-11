@@ -1713,6 +1713,7 @@ const EXP = {
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
   wolf: "<b>Wolfs-Sichtungen:</b> Die Karte zeigt Wolf-Nachweise (Canis lupus) aus dem internationalen Biodiversitätsregister <b>GBIF</b>, in dem Museen, Behörden und Forschungsprojekte weltweit ihre Funddaten zusammenführen – für Luxemburg fließen die offiziellen Meldungen (u. a. über das naturmusée) ebenfalls ein. Abgedeckt ist die Großregion (ca. 300 km um Luxemburg: Luxemburg, Ostbelgien, Saarland/Rheinland-Pfalz, Lothringen und die Vogesen) seit 2021. <b>Orange</b> = Meldung innerhalb der letzten 12 Monate, hell = älter. Wichtig: GBIF ist ein wissenschaftliches Register, kein Echtzeit-Ticker – Meldungen erscheinen oft erst Wochen oder Monate nach der Sichtung. Für aktuelle Bürger-Meldungen gibt es die verlinkte Live-Karte wolfssichtungen.de; einzelne Einträge dort sind nicht amtlich geprüft.",
   naturist: "<b>Naturist-Ticker:</b> naturistit.lu ist die offizielle Citizen-Science-Plattform des naturmusée für Luxemburg (technische Basis: iNaturalist). Jede*r kann dort Tier- und Pflanzenbeobachtungen mit Foto melden, die Community bestimmt die Art. Der Ticker hier zeigt die neuesten <b>Wildtier-Sichtungen der letzten 14 Tage</b> aus Luxemburg, frisch aus der Plattform – mit Foto, Artname und Datum, verlinkt zur Original-Meldung. Die Fotos gehören den Meldenden, hier nur verkleinert angezeigt. Für Meldungen seltener oder geschützter Arten gilt: Fundort nicht verraten, Tiere nicht stören.",
+  verdacht: "<b>Wolf-Verdachtsmeldungen:</b> Diese Liste fragt live die Bürger-Plattform <b>naturistit.lu</b> (naturmusée, iNaturalist-Basis) ab – dort erscheinen Meldungen innerhalb von Minuten, auch als bloße Vermutung: Jede*r kann ein Foto hochladen, ohne Artkenntnis. <b>„? unbestätigt“</b> bedeutet: Die Community hat die Artbestimmung noch nicht abgesichert (kann also auch ein Hund, Schakal oder eine Hauskatze sein). <b>„✓ bestätigt“</b> bedeutet: Die Bestimmung wurde von der Community geprüft – aber auch das ist kein amtlicher Wolfsnachweis. Für offizielle, wissenschaftlich geprüfte Nachweise gilt weiterhin die GBIF-Wolfskarte darüber; amtliche Verdachtsmeldungen gehören ins Meldeformular des naturmusée.",
   rota: "<b>Bedrohte Tierarten:</b> Die Karte zeigt Fundmeldungen ausgewählter Rotliste-Arten der Großregion aus dem <b>GBIF</b>-Register (seit 2020, ca. 300 km um Luxemburg). Luxemburg führt eigene Rote Listen (Grundlage: EU-Naturschutzrichtlinien und IUCN-Kriterien), herausgegeben u. a. vom naturmusée. Die Status-Kurzzeichen: <b>CR</b> = vom Aussterben bedroht (critically endangered), <b>EN</b> = stark gefährdet, <b>NT</b> = potenziell gefährdet (near threatened), <b>VU</b> = gefährdet. Fundpunkte bedeuten nicht automatisch eine dauerhafte Population: Wölfe und Luchse streichen hunderte Kilometer, der Feldhamster wird bei Helmstal ausgewildert, und manche Meldungen sind Einzeltiere auf Wanderschaft. Art im Dropdown wählen – die Karte lädt die Funde frisch aus GBIF.",
   jagd: "<b>Treibjagden („Battues“):</b> Die Naturverwaltung (ANF) veröffentlicht angekündigte Treibjagden als amtlichen Karten-Layer auf geoportail.lu (Saison etwa November bis 31. Januar, Datenbasis: Angaben der Jagdpächter). Das direkte Einbetten der Flächen in diese App würde einen Geoportail-API-Schlüssel erfordern, den das Katasteramt (ACT) nur auf formelle Anfrage und servergebunden vergibt – deshalb führt der große Button direkt zum offiziellen Kartenviewer mit vorausgewähltem Jagd-Layer. Ausnahmen, die <b>nicht</b> veröffentlicht werden: Bewegungsjagden mit bis zu 12 Schützen und kurzfristig (<15 Tage) organisierte Schwarzwild-Jagden. Der Wald bleibt an Jagdtagen auf eigene Gefahr zugänglich, das absichtliche Stören der Jagd ist verboten. Die Rechtsgrundlage ist die Großherzogliche Verordnung vom 13. März 2015 über Sicherheitsmaßnahmen bei der Jagd.",
   flussampel: "<b>Fluss-Ampel (amtliche Messwerte):</b> Die Wasserwirtschaft (AGE) veröffentlicht die gemessenen Wasserstände aller Pegelstationen über die offizielle Héichwaasser-API (heichwaasser.lu), aktualisiert alle 15 Minuten. Die Ampel nutzt genau die <b>amtlichen Alarmstufen-Schwellen</b> je Station: <b>🟢 Grün</b> = Wasserstand unter Stufe 1 (alles normal), <b>🟡 Gelb</b> = Stufe 1 erreicht (Vorsicht, Wasser steigt in kritische Bereiche – aktuelle Lagen auf inondations.lu prüfen), <b>🔴 Rot</b> = Stufe 2 erreicht (Hochwasser-Alarmierung, offizielle Verlautbarungen beachten). Der Pfeil zeigt die Tendenz seit der letzten Messung (steigend/gleich/fallend). Zeitangaben der API gelten ganzjährig in Winterzeit (WET).",
@@ -2548,6 +2549,16 @@ async function renderErde(force) {
       ${ex(EXP.naturist)}
     </div>`;
 
+  const verdachtCard = `
+    <div class="card" style="margin-bottom:12px;border:1px solid #fb923c44">
+      <h3>🔍 Wolf-Verdachtsmeldungen – live von naturistit ${q(EXP.verdacht)}</h3>
+      <div class="hint" style="margin:6px 0">Frische Wolf-Meldungen der Bürger-Plattform <b>naturistit.lu</b> (letzte 60 Tage, Luxemburg + 80 km Umfeld) – deutlich schneller als amtliche Register. <b style="color:#fbbf24">? unbestätigt = Vermutung</b> · <b style="color:#4ade80">✓ bestätigt = Community-geprüft</b> · kein amtlicher Nachweis.</div>
+      <div id="verdacht-status" style="color:#94a3b8;font-size:.8rem;margin:8px 0"><span class="spin">🔄</span> Live-Verdachtsmeldungen werden geladen…</div>
+      <div id="verdacht-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0"></div>
+      <div>${chip("📝 Wolf vermutet? Amtlich melden (naturmusée)", "https://www.mnhn.lu/wolf/")}${chip("🔍 Selbst bei naturistit melden", "https://naturistit.lu/observations/new")}</div>
+      ${ex(EXP.verdacht)}
+    </div>`;
+
   const rlCard = `
     <div class="card" style="margin-bottom:12px;border:1px solid #4ade8044">
       <h3>🦔 Bedrohte Tierarten – Rotliste-Funde ${q(EXP.rota)}</h3>
@@ -2585,7 +2596,7 @@ async function renderErde(force) {
       ${ex(EXP.flussampel)}
     </div>`;
 
-  el.innerHTML = bebenBox + karteCard + wolfCard + rlCard + tickerCard + jagdCard + ampelCard + `
+  el.innerHTML = bebenBox + karteCard + wolfCard + verdachtCard + rlCard + tickerCard + jagdCard + ampelCard + `
     <div class="grid">
       <div class="card">
         <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
@@ -2876,6 +2887,56 @@ async function renderErde(force) {
     setTimeout(() => { try { window.wolfBanner(); } catch (e) {} }, 600);
     setInterval(() => { try { window.wolfBanner(); } catch (e) {} }, 30 * 60 * 1000);
   }
+  // Wolf-Verdachtsmeldungen: live von naturistit.lu (iNaturalist), inkl. unbestätigter
+  // Vermutungen. Taxon-ID wird dynamisch aufgeloest (robuster als hart codiert).
+  window.verdachtInit = async () => {
+    const status = $("verdacht-status"); const listEl = $("verdacht-list");
+    try {
+      let taxonId = window.wolfTaxonId;
+      if (!taxonId) {
+        const rt = await withTimeout("https://api.inaturalist.org/v1/taxa?q=Canis%20lupus", 12000);
+        if (!rt.ok) throw new Error("HTTP " + rt.status);
+        const jt = await rt.json();
+        const tx = (jt.results || []).find(t => t.name === "Canis lupus");
+        if (!tx) throw new Error("Taxon nicht gefunden");
+        taxonId = window.wolfTaxonId = tx.id;
+      }
+      const d1 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+      const url = "https://api.inaturalist.org/v1/observations?taxon_id=" + taxonId +
+        "&lat=49.815&lng=6.13&radius=80&d1=" + d1 + "&order=desc&order_by=observed_on&per_page=40";
+      const r = await withTimeout(url, 15000);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const obs = j.results || [];
+      if (!obs.length) {
+        if (status) status.innerHTML = `✅ Aktuell keine Wolf-Meldungen auf naturistit.lu (letzte 60 Tage, 80 km um Luxemburg-Stadt) – sobald jemand ein Foto meldet, erscheint es hier innerhalb von Minuten.`;
+        if (listEl) listEl.innerHTML = "";
+        return;
+      }
+      const img = (o) => (o.photos && o.photos[0] && (o.photos[0].square_url || o.photos[0].url)) || "";
+      listEl.innerHTML = obs.slice(0, 12).map(o => {
+        const best = o.quality_grade === "research";
+        const bc = best ? "#4ade80" : "#fbbf24";
+        const bl = best ? "✓ bestätigt" : "? unbestätigt";
+        const src = img(o);
+        const nm = (o.taxon && (o.taxon.preferred_common_name || o.taxon.name)) || "Wolf?";
+        return `<a href="${o.uri || "https://naturistit.lu"}" target="_blank" rel="noreferrer" style="display:block;text-decoration:none;background:#1e293b;border:1px solid #334155;border-radius:10px;overflow:hidden">
+          ${src ? `<img src="${src}" alt="${nm}" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block" onerror="this.style.display='none'">` : ""}
+          <div style="padding:6px 8px"><b style="color:#e2e8f0;font-size:.8rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nm}</b>
+          <span style="display:inline-block;margin:2px 0;border:1px solid ${bc}66;background:${bc}22;color:${bc};padding:1px 8px;border-radius:999px;font-size:.68rem">${bl}</span><br>
+          <span style="color:#94a3b8;font-size:.72rem">${(o.observed_on || "").slice(0, 10)}${o.place_guess ? " · " + o.place_guess.slice(0, 20) : ""}</span></div>
+        </a>`;
+      }).join("");
+      const unbest = obs.filter(o => o.quality_grade !== "research").length;
+      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${obs.length}</b> Wolf-Meldungen der letzten 60 Tage auf naturistit.lu, davon <b style="color:#fbbf24">${unbest} unbestätigt</b> und <b style="color:#4ade80">${obs.length - unbest} Community-geprüft</b> – kein amtlicher Nachweis`;
+    } catch (e) {
+      if (status) status.innerHTML = `⚠️ Live-Verdachtsmeldungen nicht ladbar (${e.message}). Direkt zur Plattform: <a href="https://naturistit.lu" target="_blank" rel="noreferrer" style="color:#7dd3fc">naturistit.lu ↗</a>`;
+      if (listEl) listEl.innerHTML = "";
+    }
+  };
+  setTimeout(() => { try { window.verdachtInit(); window.verdachtDone = true; } catch (e) {} }, 500);
+  if (!window.verdachtTimer) { window.verdachtTimer = true; setInterval(() => { try { window.verdachtInit(); } catch (e) {} }, 15 * 60 * 1000); }
+
   // Naturist-Ticker: neueste Wildtier-Sichtungen aus Luxemburg von naturistit.lu
   // (naturmusee-Plattform auf iNaturalist-Basis; offene API, CORS-faehig).
   window.tickerInit = async () => {
