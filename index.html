@@ -3087,12 +3087,28 @@ async function renderErde(force) {
     // Dubletten zwischen den Katalogen entfernen (gleiches Beben, gleiche Minute)
     evs = evs.filter((e, i, a) => a.findIndex(o => Math.abs(o.time - e.time) < 120000 && Math.abs(o.mag - e.mag) < 0.4) === i);
     evs = evs.filter(e => e.mag !== null && e.mag !== undefined && !isNaN(e.time)).sort((a, b) => b.time - a.time).slice(0, 14);
+    // Tektonik-Kurzinfos je Herkunftsregion (Suche im Ortsnamen, erst passender Treffer gewinnt)
+    const TEKTONIK = [
+      { k: ["eifel", "laacher", "kruft", "maar", "vulkaneifel", "andernach", "mayen"], t: "Osteifel-Vulkangebiet: aktives Magmasystem unter dem Laacher-See-Gebiet; Schwarmbeben zeugen von aufsteigendem Magma, kein Ausbruch in Sicht" },
+      { k: ["vogtland", "boehmen", "böhmen", "luby", "klingenthal", "plauen", "chomutov", "karlovy"], t: "Vogtland/Nordwestböhmen: klassisches Erdbebenschwarm-Gebiet, Ursache umstritten (Magmaprozesse in der Kruste), tritt seit Jahrhunderten auf" },
+      { k: ["rheingraben", "rhine graben", "oberrhein", "alsace", "elsass", "vogesen", "vosges", "strasbourg", "strasburg", "colmar", "mulhouse", "karlsruhe", "baden"], t: "Oberrheingraben: aktiver Grabenbruch, um 0,5 mm/Jahr auseinanderdriftend; Vogesen und Schwarzwald sind die Abbruchsflanken" },
+      { k: ["alpen", "alps", "innsbruck", "tirol", "tyrol", "switzerland", "schweiz", "suisse", "wallis", "valais", "karnten", "kärnten", "salzburg", "bayern"], t: "Alpen: Stoßzone, in der Afrika gegen Europa drückt; Beben meist in 5–20 km Tiefe entlang von Störungen im aufgestapelten Gebirgsbau" },
+      { k: ["belgium", "belgique", "belgien", "hainaut", "mons", "charleroi", "brabant", "namur", "liege", "lüttich", "luttich"], t: "Belgien: alte Störungszonen des Brabant-Massivs; im Hainaut zusätzlich Beben durch einstürzenden Altbergbau" },
+      { k: ["netherlands", "nederland", "groningen", "limburg", "maastricht", "holland", "noord-brabant"], t: "Niederlande: im Groninger Feld durch Gasförderung induzierte Beben; in Süd-Limburg Randlage der Brabant-Störungen" },
+      { k: ["nordsee", "north sea", "ärmelkanal", "channel", "dogger", "jutland", "dänemark", "denmark"], t: "Nordsee/Ärmelkanal: passiver Kontinentalrand, Restspannungen aus der Eiszeit und alte Störzonen, Beben selten und schwach" },
+      { k: ["schwarzwald", "black forest", "freiburg", "offenburg"], t: "Schwarzwald: Grabenflanke des Oberrheingrabens; Entlastungsbeben der alten Kristallin-Masse" },
+    ];
+    const tekto = (place) => {
+      const p = (place || "").toLowerCase();
+      const f = TEKTONIK.find(x => x.k.some(w => p.includes(w)));
+      return f ? f.t : "Regionale Krustenspannung entlang alter Störungszonen – Details beim Quellen-Link";
+    };
     const list = evs.map(e => {
       const b = bebenBadge(e.mag);
       const ago = Math.round((Date.now() - e.time) / 864e5);
       return `<tr>
         <td style="padding:5px 8px"><b style="color:${b.c}">M ${e.mag.toFixed(1)}</b></td>
-        <td style="padding:5px 8px">${e.place.replace(/^.* of /, "")}</td>
+        <td style="padding:5px 8px">${e.place.replace(/^.* of /, "")}<br><span style="color:#64748b;font-size:.72rem">⛰️ ${tekto(e.place)}</span></td>
         <td style="padding:5px 8px;color:#94a3b8">${e.dist} km Luftlinie · ${e.depth} km tief</td>
         <td style="padding:5px 8px;color:#94a3b8">${ago === 0 ? "heute" : ago + " T."}</td>
         <td style="padding:5px 8px"><a href="${e.url}" target="_blank" rel="noreferrer" style="color:#7dd3fc">${e.src} ↗</a></td>
