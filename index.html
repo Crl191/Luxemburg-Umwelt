@@ -256,7 +256,7 @@
 
   <div class="banner" id="banner"></div>
   <div class="banner" id="warnbox" style="background:#3b0d0d;border-color:#b91c1c;color:#fca5a5;display:none;margin-bottom:18px"></div>
-  <div class="banner" id="wolfbox" style="background:#2a1a0d;border-color:#fb923c;color:#fdba74;display:none;margin-bottom:18px;cursor:pointer" onclick="document.querySelector('.tab[data-p=&quot;p-erde&quot;]').click()"></div>
+  <div class="banner" id="wolfbox" style="background:#0d1f0d;border-color:#4ade80;color:#86efac;display:none;margin-bottom:18px;cursor:pointer" onclick="document.querySelector('.tab[data-p=&quot;p-erde&quot;]').click()"></div>
   <div class="statline"><span id="updated"></span><span id="autorefresh" style="display:none">⏳ Nächste Aktualisierung in <b id="countdown">5:00</b> Min.</span><button id="arToggle" onclick="toggleAutoRefresh()" style="font-size:.75rem;padding:4px 10px">⏸ Auto-Refresh: an</button></div>
 
   <div class="tabs" id="tabs"></div>
@@ -2845,9 +2845,9 @@ async function renderErde(force) {
       if (rec12 > 0) {
         box.style.display = "block";
         box.innerHTML = (rec90 > 0
-          ? `🐺 <b>Wolf gemeldet:</b> ${rec12} Nachweis${rec12 === 1 ? "" : "se"} in der Großregion (letzte 12 Monate), davon <b>${rec90} in den letzten 90 Tagen</b> – Details in der Wolf-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`
-          : `🐺 <b>Wölfe in der Region:</b> ${rec12} Nachweis${rec12 === 1 ? "" : "se"} in der Großregion (letzte 12 Monate) – Wolf-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`) +
-          ` <span style="color:#94a3b8;font-size:.8rem">Quelle: GBIF, alle 30 Min. geprüft</span>`;
+          ? `🐺🎉 <b>Willkommens-Nachricht:</b> Wölfe sind in der Großregion unterwegs – <b>${rec12}</b> Nachweis${rec12 === 1 ? "" : "se"} in den letzten 12 Monaten, davon <b>${rec90} ganz frisch</b> (90 Tage). Ein Naturschutz-Erfolg direkt vor der Haustür! Wolfs-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`
+          : `🐺 <b>Schöne Nachricht:</b> <b>${rec12}</b> Wolf-Nachweis${rec12 === 1 ? "" : "se"} in der Großregion (letzte 12 Monate) – der Wolf ist zurück, ein Erfolg für die wilde Natur. Wolfs-Karte im Tab <b>🌍 Erde &amp; Wasser</b> (Klick hier).`) +
+          ` <span style="color:#94a3b8;font-size:.8rem">Quelle: GBIF, alle 30 Min. geprüft · Wölfe meiden Menschen – Begegnungen sind selten und harmlos</span>`;
       } else {
         box.style.display = "none";
       }
