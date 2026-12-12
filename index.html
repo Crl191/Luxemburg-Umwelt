@@ -1277,6 +1277,47 @@ async function renderAstro() {
       </svg>
       <div style="color:#94a3b8;font-size:.75rem">Position aus dem aktuellen Datum berechnet (Frühjahrsäquinoktium = Startpunkt, Blick vom Nordpol aus, Lauf gegen den Uhrzeigersinn). Umlauf 365,25 Tage – die Erde wandert pro Tag knapp 1° weiter. Jahres-Fixpunkte als graue Marker.</div>
     </div>`);
+    // Planeten-Bahnbild: heliozentrische Positionen aller 8 Planeten aus Bahnelsmenten berechnet
+    // (JPL-Naeherungselemente, gueltig 1800-2050, Fehler < 1-2 Grad - fuer eine Bahnbild-Karte ausreichend)
+    const JD = heute.getTime() / 864e5 + 2440587.5;
+    const T = (JD - 2451545.0) / 36525; // Jahrhunderte seit J2000
+    const PLANETEN_EL = [
+      { n: "Merkur", c: "#b8b8b8", a: 0.38710, e: 0.20563, L: 252.25032350, dL: 149472.67411175, w: 77.45779628 },
+      { n: "Venus", c: "#fcd34d", a: 0.72333, e: 0.00677, L: 181.97990951, dL: 58517.81560260, w: 131.60246718 },
+      { n: "Erde", c: "#38bdf8", a: 1.00000, e: 0.01671, L: 100.46413571, dL: 35999.37244981, w: 102.93768193 },
+      { n: "Mars", c: "#f87171", a: 1.52368, e: 0.09340, L: -4.55343205, dL: 19140.29934243, w: -23.94364259 },
+      { n: "Jupiter", c: "#fdba74", a: 5.20260, e: 0.04849, L: 34.39664051, dL: 3034.74612775, w: 14.72847983 },
+      { n: "Saturn", c: "#e7c27d", a: 9.55491, e: 0.05551, L: 49.95424423, dL: 1222.49362201, w: 92.59887831 },
+      { n: "Uranus", c: "#93c5fd", a: 19.21845, e: 0.04630, L: 313.23218436, dL: 428.48202785, w: 170.95427630 },
+      { n: "Neptun", c: "#60a5fa", a: 30.11039, e: 0.00899, L: -55.12019406, dL: 218.45945325, w: 44.96476227 },
+    ];
+    const PLAN_SKALA = (a) => 24 * Math.sqrt(a); // Anzeige-Radius gestaucht (Wurzel-Skala), sonst passt Neptun nicht
+    const ZXY = (wRad, R) => [160 + R * Math.cos(wRad), 160 - R * Math.sin(wRad)]; // Blick vom Nordpol: gegen den Uhrzeigersinn
+    const planeten = PLANETEN_EL.map(p => {
+      let M = ((p.L + p.dL * T - p.w) % 360 + 360) % 360; // mittlere Anomalie
+      const lam = (M + p.w + 2 * p.e * Math.sin(M * Math.PI / 180)) % 360; // ekliptikale Laenge (Naeherung)
+      return { ...p, lam, R: PLAN_SKALA(p.a) };
+    });
+    const pSvg = planeten.map(p => {
+      const [x, y] = ZXY(p.lam * Math.PI / 180, p.R);
+      const grosz = p.n === "Erde";
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${grosz ? 5.5 : 4}" fill="${p.c}" stroke="${grosz ? "#e0f2fe" : "none"}" stroke-width="1.2"/>` +
+        `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" fill="${p.c}" font-size="9"${grosz ? ' font-weight="700"' : ""}>${p.n}</text>`;
+    }).join("");
+    const bahnSvg = planeten.map(p => `<circle cx="160" cy="160" r="${p.R.toFixed(1)}" fill="none" stroke="#1e293b" stroke-width="1"${p.n === "Erde" ? ' stroke-dasharray="3 5"' : ""}/>`).join("");
+    teile.push(`<div style="border:1px solid #263449;border-radius:12px;padding:8px 12px;margin:6px 0">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+        <span style="font-weight:600">🪐 Planeten-Bahnbild – Positionen live</span>
+        <b style="color:#7dd3fc">Stand: ${heute.toLocaleDateString("de-LU", { day: "2-digit", month: "long", year: "numeric" })}</b>
+      </div>
+      <svg viewBox="0 0 320 320" style="width:100%;max-width:360px;margin:6px auto;display:block" role="img" aria-label="Sonnensystem von oben mit aktuellen Planetenpositionen">
+        ${bahnSvg}
+        <circle cx="160" cy="160" r="10" fill="url(#sonneG)"/>
+        <text x="160" y="163" text-anchor="middle" font-size="9" fill="#7c2d12">☀</text>
+        ${pSvg}
+      </svg>
+      <div style="color:#94a3b8;font-size:.75rem">Blick von oben (Nordpol), Lauf gegen den Uhrzeigersinn. Positionen aus JPL-Bahnelementen berechnet (Genauigkeit ±1–2°) – Erde gestrichelt hervorgehoben. Bahnradien wurzelgestaucht, sonst würde Neptun aus dem Bild laufen. Für Auf-/Untergangszeiten und Himmelsrichtung am Luxemburger Himmel: Teleskop-Timing unten in diesem Tab.</div>
+    </div>`);
     box.innerHTML = teile.join("");
   })();
 
