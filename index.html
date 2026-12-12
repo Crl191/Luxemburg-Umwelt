@@ -2695,13 +2695,14 @@ function spectrumSvg(channels, counts, logMode) {
   peaks.forEach((pk, i) => {
     const px = X(pk.keV / keVch);
     if (px < padL || px > w - padR - 8) return;
-    const end = px > w - padR - (mob ? 170 : 200);
+    const end = px > w - padR - (mob ? 110 : 200);
     const tx = end ? px - 8 : px + 8;
     const anchor = end ? "end" : "start";
-    const dy = (i % 2) * (fsP + fsS + 10);
+    // Handy: nur der Nuclid-Name (kurz, gestaffelt, keine Ueberlappung); Details per Antippen (Tooltip)
+    const dy = (i % 2) * (fsP + 10);
     marks += `<line x1="${px.toFixed(1)}" y1="${padT - 6}" x2="${px.toFixed(1)}" y2="${h - padB}" stroke="${pk.col}" stroke-dasharray="4 4" opacity=".55"/>` +
-      `<text x="${tx.toFixed(1)}" y="${(padT + dy).toFixed(1)}" fill="${pk.col}" font-size="${fsP}" font-weight="700" text-anchor="${anchor}">${pk.name} · ${pk.keV}</text>` +
-      `<text x="${tx.toFixed(1)}" y="${(padT + dy + fsS + 4).toFixed(1)}" fill="${pk.col}" font-size="${fsS}" opacity=".85" text-anchor="${anchor}">${pk.info}</text>`;
+      `<text x="${tx.toFixed(1)}" y="${(padT + dy).toFixed(1)}" fill="${pk.col}" font-size="${fsP}" font-weight="700" text-anchor="${anchor}">${mob ? pk.name : pk.name + " · " + pk.keV}</text>` +
+      (mob ? "" : `<text x="${tx.toFixed(1)}" y="${(padT + dy + fsS + 4).toFixed(1)}" fill="${pk.col}" font-size="${fsS}" opacity=".85" text-anchor="${anchor}">${pk.info}</text>`);
   });
   // Unsichtbare Hover-Punkte an jedem 5. Bin: Energie + Impulse ablesen
   let dots = "";
