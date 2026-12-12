@@ -2638,9 +2638,9 @@ window.rcSpecInit = function (root) {
 };
 
 function spectrumSvg(channels, counts) {
-  const mob = window.innerWidth < 700; // Handy: kompakte Zeichnung, ganz ohne Scrollen sichtbar
-  const w = mob ? 560 : 1000, h = mob ? 300 : 320, padL = mob ? 58 : 68, padR = mob ? 14 : 24, padT = mob ? 34 : 32, padB = 36;
-  const fsA = mob ? 26 : 20, fsK = mob ? 23 : 18.5, fsP = mob ? 26 : 20; // Achsenwerte / keV-Marken / Peak-Labels
+  const mob = window.innerWidth < 700;
+  const w = mob ? 560 : 1000, h = mob ? 340 : 360, padL = mob ? 68 : 82, padR = mob ? 14 : 24, padT = mob ? 58 : 62, padB = 44;
+  const fsA = mob ? 26 : 20, fsK = mob ? 23 : 18.5, fsP = mob ? 25 : 19, fsS = mob ? 20 : 15.5;
   const nch = channels.length || 1024;
   const keVch = 2.5; // Standard-Kalibrierung: 1 Kanal ≈ 2,5 keV
   const bins = 250, per = Math.max(1, Math.ceil(nch / bins));
@@ -2656,45 +2656,65 @@ function spectrumSvg(channels, counts) {
   let d = "", area = "";
   pts.forEach((p) => { d += (d ? " L" : "M") + X(p.ch).toFixed(1) + " " + Y(p.v).toFixed(1); });
   area = d + ` L${X(pts[pts.length - 1].ch).toFixed(1)} ${h - padB} L${X(0).toFixed(1)} ${h - padB} Z`;
-  const fmtV = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1).replace(".", ","));
-  // Zaehl-Achse links: fuenf beschriftete Stufen
+  const fmtV = (v) => { const q = Math.round(v); return q >= 1000 ? q.toLocaleString("de-DE") : String(q); };
+  // Zaehl-Achse links: fuenf beschriftete Stufen mit Tausenderpunkt
   const axis = [1, 0.75, 0.5, 0.25, 0].map(k => {
     const v = k * mx, y = Y(v);
-    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-dasharray="3 5"/>
-      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="${fsA}" text-anchor="end">${fmtV(v)}</text>`;
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-dasharray="3 5"/>` +
+      `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="${fsA}" text-anchor="end">${fmtV(v)}</text>`;
   }).join("");
   // Energie-Achse unten: keV-Marken alle 500
   let eAxis = "";
   for (let keV = 0; keV <= nch * keVch; keV += 500) {
     const px = X(keV / keVch);
     if (px < padL - 2 || px > w - padR + 2) continue;
-    eAxis += `<text x="${px.toFixed(1)}" y="${h - 8}" fill="#94a3b8" font-size="${fsK}" text-anchor="middle">${keV}</text>`;
+    eAxis += `<text x="${px.toFixed(1)}" y="${h - 14}" fill="#94a3b8" font-size="${fsK}" text-anchor="middle">${keV}</text>`;
   }
-  eAxis += `<text x="${w - padR}" y="${h - 22}" fill="#64748b" font-size="17.5" text-anchor="end" font-style="italic">Energie in keV →</text>`;
-  // Marker fuer bekannte Peaks
-  const mark = (keV, label, col) => {
-    const px = X(keV / keVch);
-    if (px > w - padR - 20 || px < padL) return "";
-    return `<line x1="${px.toFixed(1)}" y1="${padT - 6}" x2="${px.toFixed(1)}" y2="${h - padB}" stroke="${col}" stroke-dasharray="4 4" opacity=".6"/>
-      <text x="${(px + 4).toFixed(1)}" y="${padT + 2}" fill="${col}" font-size="${fsP}" font-weight="700">${label}</text>`;
-  };
+  eAxis += `<text x="${(w - padR) / 2}" y="${h - 1}" fill="#64748b" font-size="${fsS + 1}" text-anchor="middle" font-style="italic">Gamma-Energie in keV →</text>`;
+  // Marker fuer bekannte Peaks: Nuclid + Kurzinfo, auf zwei Hoehen versetzt
+  const peaks = mob ? [
+    { keV: 351, name: "Pb-214", info: "natürlich · Radon (U-238)", col: "#7dd3fc" },
+    { keV: 662, name: "Cs-137", info: "künstlich · Fallout", col: "#f87171" },
+    { keV: 1461, name: "K-40", info: "natürlich · Kalium", col: "#fbbf24" },
+    { keV: 1764, name: "Bi-214", info: "natürlich · Radon (U-238)", col: "#7dd3fc" }
+  ] : [
+    { keV: 351, name: "Pb-214", info: "natürlich · Radon (U-238)", col: "#7dd3fc" },
+    { keV: 662, name: "Cs-137", info: "künstlich · Fallout (Tschernobyl)", col: "#f87171" },
+    { keV: 911, name: "Ac-228", info: "natürlich · Thorium (Th-232)", col: "#c084fc" },
+    { keV: 1461, name: "K-40", info: "natürlich · Kalium", col: "#fbbf24" },
+    { keV: 1764, name: "Bi-214", info: "natürlich · Radon (U-238)", col: "#7dd3fc" }
+  ];
+  let marks = "";
+  peaks.forEach((pk, i) => {
+    const px = X(pk.keV / keVch);
+    if (px < padL || px > w - padR - 8) return;
+    const end = px > w - padR - (mob ? 170 : 200);
+    const tx = end ? px - 8 : px + 8;
+    const anchor = end ? "end" : "start";
+    const dy = (i % 2) * (fsP + fsS + 10);
+    marks += `<line x1="${px.toFixed(1)}" y1="${padT - 6}" x2="${px.toFixed(1)}" y2="${h - padB}" stroke="${pk.col}" stroke-dasharray="4 4" opacity=".55"/>` +
+      `<text x="${tx.toFixed(1)}" y="${(padT + dy).toFixed(1)}" fill="${pk.col}" font-size="${fsP}" font-weight="700" text-anchor="${anchor}">${pk.name} · ${pk.keV}</text>` +
+      `<text x="${tx.toFixed(1)}" y="${(padT + dy + fsS + 4).toFixed(1)}" fill="${pk.col}" font-size="${fsS}" opacity=".85" text-anchor="${anchor}">${pk.info}</text>`;
+  });
   // Unsichtbare Hover-Punkte an jedem 5. Bin: Energie + Impulse ablesen
   let dots = "";
   pts.forEach((p, i) => {
     if (i % 5) return;
-    dots += `<circle class="spec-dot" cx="${X(p.ch).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${mob ? 13 : 9}" fill="#4ade80" opacity="0" style="pointer-events:all;cursor:pointer" data-kev="${Math.round(p.ch * keVch)}" data-ch="${Math.round(p.ch)}" data-imp="${fmtV(p.v)}"><title>≈ ${Math.round(p.ch * keVch)} keV (Kanal ${Math.round(p.ch)}): ${fmtV(p.v)} Impulse</title></circle>`;
+    const keV = Math.round(p.ch * keVch);
+    let near = "";
+    peaks.forEach(pk => { if (!near && Math.abs(pk.keV - keV) < 12) near = pk.name; });
+    dots += `<circle class="spec-dot" cx="${X(p.ch).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${mob ? 13 : 9}" fill="#4ade80" opacity="0" style="pointer-events:all;cursor:pointer" data-kev="${keV}" data-ch="${Math.round(p.ch)}" data-imp="${fmtV(p.v)}"${near ? ` data-nuclide="${near}"` : ""}><title>≈ ${keV} keV (Kanal ${Math.round(p.ch)}): ${fmtV(p.v)} Impulse${near ? " · nahe " + near : ""}</title></circle>`;
   });
-  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">
-    <defs><linearGradient id="rcspec" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4ade80" stop-opacity=".35"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/>
-    </linearGradient></defs>
-    ${axis}${eAxis}
-    ${mark(662, "Cs-137 · 662", "#7dd3fc")}${mark(1461, "K-40 · 1461", "#fbbf24")}
-    <path d="${area}" fill="url(#rcspec)"/>
-    <path d="${d}" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-    ${dots}
-    <text x="${padL - 8}" y="${padT - 10}" fill="#64748b" font-size="17.5" text-anchor="end" font-style="italic">Imp.</text>
-  </svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto" role="img" aria-label="Gamma-Spektrum: Impulse gegen Energie in keV">` +
+    `<defs><linearGradient id="rcspec" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="#4ade80" stop-opacity=".35"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/>` +
+    `</linearGradient></defs>` +
+    `${axis}${eAxis}${marks}` +
+    `<path d="${area}" fill="url(#rcspec)"/>` +
+    `<path d="${d}" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `${dots}` +
+    `<text x="${padL - 8}" y="${padT - 10}" fill="#64748b" font-size="${fsS + 1}" text-anchor="end" font-style="italic">Impulse</text>` +
+  `</svg>`;
 }
 
 async function renderRadiacodeLive() {
@@ -2730,7 +2750,7 @@ async function renderRadiacodeLive() {
       const j2 = await r2.json();
       if (j2.channels && j2.channels.length) {
         specHtml = chartCard("Gamma-Spektrum – " + (j2.ts || "aktuell"), spectrumSvg(j2.channels, j2.counts)
-          + `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse in keV (≈ 2,5 keV je Kanal, Näherung) · Maus über die Kurve bzw. mit dem Finger tippen für genaue Werte</div>`, EXP.myspectrum);
+          + `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse: Gamma-Energie in keV (≈ 2,5 keV je Kanal, Näherung) · Gestrichelte farbige Linien: typische Peaks zur Nuclid-Identifikation (Näherung, je nach Kalibrierung) · Mit der Maus über die Kurve fahren bzw. mit dem Finger tippen für genaue Werte</div>`, EXP.myspectrum);
       }
     } catch (e) { /* Spektrum optional */ }
     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
