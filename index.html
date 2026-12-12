@@ -105,6 +105,9 @@
   #issmap .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.85) saturate(.6); }
   #issmap .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
   #issmap .leaflet-control-attribution a { color: #7dd3fc; }
+  #blitz-map .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.85) saturate(.6); }
+  #blitz-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
+  #blitz-map .leaflet-control-attribution a { color: #7dd3fc; }
   footer { color: #475569; font-size: .85rem; margin-top: 22px; line-height: 1.6;
            border-top: 1px solid var(--line); padding-top: 14px; }
   a { color: var(--accent); text-decoration: none; }
@@ -2139,6 +2142,12 @@ function render() {
     `<div class="card" style="margin-bottom:12px"><h3>📊 Jahresniederschlag &amp; Jahresvergleich <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3><div id="rainyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div><div class="exp" style="text-align:left">${EXP.rainyear}</div></div>` +
     `<div class="card" style="margin-bottom:12px"><h3>🌡️ Jahresmittel-Temperatur &amp; Vergleich <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3><div id="tempyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div><div class="exp" style="text-align:left">${EXP.tempyear}</div></div>` +
     `<div class="card" style="margin-bottom:12px"><h3>🛰️ Regenradar &amp; Nowcast</h3><div id="nowcast" style="margin-top:10px"></div><div id="radar" style="margin-top:14px"></div></div>` +
+    `<div class="card" style="margin-bottom:12px"><h3>⚡ Blitzortung – Gewitter live ${q(EXP.blitz)}</h3>
+      <div class="hint" style="margin:6px 0">Einschläge der letzten <b>2 Stunden</b>, live aus dem Community-Netzwerk (tausende Hobby-Empfänger peilen die Funkwellen jedes Blitzes an). Farbskala: <b style="color:#f87171">&lt;10 Min.</b> · <b style="color:#fb923c">&lt;30 Min.</b> · <b style="color:#facc15">&lt;60 Min.</b> · <b style="color:#a3a3a3">älter</b> – Gewitterzüge ziehen sichtbar übers Land.</div>
+      <div id="blitz-map" style="height:340px;max-width:660px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
+      <div id="blitz-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"><span class="spin">🔄</span> Verbinde mit dem Blitzortung-Netzwerk…</div>
+      <div>${chip("⚡ Blitzortung · offizielle Live-Karte", "https://map.blitzortung.org")}${chip("🗺️ Lightningmaps · Detailkarte", "https://www.lightningmaps.org")}${chip("📖 Blitzer erkennen (Doku)", "https://docs.lightningmaps.org")}</div>
+      ${ex(EXP.blitz)}</div>` +
     `<div class="sec">⚠️ Sicherheit</div>` +
     `<div class="card" style="margin-bottom:12px"><h3>Wetterwarnungen – nächste 48 Stunden</h3><div id="warnlist" style="margin-top:8px"></div></div>`;
 
@@ -2149,6 +2158,60 @@ function render() {
 
   fillRainYear();
   renderStrahlung();
+  blitzInit();
+}
+
+/* ===== Blitzortung: Live-Einschlagkarte im Wetter-Tab (WebSocket, ohne API-Key) ===== */
+function blitzInit() {
+  const box = document.getElementById("blitz-map");
+  if (!box || box.dataset.ready) return;
+  box.dataset.ready = "1";
+  const status = document.getElementById("blitz-status");
+  const map = L.map("blitz-map", { zoomControl: true, attributionControl: true }).setView([49.6116, 6.1319], 7);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap-Mitwirkende · Blitze: Blitzortung.org-Netzwerk", maxZoom: 12 }).addTo(map);
+  L.circleMarker([49.6116, 6.1319], { radius: 5, color: "#f0c808", fillColor: "#f0c808", fillOpacity: 1, weight: 2 }).addTo(map).bindTooltip("Luxemburg-Stadt");
+  const strikes = [];
+  const farbe = (min) => min < 10 ? "#f87171" : min < 30 ? "#fb923c" : min < 60 ? "#facc15" : "#a3a3a3";
+  const statusUpdate = (live) => {
+    status.innerHTML = `⚡ <b style="color:#7dd3fc">${strikes.length} Einschläge</b> in den letzten 2 Stunden · ` + (live
+      ? `<b style="color:#4eb56a">live verbunden</b>`
+      : `<b style="color:#fbbf24">Verbindung wird wiederhergestellt…</b>`);
+  };
+  setInterval(() => {
+    const now = Date.now();
+    for (let i = strikes.length - 1; i >= 0; i--) {
+      if (now - strikes[i].t > 2 * 3600e3) { map.removeLayer(strikes[i].m); strikes.splice(i, 1); }
+    }
+    statusUpdate(true);
+  }, 60e3);
+  const verarbeite = (lat, lon, t) => {
+    if (!isFinite(lat) || !isFinite(lon)) return;
+    if (lat < 44 || lat > 54 || lon < -1 || lon > 11) return; // Grossraum-Korridor um Luxemburg
+    const m = L.circleMarker([lat, lon], { radius: 4.5, color: farbe((Date.now() - t) / 60e3), fillOpacity: .85, weight: 1 }).addTo(map);
+    strikes.push({ t, m });
+    if (strikes.length > 900) { map.removeLayer(strikes[0].m); strikes.shift(); }
+    statusUpdate(true);
+  };
+  const fehler = (msg) => {
+    status.innerHTML = `⚠️ Live-Verbindung zum Blitzortung-Netzwerk nicht möglich${msg ? " (" + msg + ")" : ""}. <b>Abhilfe:</b> offizielle Live-Karte öffnen: <a href="https://map.blitzortung.org" target="_blank" rel="noreferrer" style="color:#7dd3fc">map.blitzortung.org ↗</a>`;
+  };
+  const verbinde = () => {
+    let ws;
+    try { ws = new WebSocket("wss://ws1.blitzortung.org/"); } catch (e) { fehler(e.message); return; }
+    ws.onmessage = (ev) => {
+      let d;
+      try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d && isFinite(d.lat) && isFinite(d.lon)) return verarbeite(d.lat, d.lon, d.time || Date.now()); // Format A: Einzelobjekt
+      const arr = d && (d.str || d.sig || d.data || d.strikes);                                            // Format B: Liste
+      if (Array.isArray(arr)) arr.forEach(a => {
+        if (Array.isArray(a)) verarbeite(a[1], a[2], a[0]);
+        else if (a && isFinite(a.lat)) verarbeite(a.lat, a.lon, a.time || Date.now());
+      });
+    };
+    ws.onerror = () => fehler("");
+    ws.onclose = () => { if (box.dataset.ready === "1") { statusUpdate(false); setTimeout(verbinde, 15e3); } }; // Auto-Reconnect alle 15 s
+  };
+  verbinde();
 }
 
 async function fillRainYear() {
@@ -2722,15 +2785,7 @@ async function renderErde(force) {
         ${chip("📜 Memorial: Badegewässer-Verordnung", "https://legilux.public.lu/eli/etat/leg/memorial/2024/")}
         ${ex(EXP.baden)}
       </div>
-      <div class="card">
-        <h3>⚡ Blitzortung live ${q(EXP.blitz)}</h3>
-        <div class="hint" style="margin:6px 0">So funktioniert's: tausende Hobby-Empfänger weltweit erfassen die Funkwellen jedes Blitzes („Sferics“). Ein Server berechnet aus den Laufzeit-Differenzen den Einschlagpunkt. Die Live-Karte wird <b>jede Minute</b> neu gerechnet und zeigt die letzten <b>2 Stunden</b> – Gewitterzüge ziehen sichtbar übers Land.</div>
-        ${chip("⚡ Blitzortung · Live-Karte", "https://map.blitzortung.org")}
-        ${chip("🗺️ Lightningmaps · Detailkarte", "https://www.lightningmaps.org")}
-        ${chip("📖 Blitzer erkennen (Blitzortung-Doku)", "https://docs.lightningmaps.org")}
-        <div class="hint" style="font-size:.8rem;margin-top:8px;color:#94a3b8">Tipp: Wenn dein Gewitter-Radar im 🌤️ Wetter-Tab Bewegung zeigt, hier nachschauen, wohin die Züge ziehen.</div>
-        ${ex(EXP.blitz)}
-      </div>
+
     </div>`;
 
   // Nur initialisieren, wenn der Erde-Tab wirklich sichtbar ist (sonst rendert
