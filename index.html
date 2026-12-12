@@ -1321,6 +1321,34 @@ async function renderAstro() {
       </svg>
       <div style="color:#94a3b8;font-size:.75rem">Blick von oben (Nordpol), Lauf gegen den Uhrzeigersinn. Positionen aus JPL-Bahnelementen berechnet (Genauigkeit ±1–2°) – Erde gestrichelt hervorgehoben. Bahnradien wurzelgestaucht, sonst würde Neptun aus dem Bild laufen. Für Auf-/Untergangszeiten und Himmelsrichtung am Luxemburger Himmel: Teleskop-Timing unten in diesem Tab.</div>
     </div>`);
+    // Mondphase: aktuelles Bild, Beleuchtung, naechster Voll-/Neumond, 7-Tage-Vorschau (alles lokal berechnet)
+    const mP = mondPhase(heute);
+    const mName = MOON_NAMES[Math.round(mP * 8) % 8];
+    const mIll = Math.round((1 - Math.cos(2 * Math.PI * mP)) / 2 * 100);
+    const ZYKLUS = 29.530588;
+    const dVoll = ((0.5 - mP + 1) % 1) * ZYKLUS;
+    const dNeu = ((1 - mP) % 1) * ZYKLUS;
+    const naechste7 = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(heute.getTime() + (i + 1) * 864e5);
+      const ill = Math.round((1 - Math.cos(2 * Math.PI * mondPhase(d))) / 2 * 100);
+      return `<div style="text-align:center"><div style="font-size:.72rem;color:#94a3b8">${d.getDate()}.${d.getMonth() + 1}.</div><div>${moonImg(d, 44)}</div><div style="font-size:.65rem;color:#64748b">${ill} %</div></div>`;
+    }).join("");
+    teile.push(`<div style="border:1px solid #263449;border-radius:12px;padding:8px 12px;margin:6px 0">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline">
+        <span style="font-weight:600">🌙 Mondphase – live</span>
+        <b style="color:#7dd3fc">${mName} · ${mIll} % beleuchtet</b>
+      </div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:6px">
+        ${moonImg(heute, 96)}
+        <div style="color:#94a3b8;font-size:.85rem">
+          🌕 Vollmond in <b style="color:#e2e8f0">${dVoll < 1 ? "weniger als einem Tag" : Math.round(dVoll) + " Tagen"}</b><br>
+          🌑 Neumond in <b style="color:#e2e8f0">${dNeu < 1 ? "weniger als einem Tag" : Math.round(dNeu) + " Tagen"}</b><br>
+          <span style="font-size:.7rem">synodischer Monat: ${ZYKLUS} Tage, lokal berechnet</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px">${naechste7}</div>
+      <div style="color:#94a3b8;font-size:.72rem;margin-top:4px">Vorschau: kommende 7 Tage (Ansicht + beleuchteter Anteil)</div>
+    </div>`);
     box.innerHTML = teile.join("");
   })();
 
