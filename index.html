@@ -2195,9 +2195,19 @@ function blitzInit() {
   const fehler = (msg) => {
     status.innerHTML = `⚠️ Live-Verbindung zum Blitzortung-Netzwerk nicht möglich${msg ? " (" + msg + ")" : ""}. <b>Abhilfe:</b> offizielle Live-Karte öffnen: <a href="https://map.blitzortung.org" target="_blank" rel="noreferrer" style="color:#7dd3fc">map.blitzortung.org ↗</a>`;
   };
+  const WS_HOSTS = ["wss://ws1.blitzortung.org/", "wss://ws2.blitzortung.org/", "wss://ws3.blitzortung.org/"];
+  let hostIdx = 0, retryTimer = null, verbunden = false;
   const verbinde = () => {
+    if (!document.getElementById("blitz-map")) return; // Karte nicht (mehr) im DOM
+    status.innerHTML = `<span class="spin">🔄</span> Verbinde mit dem Blitzortung-Netzwerk (Eingang ${hostIdx + 1}/${WS_HOSTS.length})…`;
     let ws;
-    try { ws = new WebSocket("wss://ws1.blitzortung.org/"); } catch (e) { fehler(e.message); return; }
+    try { ws = new WebSocket(WS_HOSTS[hostIdx]); } catch (e) { naechster(); return; }
+    const wach = setTimeout(() => { try { ws.close(); } catch (e) {} }, 7000); // Timeout: 7 s ohne Verbindung -> naechster Eingang
+    ws.onopen = () => {
+      clearTimeout(wach);
+      verbunden = true;
+      status.innerHTML = `🟩 <b style="color:#4eb56a">Live mit dem Blitzortung-Netzwerk verbunden</b> – warte auf Blitze im Großraum…`;
+    };
     ws.onmessage = (ev) => {
       let d;
       try { d = JSON.parse(ev.data); } catch (e) { return; }
@@ -2208,8 +2218,23 @@ function blitzInit() {
         else if (a && isFinite(a.lat)) verarbeite(a.lat, a.lon, a.time || Date.now());
       });
     };
-    ws.onerror = () => fehler("");
-    ws.onclose = () => { if (box.dataset.ready === "1") { statusUpdate(false); setTimeout(verbinde, 15e3); } }; // Auto-Reconnect alle 15 s
+    ws.onerror = () => {};
+    ws.onclose = () => {
+      clearTimeout(wach);
+      if (box.dataset.ready !== "1") return;
+      if (verbunden) { verbunden = false; setTimeout(verbinde, 15e3); } // war verbunden: gleich nochmal probieren
+      else naechster();                                                                 // nie verbunden: nächster Eingang
+    };
+  };
+  const naechster = () => {
+    hostIdx = (hostIdx + 1) % WS_HOSTS.length;
+    if (hostIdx === 0) { // alle Eingangsserver durchprobiert
+      status.innerHTML = `⚠️ Blitzortung-Netzwerk gerade nicht erreichbar – neue Versuche in 60 s. <b>Abhilfe:</b> offizielle Live-Karte: <a href="https://map.blitzortung.org" target="_blank" rel="noreferrer" style="color:#7dd3fc">map.blitzortung.org ↗</a>`;
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(verbinde, 60e3);
+    } else {
+      setTimeout(verbinde, 1000);
+    }
   };
   verbinde();
 }
