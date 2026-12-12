@@ -27,6 +27,45 @@ _rl_hits = defaultdict(deque)
 _rl_lock = threading.Lock()
 
 
+# --- Open-Meteo-Proxy: eigene IP statt Heimanschluss, 5 Minuten im Speicher cachen ---
+_METEO_HOSTS = ("api.open-meteo.com", "air-quality-api.open-meteo.com",
+                "archive-api.open-meteo.com", "historical-forecast-api.open-meteo.com")
+_METEO_TTL = 300  # Sekunden
+_METEO_CACHE = {}
+_METEO_LOCK = threading.Lock()
+
+
+def meteo_fetch(url):
+    """Whitelisted Open-Meteo-Anfrage holen (oder aus dem Cache). Liefert (body, fehler)."""
+    p = urlparse(url)
+    if p.scheme != "https" or p.netloc not in _METEO_HOSTS or not p.path:
+        return None, "host nicht erlaubt"
+    now = datetime.now(timezone.utc).timestamp()
+    with _METEO_LOCK:
+        eintrag = _METEO_CACHE.get(url)
+        if eintrag and now - eintrag[0] < _METEO_TTL:
+            return eintrag[1], None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "hupu-meteo-proxy/1.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            if r.status != 200:
+                return None, f"upstream HTTP {r.status}"
+            body = r.read()
+    except Exception as ex:
+        # Fallback: zuletzt gecachte (aeltere) Antwort, damit die App nicht leer bleibt
+        with _METEO_LOCK:
+            alt = _METEO_CACHE.get(url)
+        if alt:
+            return alt[1], None
+        return None, str(ex)
+    with _METEO_LOCK:
+        _METEO_CACHE[url] = (now, body)
+        if len(_METEO_CACHE) > 500:
+            aeltestes = min(_METEO_CACHE, key=lambda k: _METEO_CACHE[k][0])
+            _METEO_CACHE.pop(aeltestes, None)
+    return body, None
+
+
 def rate_limited(ip):
     """Schlitten-Fenster pro IP. True = zu viele Requests (Bot/Scan)."""
     now = datetime.now(timezone.utc).timestamp()
@@ -164,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
         if rate_limited(self._client_ip()):
             return self._json({"error": "rate limit exceeded, bitte langsamer"}, 429)
         u = urlparse(self.path)
-        if u.path in ("/history", "/radiacode", "/spectrum", "/traffic", "/neo") and not self._access_ok(u):
+        if u.path in ("/history", "/radiacode", "/spectrum", "/traffic", "/neo", "/meteo") and not self._access_ok(u):
             return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
         if u.path in ("/", "/index.html"):
             self.send_response(302)
@@ -257,8 +296,23 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ts": row[0],
                                "channels": [c for c, _ in spec],
                                "counts": [n for _, n in spec]})
+        if u.path == "/meteo":
+            q = parse_qs(u.query)
+            ziel = (q.get("url") or [""])[0]
+            body, err = meteo_fetch(ziel)
+            if err and body is None:
+                return self._json({"error": "Meteo-Proxy: " + err}, 502)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            self._track("/meteo", len(body))
+            return None
         self._json({"error": "not found",
-                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)"]}, 404)
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)"]}, 404)
 
     def do_POST(self):
         if rate_limited(self._client_ip()):
@@ -296,5 +350,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ensure_db()
     print(f"API laeuft auf http://{BIND}:{PORT}")
-    print("Pfade: /, /health, /history?days=N, /radiacode?days=N, /spectrum, /neo, POST /push")
+    print("Pfade: /, /health, /history?days=N, /radiacode?days=N, /spectrum, /neo, /meteo, POST /push")
     ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()
