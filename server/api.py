@@ -6,6 +6,7 @@ import urllib.request
 import os
 import secrets
 import sqlite3
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict, deque
@@ -90,7 +91,7 @@ RC_COLS = ["ts", "dose_rate", "count_rate"]
 def ensure_db():
     """Alle Tabellen anlegen, falls sie fehlen."""
     DB.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(DB) as con:
+    with closing(sqlite3.connect(DB)) as con, con:
         con.execute("""CREATE TABLE IF NOT EXISTS measurements (
             ts TEXT PRIMARY KEY,
             aqi REAL, pm2_5 REAL, pm10 REAL, no2 REAL, o3 REAL, uv_index REAL,
@@ -177,7 +178,7 @@ class Handler(BaseHTTPRequestHandler):
         """Request zaehlen: pro Tag + IP aggregiert (Bytes ≈ Antwortgroesse)."""
         try:
             now = datetime.now(timezone.utc)
-            with sqlite3.connect(DB) as con:
+            with closing(sqlite3.connect(DB)) as con, con:
                 con.execute("""INSERT INTO traffic (day, ip, requests, bytes, last_ts)
                     VALUES (?,?,1,?,?)
                     ON CONFLICT(day, ip) DO UPDATE SET
@@ -213,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
             self._track("/", 0)
             return None
         if u.path == "/health":
-            with sqlite3.connect(DB) as con:
+            with closing(sqlite3.connect(DB)) as con, con:
                 n = con.execute("SELECT COUNT(*) FROM measurements").fetchone()[0]
                 r = con.execute("SELECT COUNT(*) FROM radiacode").fetchone()[0]
                 s = con.execute("SELECT COUNT(*) FROM radiacode_spectrum").fetchone()[0]
@@ -222,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/history":
             q = parse_qs(u.query)
             days = _safe_days(q, 3650)
-            with sqlite3.connect(DB) as con:
+            with closing(sqlite3.connect(DB)) as con, con:
                 if days <= 30:
                     rows = con.execute(
                         f"SELECT {','.join(COLS)} FROM measurements "
@@ -241,7 +242,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/radiacode":
             q = parse_qs(u.query)
             days = _safe_days(q, 3650)
-            with sqlite3.connect(DB) as con:
+            with closing(sqlite3.connect(DB)) as con, con:
                 if days <= 30:
                     rows = con.execute(
                         f"SELECT {','.join(RC_COLS)} FROM radiacode "
@@ -260,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/traffic":
             q = parse_qs(u.query)
             days = min(int(q.get("days", ["30"])[0]), 90)
-            with sqlite3.connect(DB) as con:
+            with closing(sqlite3.connect(DB)) as con, con:
                 by_ip = con.execute(
                     "SELECT ip, SUM(requests), SUM(bytes), MAX(last_ts) FROM traffic "
                     "GROUP BY ip ORDER BY SUM(bytes) DESC LIMIT 100").fetchall()
@@ -286,7 +287,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._json({"error": f"JPL nicht erreichbar: {e}"}, 502)
         if u.path == "/spectrum":
-            with sqlite3.connect(DB) as con:
+            with closing(sqlite3.connect(DB)) as con, con:
                 row = con.execute(
                     "SELECT ts, spectrum FROM radiacode_spectrum ORDER BY ts DESC LIMIT 1"
                 ).fetchone()
@@ -333,7 +334,7 @@ class Handler(BaseHTTPRequestHandler):
         cps = data.get("count_rate")
         if dose is None or not isinstance(dose, (int, float)):
             return self._json({"error": "dose_rate missing"}, 400)
-        with sqlite3.connect(DB) as con:
+        with closing(sqlite3.connect(DB)) as con, con:
             con.execute("INSERT OR REPLACE INTO radiacode VALUES (?,?,?)",
                         (ts, dose, cps))
             spec = data.get("spectrum")
