@@ -2637,7 +2637,7 @@ window.rcSpecInit = function (root) {
   });
 };
 
-function spectrumSvg(channels, counts) {
+function spectrumSvg(channels, counts, logMode) {
   const mob = window.innerWidth < 700;
   const w = mob ? 560 : 1000, h = mob ? 340 : 360, padL = mob ? 68 : 82, padR = mob ? 14 : 24, padT = mob ? 58 : 62, padB = 44;
   const fsA = mob ? 26 : 20, fsK = mob ? 23 : 18.5, fsP = mob ? 25 : 19, fsS = mob ? 20 : 15.5;
@@ -2651,15 +2651,18 @@ function spectrumSvg(channels, counts) {
     pts.push({ ch: i + (k - 1) / 2, v: s / (k || 1) });
   }
   const mx = Math.max(...pts.map(p => p.v), 1);
+  const lg = Math.log10(mx + 1);
   const X = (ch) => padL + (ch / nch) * (w - padL - padR);
-  const Y = (v) => h - padB - (v / mx) * (h - padB - padT);
+  const Y = logMode
+    ? (v) => h - padB - (Math.log10((v || 0) + 1) / lg) * (h - padB - padT)
+    : (v) => h - padB - (v / mx) * (h - padB - padT);
   let d = "", area = "";
   pts.forEach((p) => { d += (d ? " L" : "M") + X(p.ch).toFixed(1) + " " + Y(p.v).toFixed(1); });
   area = d + ` L${X(pts[pts.length - 1].ch).toFixed(1)} ${h - padB} L${X(0).toFixed(1)} ${h - padB} Z`;
   const fmtV = (v) => { const q = Math.round(v); return q >= 1000 ? q.toLocaleString("de-DE") : String(q); };
-  // Zaehl-Achse links: fuenf beschriftete Stufen mit Tausenderpunkt
+  // Zaehl-Achse links: fuenf beschriftete Stufen (bei Log: exponentiell verteilt)
   const axis = [1, 0.75, 0.5, 0.25, 0].map(k => {
-    const v = k * mx, y = Y(v);
+    const v = logMode ? Math.pow(10, k * lg) - 1 : k * mx, y = Y(v);
     return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-dasharray="3 5"/>` +
       `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="${fsA}" text-anchor="end">${fmtV(v)}</text>`;
   }).join("");
@@ -2671,6 +2674,10 @@ function spectrumSvg(channels, counts) {
     eAxis += `<text x="${px.toFixed(1)}" y="${h - 14}" fill="#94a3b8" font-size="${fsK}" text-anchor="middle">${keV}</text>`;
   }
   eAxis += `<text x="${(w - padR) / 2}" y="${h - 1}" fill="#64748b" font-size="${fsS + 1}" text-anchor="middle" font-style="italic">Gamma-Energie in keV →</text>`;
+  // Rausch-Bereich unter ~30 keV: Detektor-Elektronik, kein Radioaktivitaetssignal
+  const nz = X(30 / keVch);
+  const noise = `<rect x="${padL}" y="${padT - 6}" width="${(nz - padL).toFixed(1)}" height="${(h - padB - padT + 6).toFixed(1)}" fill="#64748b" opacity=".16"/>` +
+    `<text x="${((padL + nz) / 2).toFixed(1)}" y="${(padT + fsS + 2).toFixed(1)}" fill="#94a3b8" font-size="${fsS}" text-anchor="middle">Rauschen</text>`;
   // Marker fuer bekannte Peaks: Nuclid + Kurzinfo, auf zwei Hoehen versetzt
   const peaks = mob ? [
     { keV: 351, name: "Pb-214", info: "natürlich · Radon (U-238)", col: "#7dd3fc" },
@@ -2709,13 +2716,23 @@ function spectrumSvg(channels, counts) {
     `<defs><linearGradient id="rcspec" x1="0" y1="0" x2="0" y2="1">` +
       `<stop offset="0" stop-color="#4ade80" stop-opacity=".35"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/>` +
     `</linearGradient></defs>` +
-    `${axis}${eAxis}${marks}` +
+    `${axis}${eAxis}${noise}${marks}` +
     `<path d="${area}" fill="url(#rcspec)"/>` +
     `<path d="${d}" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` +
     `${dots}` +
-    `<text x="${padL - 8}" y="${padT - 10}" fill="#64748b" font-size="${fsS + 1}" text-anchor="end" font-style="italic">Impulse</text>` +
+    `<text x="${padL - 8}" y="${padT - 10}" fill="#64748b" font-size="${fsS + 1}" text-anchor="end" font-style="italic">${logMode ? "Impulse (log)" : "Impulse"}</text>` +
   `</svg>`;
 }
+
+window.rcSpecToggle = function () {
+  window._rcSpecLog = !window._rcSpecLog;
+  const wrap = document.getElementById("rc-spec-wrap");
+  if (!wrap || !window._rcSpecData) return;
+  wrap.innerHTML = spectrumSvg(window._rcSpecData.channels, window._rcSpecData.counts, window._rcSpecLog);
+  const btn = document.getElementById("rc-spec-toggle-btn");
+  if (btn) btn.textContent = window._rcSpecLog ? "⚖️ Linear-Skala" : "📉 Log-Skala (Details sichtbar)";
+  if (window.rcSpecInit) window.rcSpecInit(wrap);
+};
 
 async function renderRadiacodeLive() {
   const el = $("rc-live");
@@ -2749,11 +2766,14 @@ async function renderRadiacodeLive() {
       const r2 = await fetch(withKey(base, "/spectrum"));
       const j2 = await r2.json();
       if (j2.channels && j2.channels.length) {
-        specHtml = chartCard("Gamma-Spektrum – " + (j2.ts || "aktuell"), spectrumSvg(j2.channels, j2.counts)
-          + `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse: Gamma-Energie in keV (≈ 2,5 keV je Kanal, Näherung) · Gestrichelte farbige Linien: typische Peaks zur Nuclid-Identifikation (Näherung, je nach Kalibrierung) · Mit der Maus über die Kurve fahren bzw. mit dem Finger tippen für genaue Werte</div>`, EXP.myspectrum);
+        window._rcSpecData = { channels: j2.channels, counts: j2.counts };
+        const log0 = window._rcSpecLog !== false;
+        specHtml = chartCard("Gamma-Spektrum – " + (j2.ts || "aktuell"),
+          `<div id="rc-spec-wrap">` + spectrumSvg(j2.channels, j2.counts, log0) + `</div>` +
+          `<div style="margin-top:6px"><button id="rc-spec-toggle-btn" onclick="window.rcSpecToggle()" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:5px 12px;border-radius:999px;font-size:.85rem;cursor:pointer">` + (log0 ? "⚖️ Linear-Skala" : "📉 Log-Skala (Details sichtbar)") + `</button></div>` +
+          `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse: Gamma-Energie in keV (≈ 2,5 keV je Kanal, Näherung) · Standardansicht logarithmisch, damit kleine Peaks sichtbar sind · Der graue Bereich unter ~30 keV ist elektronisches Detektorrauschen, kein Radioaktivitätssignal · Gestrichelte farbige Linien: typische Identifikations-Peaks (Näherung, je nach Kalibrierung) · Mit der Maus über die Kurve fahren bzw. mit dem Finger tippen für genaue Werte</div>`, EXP.myspectrum);
       }
-    } catch (e) { /* Spektrum optional */ }
-    el.innerHTML = `<div class="grid" style="margin-bottom:12px">
+    } catch (e) {     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
       <div class="card" style="text-align:center">
         <h3>📡 RadiaCode – Live ☢️ <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
         <div style="font-size:2.6rem;font-weight:800;color:${b2.c};margin:10px 0 2px">${dose.toFixed(3).replace(".", ",")} <span style="font-size:1.1rem;font-weight:600">µSv/h</span></div>
