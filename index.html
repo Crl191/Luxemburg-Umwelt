@@ -108,6 +108,10 @@
   #blitz-map .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.85) saturate(.6); }
   #blitz-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
   #blitz-map .leaflet-control-attribution a { color: #7dd3fc; }
+  #wind-map .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.85) saturate(.6); }
+  #wind-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
+  #wind-map .leaflet-control-attribution a { color: #7dd3fc; }
+  #wind-map .leaflet-popup-content-wrapper, #wind-map .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; }
   footer { color: #475569; font-size: .85rem; margin-top: 22px; line-height: 1.6;
            border-top: 1px solid var(--line); padding-top: 14px; }
   a { color: var(--accent); text-decoration: none; }
@@ -1833,6 +1837,7 @@ const EXP = {
   pegel: "<b>Flusspegel:</b> Die Administration de la gestion de l'eau (AGE) betreibt über 50 Messstationen an Sûre, Mosel, Our, Alzette & Co. Die Live-Graphen auf inondations.lu zeigen Wasserstand und Abfluss je Pegel. Schönes Zusammenspiel mit deiner Regenkurve im Verlauf: Starkregen im Einzugsgebiet lässt die Pegel oft erst 1–2 Tage später ansteigen.",
   baden: "<b>Badewasser-Qualität:</b> Luxemburgs Badegewässer gehören laut Europäischer Umweltagentur (EEA) zur europäischen Spitzengruppe: mindestens 90 % der Binnen-Badestellen sind „ausgezeichnet“, alle erfüllen die EU-Mindestanforderungen. Gemessen werden vor allem E. coli und intestinale Enterokokken (Hinweis auf fäkale Verunreinigung). Aktuelle Messwerte der Badestellen liefert baignade.lu des Gesundheitsministeriums.",
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
+  windmap: "<b>Wetterkarte (synoptisch):</b> Zwölf Stationen der Großregion (Luxemburg, Belgien, Deutschland, Frankreich) zeigen den aktuellen Wind. Die Beaufortskala (F) reicht von F0 (windstill) über F4 (mäßiger Wind, erste Zweige bewegen sich) bis F12 (orkanartig); ab F6 wird das Gehen im freien Gelände anstrengend. Der Pfeil zeigt an, wohin der Wind weht – die Meteorologie notiert die Richtung, aus der er kommt. Daten: Open-Meteo-Modell, alle 15 Minuten frisch; Klick auf eine Station lädt die 24-Stunden-Vorhersage direkt am Ort.",
   wolf: "<b>Wolfs-Sichtungen:</b> Die Karte zeigt Wolf-Nachweise (Canis lupus) aus dem internationalen Biodiversitätsregister <b>GBIF</b>, in dem Museen, Behörden und Forschungsprojekte weltweit ihre Funddaten zusammenführen – für Luxemburg fließen die offiziellen Meldungen (u. a. über das naturmusée) ebenfalls ein. Abgedeckt ist die Großregion (ca. 300 km um Luxemburg: Luxemburg, Ostbelgien, Saarland/Rheinland-Pfalz, Lothringen und die Vogesen) seit 2021. <b>Orange</b> = Meldung innerhalb der letzten 12 Monate, hell = älter. Wichtig: GBIF ist ein wissenschaftliches Register, kein Echtzeit-Ticker – Meldungen erscheinen oft erst Wochen oder Monate nach der Sichtung. Für aktuelle Bürger-Meldungen gibt es die verlinkte Live-Karte wolfssichtungen.de; einzelne Einträge dort sind nicht amtlich geprüft.",
   naturist: "<b>Tier-Ticker:</b> inaturalist.lu ist die offizielle Citizen-Science-Plattform des naturmusée für Luxemburg (technische Basis: iNaturalist). Jede*r kann dort Tier- und Pflanzenbeobachtungen mit Foto melden, die Community bestimmt die Art. Der Ticker hier zeigt die neuesten <b>Wildtier-Sichtungen der letzten 14 Tage</b> aus Luxemburg, frisch aus der Plattform – mit Foto, Artname und Datum, verlinkt zur Original-Meldung. Die Fotos gehören den Meldenden, hier nur verkleinert angezeigt. Für Meldungen seltener oder geschützter Arten gilt: Fundort nicht verraten, Tiere nicht stören.",
   verdacht: "<b>Wolf-Verdachtsmeldungen:</b> Diese Liste fragt live die Bürger-Plattform <b>inaturalist.lu</b> (naturmusée, iNaturalist-Basis) ab – dort erscheinen Meldungen innerhalb von Minuten, auch als bloße Vermutung: Jede*r kann ein Foto hochladen, ohne Artkenntnis. <b>„? unbestätigt“</b> bedeutet: Die Community hat die Artbestimmung noch nicht abgesichert (kann also auch ein Hund, Schakal oder eine Hauskatze sein). <b>„✓ bestätigt“</b> bedeutet: Die Bestimmung wurde von der Community geprüft – aber auch das ist kein amtlicher Wolfsnachweis. Für offizielle, wissenschaftlich geprüfte Nachweise gilt weiterhin die GBIF-Wolfskarte darüber; amtliche Verdachtsmeldungen gehören ins Meldeformular des naturmusée.",
@@ -2174,6 +2179,11 @@ function render() {
       <div id="blitz-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"><span class="spin">🔄</span> Verbinde mit dem Blitzortung-Netzwerk…</div>
       <div><a href="https://map.blitzortung.org" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">⚡ Blitzortung · offizielle Live-Karte ↗</a><a href="https://www.lightningmaps.org" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">🗺️ Lightningmaps · Detailkarte ↗</a><a href="https://docs.lightningmaps.org" target="_blank" rel="noreferrer" style="display:inline-block;background:#1e293b;border:1px solid #334155;color:#7dd3fc;text-decoration:none;font-size:.85rem;padding:8px 14px;border-radius:999px;margin:3px 4px 0 0">📖 Blitzer erkennen (Doku) ↗</a></div>
       <div class="exp" style="text-align:left">${EXP.blitz}</div></div>` +
+    `<div class="card" style="margin-bottom:12px"><h3>🗺️ Wetterkarte – Wind in Beaufort &amp; Vorhersage</h3>
+      <div class="hint" style="margin:6px 0">Synoptische Stationskarte der Großregion: <b>Zahl = Windstärke in Beaufort (F)</b>, Pfeil = Windrichtung (zeigt an, wohin der Wind weht). Farbe: <b style="color:#4ade80">F 0–3</b> · <b style="color:#facc15">F 4–5</b> · <b style="color:#fb923c">F 6–7</b> · <b style="color:#f87171">F ≥ 8</b>. <b>Klick auf eine Station</b> öffnet die 24-Stunden-Vorhersage.</div>
+      <div id="wind-map" style="height:360px;max-width:660px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
+      <div id="wind-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"><span class="spin">🔄</span> Stationsdaten werden geladen…</div>
+      <div class="exp" style="text-align:left">${EXP.windmap}</div></div>` +
     `<div class="sec">⚠️ Sicherheit</div>` +
     `<div class="card" style="margin-bottom:12px"><h3>Wetterwarnungen – nächste 48 Stunden</h3><div id="warnlist" style="margin-top:8px"></div></div>`;
 
@@ -2185,6 +2195,74 @@ function render() {
   fillRainYear();
   renderStrahlung();
   blitzInit();
+  windInit();
+}
+
+/* ===== Wetterkarte: 12 Stationen der Grossregion mit Wind in Beaufort (F) + Vorhersage ===== */
+function windInit() {
+  const box = document.getElementById("wind-map");
+  if (!box || box.dataset.ready) return;
+  box.dataset.ready = "1";
+  const status = document.getElementById("wind-status");
+  const STATIONS = [
+    ["Luxemburg", 49.6116, 6.1319], ["Ettelbruck", 49.8475, 6.0964], ["Wiltz", 49.9475, 6.0528],
+    ["Arlon (B)", 49.6833, 5.8167], ["Trier (D)", 49.7596, 6.6406], ["Saarbrücken (D)", 49.2402, 7.0099],
+    ["Metz (F)", 49.1193, 6.1757], ["Thionville (F)", 49.3595, 6.1391], ["Nancy (F)", 48.6869, 6.1845],
+    ["Namur (B)", 50.4674, 4.8718], ["Liège (B)", 50.6322, 5.5766], ["Koblenz (D)", 50.3569, 7.5857],
+  ];
+  const bft = (kmh) => kmh < 1 ? 0 : kmh < 6 ? 1 : kmh < 12 ? 2 : kmh < 20 ? 3 : kmh < 29 ? 4 : kmh < 39 ? 5 : kmh < 50 ? 6 : kmh < 62 ? 7 : kmh < 75 ? 8 : kmh < 89 ? 9 : kmh < 103 ? 10 : 11;
+  const bftFarbe = (f) => f <= 3 ? "#4ade80" : f <= 5 ? "#facc15" : f <= 7 ? "#fb923c" : "#f87171";
+  const map = L.map("wind-map", { zoomControl: true, attributionControl: true }).setView([49.85, 6.2], 7);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap-Mitwirkende · Wind: Open-Meteo", maxZoom: 11 }).addTo(map);
+  const marken = L.layerGroup().addTo(map);
+  const lade = async () => {
+    if (!document.getElementById("wind-map")) return;
+    status.innerHTML = `<span class="spin">🔄</span> Stationsdaten werden geladen…`;
+    try {
+      const lats = STATIONS.map(s => s[1]).join(","), lons = STATIONS.map(s => s[2]).join(",");
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lats + "&longitude=" + lons + "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh&timezone=auto");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const liste = Array.isArray(j) ? j : [j];
+      marken.clearLayers();
+      liste.forEach((d, i) => {
+        const c = d.current || {};
+        if (c.wind_speed_10m === undefined && c.wind_speed_10m === null) return;
+        const f = bft(c.wind_speed_10m ?? 0);
+        const farbe = bftFarbe(f);
+        const rot = ((c.wind_direction_10m ?? 0) + 180) % 360; // Pfeil zeigt, wohin der Wind weht
+        const icon = L.divIcon({ className: "", iconSize: [56, 44], iconAnchor: [28, 22],
+          html: `<div style="text-align:center;font-weight:700;color:${farbe};font-size:.95rem;text-shadow:0 1px 3px #000">F ${f}<div style="transform:rotate(${rot}deg);font-size:1.2rem;line-height:.95">➤</div></div>` });
+        const mk = L.marker([STATIONS[i][1], STATIONS[i][2]], { icon }).addTo(marken);
+        mk.bindTooltip(`${STATIONS[i][0]}: ${Math.round(c.wind_speed_10m)} km/h (F ${f}), ${Math.round(c.temperature_2m)}°C, Böen ${Math.round(c.wind_gusts_10m ?? 0)} km/h`);
+        mk.on("click", () => stationVorhersage(i, mk));
+      });
+      status.innerHTML = `🟩 Stand ${new Date().toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" })} Uhr · ${liste.length} Stationen · Wind in Beaufort · alle 15 Min. frisch · <b>Klick auf Station = 24-h-Vorhersage</b>`;
+    } catch (e) {
+      status.innerHTML = `⚠️ Stationsdaten nicht verfügbar (${e.message}). Quelle: <a href="https://open-meteo.com" target="_blank" rel="noreferrer" style="color:#7dd3fc">open-meteo.com ↗</a>`;
+    }
+  };
+  const stationVorhersage = async (i, mk) => {
+    const s = STATIONS[i];
+    try {
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + s[1] + "&longitude=" + s[2] + "&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&forecast_days=2&wind_speed_unit=kmh&timezone=auto");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const H = j.hourly || {};
+      const zeilen = [];
+      for (let h = 0; h < 24; h += 3) {
+        const t = new Date(H.time[h]);
+        const f = bft(H.wind_speed_10m[h] ?? 0);
+        const wi = weatherIcon(H.weather_code[h]);
+        zeilen.push(`<tr><td style="padding:3px 8px;color:#94a3b8">${String(t.getHours()).padStart(2, "0")}:00</td><td style="padding:3px 8px">${wi[0]} ${Math.round(H.temperature_2m[h])}°C</td><td style="padding:3px 8px"><b style="color:${bftFarbe(f)}">F ${f}</b> · ${Math.round(H.wind_speed_10m[h])} km/h · Böen ${Math.round(H.wind_gusts_10m[h] ?? 0)}</td></tr>`);
+      }
+      mk.bindPopup(`<div style="min-width:250px"><b style="color:#7dd3fc">${s[0]}</b> – nächste 24 Stunden:<table style="width:100%;border-collapse:collapse;font-size:.85rem">${zeilen.join("")}</table><div style="color:#94a3b8;font-size:.72rem;margin-top:4px">F = Beaufort · 3-Stunden-Schritte · Open-Meteo</div></div>`).openPopup();
+    } catch (e) {
+      mk.bindPopup(`<div style="min-width:200px"><b>${s[0]}</b><br>⚠️ Vorhersage nicht verfügbar (${e.message})</div>`).openPopup();
+    }
+  };
+  lade();
+  setInterval(lade, 15 * 60e3);
 }
 
 /* ===== Blitzortung: Live-Einschlagkarte im Wetter-Tab (WebSocket, ohne API-Key) ===== */
