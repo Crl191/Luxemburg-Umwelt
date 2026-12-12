@@ -3318,7 +3318,7 @@ async function renderErde(force) {
       const img = (o) => (o.photos && o.photos[0] && (o.photos[0].square_url || o.photos[0].url)) ||
         (o.taxon && o.taxon.default_photo && (o.taxon.default_photo.square_url || o.taxon.default_photo.url)) || "";
       const nm = (o) => o.species_guess || (o.taxon && (o.taxon.common_name && o.taxon.common_name.name || o.taxon.name)) || "Unbestimmt";
-      listEl.innerHTML = obs.slice(0, 18).map(o => {
+      listEl.innerHTML = obs.slice(0, 6).map(o => {
         const src = img(o);
         return `<a href="${o.uri || "https://inaturalist.lu/observations"}" target="_blank" rel="noreferrer" style="display:block;text-decoration:none;background:#1e293b;border:1px solid #334155;border-radius:10px;overflow:hidden">
           ${src ? `<img src="${src}" alt="${nm(o)}" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;display:block" onerror="this.style.display='none'">` : ""}
