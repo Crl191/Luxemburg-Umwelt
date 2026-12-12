@@ -2163,8 +2163,6 @@ function render() {
     `</div>` +
     `<div class="sec">🗓️ Vorhersage</div>` +
     `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:10px">📅 7-Tage-Vorhersage</h3><div class="grid">${dayCards}</div></div>` +
-    `<div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:12px">🌙 Mondphasen – 7 Tage</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px">${moonStrip}</div>
-      <div class="hint" style="font-size:.75rem;margin-top:8px">Der Mondzyklus dauert 29,53 Tage; die Darstellung zeigt die beleuchtete Seite je Tagesmitte, lokal berechnet.</div></div>` +
     `<div class="sec">🌧️ Regen</div>` +
     chartCard("Niederschlag (mm) – nächste 48 Stunden", barChart(rain, "#38bdf8", "mm"), EXP.chartRain) +
     `<div class="card" style="margin-bottom:12px"><h3>📊 Jahresniederschlag &amp; Jahresvergleich <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3><div id="rainyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen…</p></div><div class="exp" style="text-align:left">${EXP.rainyear}</div></div>` +
