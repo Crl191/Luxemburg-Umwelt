@@ -1298,7 +1298,7 @@ async function renderAstro() {
       { n: "Uranus", c: "#93c5fd", a: 19.21845, e: 0.04630, L: 313.23218436, dL: 428.48202785, w: 170.95427630 },
       { n: "Neptun", c: "#60a5fa", a: 30.11039, e: 0.00899, L: -55.12019406, dL: 218.45945325, w: 44.96476227 },
     ];
-    const PLAN_SKALA = (a) => 24 * Math.sqrt(a); // Anzeige-Radius gestaucht (Wurzel-Skala), sonst passt Neptun nicht
+    const PLAN_SKALA = (a) => 52 + 26 * Math.log(a); // Anzeige-Radius logarithmisch gestaucht: innere Bahnen gestreckt, Neptun passt trotzdem
     const ZXY = (wRad, R) => [160 + R * Math.cos(wRad), 160 - R * Math.sin(wRad)]; // Blick vom Nordpol: gegen den Uhrzeigersinn
     const planeten = PLANETEN_EL.map(p => {
       let M = ((p.L + p.dL * T - p.w) % 360 + 360) % 360; // mittlere Anomalie
@@ -1323,7 +1323,7 @@ async function renderAstro() {
         <text x="160" y="163" text-anchor="middle" font-size="9" fill="#7c2d12">☀</text>
         ${pSvg}
       </svg>
-      <div style="color:#94a3b8;font-size:.75rem">Blick von oben (Nordpol), Lauf gegen den Uhrzeigersinn. Positionen aus JPL-Bahnelementen berechnet (Genauigkeit ±1–2°) – Erde gestrichelt hervorgehoben. Bahnradien wurzelgestaucht, sonst würde Neptun aus dem Bild laufen. Für Auf-/Untergangszeiten und Himmelsrichtung am Luxemburger Himmel: Teleskop-Timing unten in diesem Tab.</div>
+      <div style="color:#94a3b8;font-size:.75rem">Blick von oben (Nordpol), Lauf gegen den Uhrzeigersinn. Positionen aus JPL-Bahnelementen berechnet (Genauigkeit ±1–2°) – Erde gestrichelt hervorgehoben. Bahnradien logarithmisch gestaucht: die inneren Bahnen (Merkur bis Mars) sind gestreckt, die äußeren gestaucht – sonst würde Neptun aus dem Bild laufen. Für Auf-/Untergangszeiten und Himmelsrichtung am Luxemburger Himmel: Teleskop-Timing unten in diesem Tab.</div>
     </div>`);
     // Mondphase: aktuelles Bild, Beleuchtung, naechster Voll-/Neumond, 7-Tage-Vorschau (alles lokal berechnet)
     const mP = mondPhase(heute);
