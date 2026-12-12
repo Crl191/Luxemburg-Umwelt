@@ -2773,7 +2773,8 @@ async function renderRadiacodeLive() {
           `<div style="margin-top:6px"><button id="rc-spec-toggle-btn" onclick="window.rcSpecToggle()" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:5px 12px;border-radius:999px;font-size:.85rem;cursor:pointer">` + (log0 ? "⚖️ Linear-Skala" : "📉 Log-Skala (Details sichtbar)") + `</button></div>` +
           `<div class="hint" style="font-size:.8rem;margin-top:4px">Akkumuliert seit der letzten vollen Stunde · X-Achse: Gamma-Energie in keV (≈ 2,5 keV je Kanal, Näherung) · Standardansicht logarithmisch, damit kleine Peaks sichtbar sind · Der graue Bereich unter ~30 keV ist elektronisches Detektorrauschen, kein Radioaktivitätssignal · Gestrichelte farbige Linien: typische Identifikations-Peaks (Näherung, je nach Kalibrierung) · Mit der Maus über die Kurve fahren bzw. mit dem Finger tippen für genaue Werte</div>`, EXP.myspectrum);
       }
-    } catch (e) {     el.innerHTML = `<div class="grid" style="margin-bottom:12px">
+    } catch (e) { /* Spektrum optional (Server/Key fehlt oder API aus) */ }
+    el.innerHTML = `<div class="grid" style="margin-bottom:12px">
       <div class="card" style="text-align:center">
         <h3>📡 RadiaCode – Live ☢️ <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
         <div style="font-size:2.6rem;font-weight:800;color:${b2.c};margin:10px 0 2px">${dose.toFixed(3).replace(".", ",")} <span style="font-size:1.1rem;font-weight:600">µSv/h</span></div>
