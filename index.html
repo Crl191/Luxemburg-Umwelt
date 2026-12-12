@@ -1901,6 +1901,15 @@ async function getJSON(url, label) {
   if (!getJSON._c) getJSON._c = {};
   const cE = getJSON._c[url];
   if (cE && Date.now() - cE.t < 3 * 60e3) return cE.r;
+  // Dauerhafter Cache (localStorage): uebersteht Neu laden; 5 Min frisch, im Fehlerfall bis 2 h alt
+  const lsKey = "gjc:" + url;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(lsKey) || "null"); } catch (e) {}
+  if (saved && Date.now() - saved.t < 5 * 60e3) {
+    const erg = { ok: true, j: saved.j };
+    getJSON._c[url] = { t: saved.t, r: erg };
+    return erg;
+  }
   try {
     let r = await fetch(url);
     // HTTP 429 (Rate-Limit, z. B. Open-Meteo): kurz warten und zweimal erneut probieren
@@ -1911,8 +1920,12 @@ async function getJSON(url, label) {
     if (!r.ok) throw new Error(`${label}: HTTP ${r.status}`);
     const erg = { ok: true, j: await r.json() };
     getJSON._c[url] = { t: Date.now(), r: erg };
+    try { localStorage.setItem(lsKey, JSON.stringify({ t: Date.now(), j: erg.j })); } catch (e) {}
     return erg;
-  } catch (e) { return { ok: false, msg: `${label}: ${e.message}` }; }
+  } catch (e) {
+    if (saved && Date.now() - saved.t < 2 * 36e5) return { ok: true, j: saved.j }; // veraltete Daten statt gar keine
+    return { ok: false, msg: `${label}: ${e.message}` };
+  }
 }
 
 function makeDemo() {
