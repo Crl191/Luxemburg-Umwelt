@@ -1984,7 +1984,7 @@ async function loadAll() {
   const [aqR, wR] = await Promise.all([getJSON(aqUrl, "Luft"), getJSON(wUrl, "Wetter")]);
   let demo = false, errs = [];
   if (aqR.ok) AQ = aqR.j; else { errs.push(aqR.msg); demo = true; }
-  if (wR.ok) W = wR.j; else errs.push(wR.msg);
+  if (wR.ok) W = wR.j; else { errs.push(wR.msg); demo = true; }
   HOURLY_W = (W && W.hourly && W.hourly.time) ? W.hourly.time.map((iso, i) => ({
     iso,
     t: iso.slice(8, 10) + "." + iso.slice(5, 7) + " " + iso.slice(11, 13) + "h",
