@@ -3326,7 +3326,7 @@ async function renderErde(force) {
           <span style="color:#94a3b8;font-size:.72rem">${(o.observed_on || "").slice(0, 10)}${o.place_guess ? " · " + o.place_guess.slice(0, 22) : ""}</span></div>
         </a>`;
       }).join("");
-      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${obs.length}</b> Wildtier-Sichtungen der letzten 14 Tage (inaturalist.lu / iNaturalist, 45 km um ${cl.name})`;
+      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${Math.min(6, obs.length)}</b> neueste von ${obs.length} Wildtier-Sichtungen der letzten 14 Tage (inaturalist.lu / iNaturalist, 45 km um ${cl.name})`;
     } catch (e) {
       if (status) status.innerHTML = `⚠️ Live-Ticker nicht ladbar (${e.message}). Direkt zur Plattform: <a href="https://www.inaturalist.lu" target="_blank" rel="noreferrer" style="color:#7dd3fc">inaturalist.lu ↗</a>`;
       if (listEl) listEl.innerHTML = "";
