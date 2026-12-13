@@ -3703,6 +3703,23 @@ window.verkehrMapInit = async () => {
       if (!r.ok) throw new Error("HTTP " + r.status);
       const d = await r.json();
       window.verkehrMarker.clearLayers();
+      // Strassenlauf je Autobahn als farbiges Band zeichnen (Punkte entlang der
+      // Achse sortieren, benachbarte Zaehler verbinden; Springer > 6 km ausgespart)
+      const gruppe = {};
+      (d.punkte || []).forEach(p => { if (p.lat !== undefined && p.lon !== undefined) (gruppe[p.str] = gruppe[p.str] || []).push(p); });
+      Object.values(gruppe).forEach(pts => {
+        if (pts.length < 2) return;
+        const breite = Math.max(...pts.map(p => p.lon)) - Math.min(...pts.map(p => p.lon));
+        const hoehe = Math.max(...pts.map(p => p.lat)) - Math.min(...pts.map(p => p.lat));
+        const sortiert = pts.slice().sort((a, b) => (breite >= hoehe ? a.lon - b.lon : a.lat - b.lat));
+        for (let i = 1; i < sortiert.length; i++) {
+          const a = sortiert[i - 1], b = sortiert[i];
+          const dist = Math.hypot((a.lon - b.lon) * 71, (a.lat - b.lat) * 111);
+          if (dist > 6) continue;
+          const sp = ((a.speed === null || a.speed === undefined ? 100 : a.speed) + (b.speed === null || b.speed === undefined ? 100 : b.speed)) / 2;
+          L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: farbe(sp), weight: 7, opacity: .8, lineCap: "round" }).addTo(window.verkehrMarker);
+        }
+      });
       (d.punkte || []).forEach(p => {
         if (p.lat === undefined || p.lon === undefined) return;
         const f = farbe(p.speed);
