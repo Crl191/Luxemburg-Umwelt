@@ -1839,6 +1839,7 @@ const EXP = {
   blitz: "<b>Blitzortung:</b> Das Blitzortung/Lightningmaps-Netzwerk ist ein Community-Projekt: tausende Hobby-Empfänger weltweit peilen Blitze über ihre Funkwellen („Sferics“) an, ein Server berechnet daraus die Einschlagorte. Die Live-Karten werden jede Minute neu berechnet und zeigen die Blitzaktivität der letzten zwei Stunden – Gewitterzüge ziehen sichtbar quer übers Land. Perfekt, wenn dein Gewitter-Radar im Wetter-Tab Bewegung meldet.",
   windmap: "<b>Wetterkarte (synoptisch):</b> Zwölf Stationen der Großregion (Luxemburg, Belgien, Deutschland, Frankreich) zeigen den aktuellen Wind. Die Beaufortskala (F) reicht von F0 (windstill) über F4 (mäßiger Wind, erste Zweige bewegen sich) bis F12 (orkanartig); ab F6 wird das Gehen im freien Gelände anstrengend. Der Pfeil zeigt an, wohin der Wind weht – die Meteorologie notiert die Richtung, aus der er kommt. Daten: Open-Meteo-Modell, alle 15 Minuten frisch; Klick auf eine Station lädt die 24-Stunden-Vorhersage direkt am Ort.",
   wolf: "<b>Wolfs-Sichtungen:</b> Die Karte zeigt Wolf-Nachweise (Canis lupus) aus dem internationalen Biodiversitätsregister <b>GBIF</b>, in dem Museen, Behörden und Forschungsprojekte weltweit ihre Funddaten zusammenführen – für Luxemburg fließen die offiziellen Meldungen (u. a. über das naturmusée) ebenfalls ein. Abgedeckt ist die Großregion (ca. 300 km um Luxemburg: Luxemburg, Ostbelgien, Saarland/Rheinland-Pfalz, Lothringen und die Vogesen) seit 2021. <b>Orange</b> = Meldung innerhalb der letzten 12 Monate, hell = älter. Wichtig: GBIF ist ein wissenschaftliches Register, kein Echtzeit-Ticker – Meldungen erscheinen oft erst Wochen oder Monate nach der Sichtung. Für aktuelle Bürger-Meldungen gibt es die verlinkte Live-Karte wolfssichtungen.de; einzelne Einträge dort sind nicht amtlich geprüft.",
+  verkehr: "<b>Autobahn-Echtdaten (CITA):</b> Das luxemburgische Verkehrsleitzentrum (CITA, Administration des ponts et chaussées) veröffentlicht permanente Verkehrszähler auf den Autobahnen A1, A3, A4, A6, A7, A13 und B40 als Open Data unter <b>CC0</b> (gemeinfrei). Gezeigt wird je Autobahn die mittlere Geschwindigkeit und die gemessene Fahrzeugzahl pro Stunde, aggregiert über alle Messstellen der Strecke – geholt über deinen eigenen Server mit 2-Minuten-Cache. Farbcode: <b>grün</b> = fließend (ab 80 km/h), <b>gelb</b> = zäh (50–80 km/h), <b>rot</b> = Stau (unter 50 km/h). Keine amtliche Verkehrswarnung – für verbindliche Hinweise immer travaux.public.lu prüfen.",
   naturist: "<b>Tier-Ticker:</b> inaturalist.lu ist die offizielle Citizen-Science-Plattform des naturmusée für Luxemburg (technische Basis: iNaturalist). Jede*r kann dort Tier- und Pflanzenbeobachtungen mit Foto melden, die Community bestimmt die Art. Der Ticker hier zeigt die neuesten <b>Wildtier-Sichtungen der letzten 14 Tage</b> aus Luxemburg, frisch aus der Plattform – mit Foto, Artname und Datum, verlinkt zur Original-Meldung. Die Fotos gehören den Meldenden, hier nur verkleinert angezeigt. Für Meldungen seltener oder geschützter Arten gilt: Fundort nicht verraten, Tiere nicht stören.",
   verdacht: "<b>Wolf-Verdachtsmeldungen:</b> Diese Liste fragt live die Bürger-Plattform <b>inaturalist.lu</b> (naturmusée, iNaturalist-Basis) ab – dort erscheinen Meldungen innerhalb von Minuten, auch als bloße Vermutung: Jede*r kann ein Foto hochladen, ohne Artkenntnis. <b>„? unbestätigt“</b> bedeutet: Die Community hat die Artbestimmung noch nicht abgesichert (kann also auch ein Hund, Schakal oder eine Hauskatze sein). <b>„✓ bestätigt“</b> bedeutet: Die Bestimmung wurde von der Community geprüft – aber auch das ist kein amtlicher Wolfsnachweis. Für offizielle, wissenschaftlich geprüfte Nachweise gilt weiterhin die GBIF-Wolfskarte darüber; amtliche Verdachtsmeldungen gehören ins Meldeformular des naturmusée.",
   rota: "<b>Bedrohte Tierarten:</b> Die Karte zeigt Fundmeldungen ausgewählter Rotliste-Arten der Großregion aus dem <b>GBIF</b>-Register (seit 2020, ca. 300 km um Luxemburg). Luxemburg führt eigene Rote Listen (Grundlage: EU-Naturschutzrichtlinien und IUCN-Kriterien), herausgegeben u. a. vom naturmusée. Die Status-Kurzzeichen: <b>CR</b> = vom Aussterben bedroht (critically endangered), <b>EN</b> = stark gefährdet, <b>NT</b> = potenziell gefährdet (near threatened), <b>VU</b> = gefährdet. Fundpunkte bedeuten nicht automatisch eine dauerhafte Population: Wölfe und Luchse streichen hunderte Kilometer, der Feldhamster wird bei Helmstal ausgewildert, und manche Meldungen sind Einzeltiere auf Wanderschaft. Art im Dropdown wählen – die Karte lädt die Funde frisch aus GBIF.",
@@ -2967,7 +2968,16 @@ async function renderErde(force) {
       ${ex(EXP.flussampel)}
     </div>`;
 
-  el.innerHTML = bebenBox + karteCard + wolfCard + verdachtCard + `<div id="wolfnews-box" style="display:none"></div>` + rlCard + tickerCard + jagdCard + ampelCard + `
+  const verkehrCard = `
+    <div class="card" style="margin-bottom:12px">
+      <h3>U0001F697 Autobahn-Verkehr – Echtdaten (CITA) ${q(EXP.verkehr)}</h3>
+      <div class="hint" style="margin:6px 0">Verkehrszähler des Verkehrsleitzentrums auf den Autobahnen um Luxemburg-Stadt: mittlere Geschwindigkeit und Fahrzeuge/Stunde, im Minutentakt – via deinem Server (2-Min-Cache).</div>
+      <div id="verkehr-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">U0001F504</span> Verkehrsdaten werden geladen…</p></div>
+      <div style="margin-top:4px">${chip("U0001F6E3️ travaux.public.lu · Verkehr", "https://travaux.public.lu/fr/infos-trafic/trafic-temps-reel.html")}${chip("U0001F4CA data.public.lu · CITA DATEX II (CC0)", "https://data.public.lu/fr/datasets/cita-donnees-trafic-en-datex-ii/")}</div>
+      ${ex(EXP.verkehr)}
+    </div>`;
+
+  el.innerHTML = bebenBox + karteCard + wolfCard + verdachtCard + `<div id="wolfnews-box" style="display:none"></div>` + rlCard + tickerCard + jagdCard + ampelCard + verkehrCard + `
     <div class="grid">
       <div class="card">
         <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
@@ -3641,6 +3651,34 @@ async function renderVerlauf() {
   }
 }
 
+window.verkehrInit = async () => {
+  const box = $("verkehr-box");
+  const fmt = (n) => (n === null || n === undefined) ? "–" : n.toLocaleString("de-LU");
+  const lade = async () => {
+    try {
+      const r = await withTimeout(verlaufServer() + "/verkehr", 10000);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      const stand = d.stand ? new Date(d.stand).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" }) : "";
+      const chips = (d.strassen || []).map(st => {
+        if (st.error || st.speed === null || st.speed === undefined) {
+          return `<span style="display:inline-block;border:1px solid #334155;background:#1e293b;color:#94a3b8;padding:3px 10px;border-radius:999px;font-size:.8rem;margin:2px 3px 2px 0">U0001F6E3️ ${st.id}: keine Daten</span>`;
+        }
+        const farbe = st.speed >= 80 ? "#4ade80" : st.speed >= 50 ? "#f0c808" : "#f87171";
+        const label = st.speed >= 80 ? "frei" : st.speed >= 50 ? "zäh" : "Stau";
+        return `<span title="${st.stellen} Messstellen · Mittel über die Strecke" style="display:inline-block;border:1px solid ${farbe}66;background:${farbe}22;color:${farbe};padding:3px 10px;border-radius:999px;font-size:.8rem;margin:2px 3px 2px 0"><b>${st.id}</b> Ø ${Math.round(st.speed)} km/h · ${fmt(st.flow)} Fzg/h · ${label}</span>`;
+      }).join("");
+      const summe = (d.strassen || []).reduce((a, st) => a + (st.flow || 0), 0);
+      box.innerHTML = `<div style="margin:4px 0">${chips}</div>
+        <div style="color:#94a3b8;font-size:.78rem;margin-top:4px">Gesamt auf allen gezählten Autobahnen: <b style="color:#e2e8f0">${fmt(summe)} Fzg/h</b> · Datenstand ${stand} Uhr · auto-Update alle 5 Min.</div>`;
+    } catch (e) {
+      box.innerHTML = `<p style="color:#94a3b8">Verkehrsdaten gerade nicht erreichbar (${e.message}) – nächster Versuch in 5 Min.</p>`;
+    }
+  };
+  await lade();
+  setInterval(lade, 5 * 60e3);
+};
+
 const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
@@ -3668,6 +3706,7 @@ $("tabs").addEventListener("click", (e) => {
       if (typeof window.rlInit === "function" && !window.rlMap) { window.rlInit(); window.bindRlSelect(); }
       else if (window.rlMap) window.rlMap.invalidateSize();
       if (typeof window.tickerInit === "function" && !window.tickerDone) { window.tickerDone = true; window.tickerInit(); }
+      if (typeof window.verkehrInit === "function" && !window.verkehrDone) { window.verkehrDone = true; window.verkehrInit(); }
     }, 90);
   }
 });
