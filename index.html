@@ -3725,35 +3725,43 @@ window.verkehrStatsInit = async () => {
     if (!r.ok) throw new Error("HTTP " + r.status);
     const d = await r.json();
     const seit = d.seit ? new Date(d.seit.replace("T", " ")).toLocaleDateString("de-LU", { day: "2-digit", month: "long", year: "numeric" }) : null;
-    const profil = (d.stundenprofil || []).filter(p => p.flow !== null && p.flow !== undefined);
-    if (!seit || !profil.length) {
-      box.innerHTML = `<p style="color:#94a3b8">\u2705 Aufzeichnung l\u00e4uft (seit ${seit || "Start"}), aber noch zu wenig Daten f\u00fcr eine Statistik \u2013 der Server sammelt eine Messung pro Stunde. Schau in ein paar Stunden wieder vorbei!</p>`;
+    if (!seit) {
+      box.innerHTML = `<p style="color:#94a3b8">Statistik noch nicht verf\u00fcgbar \u2013 nach dem n\u00e4chsten Server-Update (git pull + Neustart) startet die st\u00fcndliche Aufzeichnung.</p>`;
       return;
     }
-    const maxFlow = Math.max(...profil.map(p => p.flow));
-    const maxTag = Math.max(...(d.tageswerte || []).map(t => t.flow || 0), 1);
-    const balken = profil.map(p => {
-      const h = Math.round(28 * (p.flow / maxFlow));
-      const farbe = (p.speed === null || p.speed === undefined) ? "#64748b" : p.speed >= 80 ? "#4ade80" : p.speed >= 50 ? "#f0c808" : "#f87171";
-      return `<rect x="${profil.indexOf(p) * 14 + 2}" y="${30 - h}" width="10" height="${h}" rx="2" fill="${farbe}"><title>${p.h}:00 Uhr \u00b7 ${fmtZ(p.flow)} Fzg/h \u00b7 \u00d8 ${p.speed === null || p.speed === undefined ? "\u2013" : Math.round(p.speed)} km/h</title></rect>`;
+    // Immer alle 24 Stunden-Slots darstellen (stabile Groesse von Stunde 1 an),
+    // Stunden ohne Messung bleiben als schmaler grauer Stummel sichtbar.
+    const mess = {};
+    (d.stundenprofil || []).forEach(p => { if (p.flow !== null && p.flow !== undefined) mess[p.h] = p; });
+    const stunden = Array.from({ length: 24 }, (_, i) => {
+      const h = String(i).padStart(2, "0");
+      return mess[h] || { h, speed: null, flow: null };
+    });
+    const maxFlow = Math.max(1, ...stunden.map(p => p.flow || 0));
+    const balken = stunden.map((p, i) => {
+      const hat = p.flow !== null && p.flow !== undefined;
+      const h = hat ? Math.round(28 * (p.flow / maxFlow)) : 0;
+      const farbe = !hat ? "#334155" : (p.speed === null || p.speed === undefined) ? "#64748b" : p.speed >= 80 ? "#4ade80" : p.speed >= 50 ? "#f0c808" : "#f87171";
+      const titel = hat ? `${p.h}:00 Uhr \u00b7 ${fmtZ(p.flow)} Fzg/h \u00b7 \u00d8 ${p.speed === null || p.speed === undefined ? "\u2013" : Math.round(p.speed)} km/h` : `${p.h}:00 Uhr \u2013 noch keine Messung`;
+      return `<rect x="${i * 14 + 2}" y="${30 - h}" width="10" height="${Math.max(h, 1)}" rx="2" fill="${farbe}"><title>${titel}</title></rect>`;
     }).join("");
-    const stundenAchse = profil.map((p, i) => (i % 3 === 0) ? `<text x="${i * 14 + 7}" y="40" font-size="6" fill="#94a3b8" text-anchor="middle">${p.h}</text>` : "").join("");
+    const stundenAchse = stunden.map((p, i) => (i % 3 === 0) ? `<text x="${i * 14 + 7}" y="40" font-size="6" fill="#94a3b8" text-anchor="middle">${p.h}</text>` : "").join("");
     const tage = (d.tageswerte || []).slice(-14);
+    const maxTag = Math.max(1, ...(d.tageswerte || []).map(t => t.flow || 0));
     const tagesListe = tage.map(t => {
       const breite = Math.round(100 * (t.flow || 0) / maxTag);
       return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0"><span style="width:70px;color:#94a3b8;font-size:.78rem">${new Date(t.tag + "T12:00").toLocaleDateString("de-LU", { weekday: "short", day: "2-digit", month: "2-digit" })}</span><div style="flex:1;height:10px;background:#1e293b;border-radius:5px;overflow:hidden"><div style="width:${breite}%;height:100%;background:#38bdf8"></div></div><span style="color:#e2e8f0;font-size:.78rem;min-width:86px;text-align:right">${fmtZ(t.flow)} Fzg/h</span></div>`;
     }).join("");
+    const stundenErfasst = stunden.filter(p => p.flow !== null && p.flow !== undefined).length;
     box.innerHTML = `
-      <div style="color:#94a3b8;font-size:.82rem;margin-bottom:6px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 ${fmtZ(d.zeilen)} Messungen</div>
+      <div style="color:#94a3b8;font-size:.82rem;margin-bottom:6px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 ${fmtZ(d.zeilen)} Messungen${stundenErfasst < 20 ? " \u00b7 noch nicht alle Tagesstunden erfasst" : ""}</div>
       <div style="font-weight:600;margin:8px 0 2px">Tagesgang (Mittel \u00fcber alle Tage, Farbe = \u00d8 Geschwindigkeit)</div>
-      <svg viewBox="0 0 ${profil.length * 14 + 4} 44" style="width:100%;max-width:560px;display:block;margin:4px 0">${balken}${stundenAchse}</svg>
-      <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${tage.length} Tage, alle Autobahnen)</div>
-      ${tagesListe}`;
+      <svg viewBox="0 0 340 44" preserveAspectRatio="none" style="width:100%;max-width:520px;height:84px;display:block;margin:4px 0">${balken}${stundenAchse}</svg>
+      ${tage.length ? `<div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${tage.length} Tage, alle Autobahnen)</div>${tagesListe}` : `<p style="color:#94a3b8">Tages-Summen folgen, sobald der erste volle Tag aufgezeichnet ist.</p>`}`;
   } catch (e) {
-    box.innerHTML = `<p style="color:#94a3b8">Statistik noch nicht verf\u00fcgbar (${e.message}) \u2013 nach dem n\u00e4chsten Server-Update (git pull + Neustart) startet die Aufzeichnung.</p>`;
+    box.innerHTML = `<p style="color:#94a3b8">Statistik gerade nicht erreichbar (${e.message}).</p>`;
   }
-};
-const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
+};const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
 $("tabs").addEventListener("click", (e) => {
