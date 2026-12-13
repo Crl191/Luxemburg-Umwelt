@@ -3922,13 +3922,14 @@ window.flugInit = async () => {
         }
       }
       const stand = d.now ? new Date(d.now * 1000).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
-      status.innerHTML = `\u2705 ${acs.length} Flugzeuge im 60-km-Radius${stand ? " \u00b7 Datenstand " + stand + " Uhr" : ""} \u00b7 auto-Update alle 15 s`;
+      const alterMin = d.now ? Math.max(0, Math.round((Date.now() / 1000 - d.now) / 60)) : null;
+      status.innerHTML = `\u2705 ${acs.length} Flugzeuge im 60-km-Radius${alterMin !== null ? " \u00b7 Datenstand vor " + (alterMin < 1 ? "< 1" : alterMin) + " Min" : ""}${alterMin !== null && alterMin > 10 ? " (\u26a0\ufe0f Feed gedrosselt)" : ""} \u00b7 auto-Update alle 60 s`;
     } catch (e) {
       status.innerHTML = `Flugdaten gerade nicht erreichbar (${e.message}) \u2013 n\u00e4chster Versuch in 15 s.`;
     }
   };
   await lade();
-  if (!window.flugTimer) window.flugTimer = setInterval(lade, 15e3);
+  if (!window.flugTimer) window.flugTimer = setInterval(lade, 60e3);
 };
 window.flugStatsInit = async () => {
   const box = document.getElementById("flug-stats-box");
