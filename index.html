@@ -115,6 +115,16 @@
 #verkehr-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
 #verkehr-map .leaflet-control-attribution a { color: #7dd3fc; }
 #verkehr-map .leaflet-popup-content-wrapper, #verkehr-map .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; }
+#flug-map .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.78) contrast(1.05) saturate(.35); }
+#flug-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
+#flug-map .leaflet-control-attribution a { color: #7dd3fc; }
+#flug-map .leaflet-popup-content-wrapper, #flug-map .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; }
+#flug-ticker { overflow: hidden; white-space: nowrap; background: #0f172a; border: 1px solid #334155; border-radius: 999px; padding: 8px 0; margin: 10px 0 4px; }
+#flug-ticker-inhalt { display: inline-block; white-space: nowrap; animation: fluglauf 60s linear infinite; }
+#flug-ticker:hover #flug-ticker-inhalt { animation-play-state: paused; }
+#flug-ticker .flugchip { display: inline-block; margin: 0 14px; font-size: .85rem; color: #e2e8f0; cursor: pointer; }
+#flug-ticker .flugchip b { color: #7dd3fc; }
+@keyframes fluglauf { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   #wind-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
   #wind-map .leaflet-control-attribution a { color: #7dd3fc; }
   #wind-map .leaflet-popup-content-wrapper, #wind-map .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; }
@@ -1847,6 +1857,7 @@ const EXP = {
   windmap: "<b>Wetterkarte (synoptisch):</b> Zwölf Stationen der Großregion (Luxemburg, Belgien, Deutschland, Frankreich) zeigen den aktuellen Wind. Die Beaufortskala (F) reicht von F0 (windstill) über F4 (mäßiger Wind, erste Zweige bewegen sich) bis F12 (orkanartig); ab F6 wird das Gehen im freien Gelände anstrengend. Der Pfeil zeigt an, wohin der Wind weht – die Meteorologie notiert die Richtung, aus der er kommt. Daten: Open-Meteo-Modell, alle 15 Minuten frisch; Klick auf eine Station lädt die 24-Stunden-Vorhersage direkt am Ort.",
   wolf: "<b>Wolfs-Sichtungen:</b> Die Karte zeigt Wolf-Nachweise (Canis lupus) aus dem internationalen Biodiversitätsregister <b>GBIF</b>, in dem Museen, Behörden und Forschungsprojekte weltweit ihre Funddaten zusammenführen – für Luxemburg fließen die offiziellen Meldungen (u. a. über das naturmusée) ebenfalls ein. Abgedeckt ist die Großregion (ca. 300 km um Luxemburg: Luxemburg, Ostbelgien, Saarland/Rheinland-Pfalz, Lothringen und die Vogesen) seit 2021. <b>Orange</b> = Meldung innerhalb der letzten 12 Monate, hell = älter. Wichtig: GBIF ist ein wissenschaftliches Register, kein Echtzeit-Ticker – Meldungen erscheinen oft erst Wochen oder Monate nach der Sichtung. Für aktuelle Bürger-Meldungen gibt es die verlinkte Live-Karte wolfssichtungen.de; einzelne Einträge dort sind nicht amtlich geprüft.",
   verkehr: "<b>Autobahn-Echtdaten (CITA):</b> Das luxemburgische Verkehrsleitzentrum (CITA, Administration des ponts et chaussées) veröffentlicht permanente Verkehrszähler auf den Autobahnen A1, A3, A4, A6, A7, A13 und B40 als Open Data unter <b>CC0</b> (gemeinfrei). Gezeigt wird je Autobahn die mittlere Geschwindigkeit und die gemessene Fahrzeugzahl pro Stunde, aggregiert über alle Messstellen der Strecke – geholt über deinen eigenen Server mit 2-Minuten-Cache. Farbcode: <b>grün</b> = fließend (ab 80 km/h), <b>gelb</b> = zäh (50–80 km/h), <b>rot</b> = Stau (unter 50 km/h). Keine amtliche Verkehrswarnung – für verbindliche Hinweise immer travaux.public.lu prüfen.",
+  flugi: "<b>Flugzeuge über Luxemburg (ADS-B):</b> Jedes Flugzeug mit laufendem Transponder sendet seine Position (ADS-B). Der freie Welt-Verbund adsb.lol sammelt diese Signale von Empfangsstationen; dein Server fragt davon alle 15 Sekunden die Maschinen im 60-km-Radius um Luxemburg ab (mit 12-Sekunden-Cache, damit viele Besucher den Server nicht belasten). Die Farbe zeigt die Flughöhe: <b>gelb</b> = im Steig-/Sinkflug (unter 3 km), <b>grün</b> = mittlere Höhe (3–9 km), <b>blau</b> = Reiseflug (über 9 km). Der Pfeil zeigt die echte Flugrichtung. Typisch über Luxemburg: An- und Abflüge des Findel-Flughafens, Überfluger in den Korridoren nach Frankfurt, Brüssel und Paris sowie gelegentlich kleine Propellermaschinen und Hubschrauber (Notschweizer Air Rescue, Polizei) in den niedrigen Schichten. Manche Maschinen fehlen: Militär kann Transponder reduzieren, und Empfangslücken sind normal.",
   naturist: "<b>Tier-Ticker:</b> inaturalist.lu ist die offizielle Citizen-Science-Plattform des naturmusée für Luxemburg (technische Basis: iNaturalist). Jede*r kann dort Tier- und Pflanzenbeobachtungen mit Foto melden, die Community bestimmt die Art. Der Ticker hier zeigt die neuesten <b>Wildtier-Sichtungen der letzten 14 Tage</b> aus Luxemburg, frisch aus der Plattform – mit Foto, Artname und Datum, verlinkt zur Original-Meldung. Die Fotos gehören den Meldenden, hier nur verkleinert angezeigt. Für Meldungen seltener oder geschützter Arten gilt: Fundort nicht verraten, Tiere nicht stören.",
   verdacht: "<b>Wolf-Verdachtsmeldungen:</b> Diese Liste fragt live die Bürger-Plattform <b>inaturalist.lu</b> (naturmusée, iNaturalist-Basis) ab – dort erscheinen Meldungen innerhalb von Minuten, auch als bloße Vermutung: Jede*r kann ein Foto hochladen, ohne Artkenntnis. <b>„? unbestätigt“</b> bedeutet: Die Community hat die Artbestimmung noch nicht abgesichert (kann also auch ein Hund, Schakal oder eine Hauskatze sein). <b>„✓ bestätigt“</b> bedeutet: Die Bestimmung wurde von der Community geprüft – aber auch das ist kein amtlicher Wolfsnachweis. Für offizielle, wissenschaftlich geprüfte Nachweise gilt weiterhin die GBIF-Wolfskarte darüber; amtliche Verdachtsmeldungen gehören ins Meldeformular des naturmusée.",
   rota: "<b>Bedrohte Tierarten:</b> Die Karte zeigt Fundmeldungen ausgewählter Rotliste-Arten der Großregion aus dem <b>GBIF</b>-Register (seit 2020, ca. 300 km um Luxemburg). Luxemburg führt eigene Rote Listen (Grundlage: EU-Naturschutzrichtlinien und IUCN-Kriterien), herausgegeben u. a. vom naturmusée. Die Status-Kurzzeichen: <b>CR</b> = vom Aussterben bedroht (critically endangered), <b>EN</b> = stark gefährdet, <b>NT</b> = potenziell gefährdet (near threatened), <b>VU</b> = gefährdet. Fundpunkte bedeuten nicht automatisch eine dauerhafte Population: Wölfe und Luchse streichen hunderte Kilometer, der Feldhamster wird bei Helmstal ausgewildert, und manche Meldungen sind Einzeltiere auf Wanderschaft. Art im Dropdown wählen – die Karte lädt die Funde frisch aus GBIF.",
@@ -2096,7 +2107,14 @@ function render() {
     <div id="verkehr-stats-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Statistik wird geladen\u2026</p></div>
     <div class="exp" style="text-align:left">Eigene Aufzeichnung: Der Server loggt st\u00fcndlich die aggregierten CITA-Werte (Geschwindigkeit und Fzg/h je Autobahn) in seine Datenbank. Gezeigt werden der mittlere Tagesgang und Tages-Summen des gew\u00e4hlten Zeitraums. Mit steigender Aufzeichnungsdauer werden auch Wochentag-, Ferien- und Wettereffekte sichtbar. Die Rohwerte bleiben auf deinem Server.</div>
   </div>`;
-  $("p-aqi").innerHTML += verkehrKarteAqi + `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
+  const flugCard = `<div class="card" style="margin-top:12px"><h3>✈️ Flugzeuge über Luxemburg – Live-Ticker &amp; Karte <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
+    <div id="flug-ticker"><span style="color:#64748b;font-size:.85rem;padding:0 16px">📡 Flugdaten werden geladen…</span></div>
+    <div id="flug-map" style="height:340px;max-width:560px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
+    <div id="flug-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"></div>
+    <div class="hint" style="font-size:.8rem">Jeder Punkt ist ein Flugzeug im 60-km-Radius, der Pfeil zeigt die Flugrichtung. Farbe = Flughöhe: <b style="color:#f0c808">gelb unter 3 km</b> (Start/Landung Findel) · <b style="color:#4ade80">grün 3–9 km</b> · <b style="color:#38bdf8">blau über 9 km</b> (Reiseflug). Klick öffnet Flugnummer, Typ, Höhe und Tempo. Ticker anklicken = Karte springt zum Flugzeug. Datenquelle: adsb.lol (freier ADS-B-Feed) über deinen Server, Update alle 15 s.</div>
+    <div class="exp" style="text-align:left">${EXP.flugi}</div>
+  </div>`;
+  $("p-aqi").innerHTML += verkehrKarteAqi + flugCard + `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
     <div style="margin-top:6px">${qChip("🌍 luftqualite.lu · amtlich", "https://luftqualite.lu")}${qChip("🇪🇺 EEA · Luftqualitätsindex", "https://airindex.eea.europa.eu/AQI/index.html")}${qChip("🏙️ IQAir · Echtzeit-Lüftqualität", "https://www.iqair.com/de/luxembourg")}</div>
     <div class="hint" style="margin-top:6px">Luftqualitätswerte: Open-Meteo (CAMS-Modell) · verbindliche Messwerte nur von den amtlichen Stellen.</div></div>`;
   fillAqYear();
@@ -3811,7 +3829,67 @@ window.verkehrStatsInit = async () => {
   } catch (e) {
     box.innerHTML = `<p style="color:#94a3b8">Statistik gerade nicht erreichbar (${e.message}).</p>`;
   }
-};const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
+}/* ===== Flugzeuge ueber Luxemburg: ADS-B via eigener Server-Proxy (/flights, 12 s Cache) ===== */
+window.flugInit = async () => {
+  const box = document.getElementById("flug-map");
+  if (!box) return;
+  const status = document.getElementById("flug-status");
+  const Z = { lat: 49.6116, lon: 6.1319 };
+  if (!window.flugMap) {
+    window.flugMap = L.map("flug-map", { zoomControl: true, attributionControl: true }).setView([Z.lat, Z.lon], 9);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "\u00a9 OpenStreetMap \u00b7 Flugdaten: adsb.lol", maxZoom: 12 }).addTo(window.flugMap);
+    window.flugMarker = L.layerGroup().addTo(window.flugMap);
+  }
+  const planeSvg = (col, rot) => `<svg viewBox="0 0 32 32" width="26" height="26" style="transform:rotate(${rot}deg);filter:drop-shadow(0 1px 2px #000)"><path d="M16 2 L18 12 L29 17 L18 20 L18 26 L16 30 L14 26 L14 20 L3 17 L14 12 Z" fill="${col}" stroke="#0b1220" stroke-width="1.5"/></svg>`;
+  const flugIcon = (col, rot) => L.divIcon({ html: planeSvg(col, rot), className: "", iconSize: [26, 26], iconAnchor: [13, 13] });
+  const fmtAlt = (ft) => (ft === null || ft === undefined || ft === "ground") ? "am Boden" : (Math.round(ft * 0.3048 / 100) / 10).toLocaleString("de-LU") + " km H\u00f6he (" + Math.round(ft).toLocaleString("de-LU") + " ft)";
+  const farbe = (ft) => (ft === null || ft === undefined || ft === "ground") ? "#94a3b8" : ft < 10000 ? "#f0c808" : ft < 30000 ? "#4ade80" : "#38bdf8";
+  const kursText = (w) => ["N", "NO", "O", "SO", "S", "SW", "W", "NW"][Math.round(w / 45) % 8];
+  const distDir = (lat, lon) => {
+    const d = Math.round(Math.hypot((lon - Z.lon) * 71, (lat - Z.lat) * 111));
+    const wink = (Math.atan2(lon - Z.lon, lat - Z.lat) * 180 / Math.PI + 360) % 360;
+    return d + " km " + kursText(wink);
+  };
+  window.flugGoto = (hex) => {
+    const m = (window._flugList || []).find(a => a.hex === hex);
+    if (m && window.flugMap) window.flugMap.setView([m.lat, m.lon], 11);
+  };
+  const lade = async () => {
+    try {
+      const r = await fetch(verlaufServer() + "/flights", { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      const acs = (d.ac || []).filter(a => a.lat !== undefined && a.lon !== undefined && (a.flight || a.r || a.hex));
+      window._flugList = acs;
+      window.flugMarker.clearLayers();
+      acs.forEach(a => {
+        const name = ((a.flight || "").trim() || a.r || a.hex.toUpperCase());
+        const gs = a.gs !== undefined ? Math.round(a.gs * 1.852).toLocaleString("de-LU") + " km/h" : "\u2013";
+        L.marker([a.lat, a.lon], { icon: flugIcon(farbe(a.alt_baro), a.track || 0), zIndexOffset: 300 })
+          .bindPopup(`<b style="color:#7dd3fc">\u2708\uFE0F ${name}</b>${a.t ? " \u00b7 " + a.t : ""}<br>${fmtAlt(a.alt_baro)}<br>Tempo: <b>${gs}</b> \u00b7 Kurs ${Math.round(a.track || 0)}\u00b0 \u00b7 ${distDir(a.lat, a.lon)}<br><span style="color:#64748b;font-size:.8rem">ADS-B via adsb.lol (freier Feed)</span>`)
+          .addTo(window.flugMarker);
+      });
+      const items = acs.slice(0, 30).map(a => {
+        const name = ((a.flight || "").trim() || a.r || a.hex.toUpperCase());
+        const alt = (a.alt_baro === null || a.alt_baro === undefined || a.alt_baro === "ground") ? "Boden" : "FL" + Math.round(a.alt_baro / 100);
+        const gs = a.gs !== undefined ? Math.round(a.gs * 1.852) + " km/h" : "\u2013";
+        return `<span class="flugchip" onclick="window.flugGoto('${a.hex}')">\u2708\uFE0F <b>${name}</b> \u00b7 ${a.t || "?"} \u00b7 ${alt} \u00b7 ${gs} \u00b7 ${distDir(a.lat, a.lon)}</span>`;
+      }).join("");
+      const tEl = document.getElementById("flug-ticker");
+      if (tEl) {
+        if (items) tEl.innerHTML = `<div id="flug-ticker-inhalt">${items + items}</div>`; // doppelt fuer nahtlosen Lauf
+        else tEl.innerHTML = `<span style="color:#64748b;font-size:.85rem;padding:0 16px">Gerade keine Flugzeuge im Empfangsradius</span>`;
+      }
+      const stand = d.now ? new Date(d.now * 1000).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+      status.innerHTML = `\u2705 ${acs.length} Flugzeuge im 60-km-Radius${stand ? " \u00b7 Datenstand " + stand + " Uhr" : ""} \u00b7 auto-Update alle 15 s`;
+    } catch (e) {
+      status.innerHTML = `Flugdaten gerade nicht erreichbar (${e.message}) \u2013 n\u00e4chster Versuch in 15 s.`;
+    }
+  };
+  await lade();
+  if (!window.flugTimer) window.flugTimer = setInterval(lade, 15e3);
+};
+;const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
 $("tabs").addEventListener("click", (e) => {
@@ -3843,6 +3921,8 @@ $("tabs").addEventListener("click", (e) => {
   }
   if (e.target.dataset.p === "p-aqi") {
     if (typeof window.verkehrMapInit === "function" && !window.verkehrMapDone) { window.verkehrMapDone = true; setTimeout(() => window.verkehrMapInit(), 40); }
+    if (typeof window.flugInit === "function" && !window.flugDone) { window.flugDone = true; setTimeout(() => window.flugInit(), 300); }
+    else if (window.flugMap) setTimeout(() => window.flugMap.invalidateSize(), 80);
     if (typeof window.verkehrStatsInit === "function" && !window.verkehrStatsDone) { window.verkehrStatsDone = true; setTimeout(() => window.verkehrStatsInit(), 200); }
     else if (window.verkehrMap) setTimeout(() => window.verkehrMap.invalidateSize(), 80);
     else if (window.verkehrMap) setTimeout(() => window.verkehrMap.invalidateSize(), 80);

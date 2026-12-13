@@ -218,6 +218,34 @@ def rc_ts(now=None):
     return dt.strftime("%Y-%m-%dT%H:%M")
 
 
+# --- Flug-Proxy (adsb.lol, freier ADS-B-Feed): 60 km um Luxemburg, 12 s im Speicher cachen ---
+_FLIGHTS_CACHE = {"ts": 0.0, "body": None}
+_FLIGHTS_LOCK = threading.Lock()
+_FLIGHTS_TTL = 12
+FLIGHTS_URL = "https://api.adsb.lol/v2/lat/49.6116/lon/6.1319/dist/60"
+
+
+def flights_body():
+    """ADS-B-Rohdaten (JSON-Bytes) als Proxy: Browser holen ueber den eigenen
+    Server, 12 s Cache (Feed updatet ~1x/s, App fragt alle 15 s). Bei Fehler:
+    zuletzt bekannte Daten ausliefern (Stale-Fallback)."""
+    import time
+    now = time.time()
+    with _FLIGHTS_LOCK:
+        if _FLIGHTS_CACHE["body"] and now - _FLIGHTS_CACHE["ts"] < _FLIGHTS_TTL:
+            return _FLIGHTS_CACHE["body"], None
+    try:
+        req = urllib.request.Request(FLIGHTS_URL, headers={"User-Agent": "hupu-flights/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            body = r.read()
+        _FLIGHTS_CACHE["body"], _FLIGHTS_CACHE["ts"] = body, now
+        return body, None
+    except Exception as ex:
+        if _FLIGHTS_CACHE["body"]:
+            return _FLIGHTS_CACHE["body"], str(ex)
+        return None, str(ex)
+
+
 # --- NASA/JPL Close-Approach-Daten als Proxy (Browser duerfen JPL evtl. nicht direkt laden) ---
 _NEO_CACHE = {"ts": 0.0, "body": None}
 NEO_URL = "https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B7&dist-max=20LD&sort=dist"
@@ -425,8 +453,21 @@ class Handler(BaseHTTPRequestHandler):
             if err and daten is None:
                 return self._json({"error": "Verkehr: " + err}, 502)
             return self._json(daten)
+        if u.path == "/flights":
+            body, err = flights_body()
+            if err and body is None:
+                return self._json({"error": "Flights-Proxy: " + err}, 502)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            self._track("/flights", len(body))
+            return None
         self._json({"error": "not found",
-                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)"]}, 404)
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)", "/flights (ADS-B-Proxy, 60 km um Luxemburg)"]}, 404)
 
     def do_POST(self):
         if rate_limited(self._client_ip()):
