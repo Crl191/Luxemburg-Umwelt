@@ -92,26 +92,36 @@ def cita_data():
                 body = r.read()
             root = ET.fromstring(body)
             ns = "{http://datex2.eu/schema/2/2_0}"
-            xs = "{http://www.w3.org/2001/XMLSchema-instance}"
-            speeds, flows = [], []
-            for bd in root.iter(ns + "basicData"):
-                typ = bd.get(xs + "type") or ""
-                if "TrafficSpeed" in typ:
-                    knoten = bd.find(".//" + ns + "speed")
-                    if knoten is not None and knoten.text:
-                        speeds.append(float(knoten.text))
-                elif "TrafficFlow" in typ:
-                    knoten = bd.find(".//" + ns + "vehicleFlowRate")
-                    if knoten is not None and knoten.text:
-                        flows.append(float(knoten.text))
+            speeds, flows, punkte = [], [], []
+            for sm in root.iter(ns + "siteMeasurements"):
+                ref = sm.find(ns + "measurementSiteReference")
+                sid = ref.get("id") if ref is not None else "?"
+                lat = sm.find(".//" + ns + "latitude")
+                lon = sm.find(".//" + ns + "longitude")
+                spd = sm.find(".//" + ns + "speed")
+                flw = sm.find(".//" + ns + "vehicleFlowRate")
+                s = float(spd.text) if spd is not None and spd.text else None
+                f = float(flw.text) if flw is not None and flw.text else None
+                if s is not None:
+                    speeds.append(s)
+                if f is not None:
+                    flows.append(f)
+                if lat is not None and lon is not None and lat.text and lon.text:
+                    try:
+                        punkte.append({"id": sid, "str": name.upper(),
+                                       "lat": float(lat.text), "lon": float(lon.text),
+                                       "speed": s, "flow": int(f) if f is not None else None})
+                    except ValueError:
+                        pass
             out.append({"id": name.upper(),
                         "speed": round(sum(speeds) / len(speeds), 1) if speeds else None,
                         "flow": int(sum(flows)) if flows else None,
-                        "stellen": len(speeds)})
+                        "stellen": len(speeds), "punkte": punkte})
         except Exception as ex:
             out.append({"id": name.upper(), "error": str(ex)})
     daten = {"stand": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-             "strassen": out}
+             "strassen": out,
+             "punkte": [p for st in out for p in st.get("punkte", [])]}
     with _CITA_LOCK:
         _CITA_CACHE["t"] = now
         _CITA_CACHE["data"] = daten
