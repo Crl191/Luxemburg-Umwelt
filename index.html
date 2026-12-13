@@ -2078,7 +2078,13 @@ function render() {
     chartCard("PM2.5 – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.pm25, now: p.now })), "#38bdf8", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartPm) +
     `<div class="card" style="margin-bottom:12px"><h3>📊 PM2.5 – Jahresvergleich <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3><div id="aqyear-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Historie wird geladen… (beim ersten Mal einige Sekunden)</p></div><div class="exp" style="text-align:left">${EXP.aqyear}</div></div>` +
     chartCard("NO₂ – Verlauf", lineChart(hs.map(p => ({ t: p.t, v: p.no2, now: p.now })), "#a78bfa", "µg/m³", true), EXP.lesen + "<br><br>" + EXP.chartNo2);
-  $("p-aqi").innerHTML += `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
+  const verkehrKarteAqi = `<div class="card" style="margin-top:12px"><h3>🚗 Verkehr &amp; Luft \u2013 Autobahn-Echtdaten auf der Karte <span class="q" onclick="window.toggleExp(this)" title="Erkl\u00e4rung anzeigen">?</span></h3>
+    <div class="hint" style="margin:6px 0">Jeder Punkt ist ein Verkehrsz\u00e4hler des Verkehrsleitzentrums (CITA) auf A1, A3, A4, A6, A7, A13 und B40 \u2013 live, gemeinfrei (CC0), auto-Update alle 5 Minuten. Farbe: <b style="color:#4ade80">gr\u00fcn = frei (ab 80 km/h)</b> \u00b7 <b style="color:#f0c808">gelb = z\u00e4h (50\u201380)</b> \u00b7 <b style="color:#f87171">rot = Stau (unter 50)</b>. Klick auf einen Punkt zeigt Details. Starker Verkehr treibt die NO\u2082-Werte oben auf dieser Seite hoch \u2013 beides zusammengeh\u00f6rig zu sehen ist der Sinn dieser Karte.</div>
+    <div id="verkehr-map" style="height:380px;max-width:700px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
+    <div id="verkehr-map-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"><span class="spin">🔄</span> Verkehrsdaten werden geladen\u2026</div>
+    <div style="margin-top:4px">${qChip("🛣\uFE0F travaux.public.lu \u00b7 Verkehr", "https://travaux.public.lu/fr/infos-trafic/trafic-temps-reel.html")}${qChip("📊 data.public.lu \u00b7 CITA DATEX II (CC0)", "https://data.public.lu/fr/datasets/cita-donnees-trafic-en-datex-ii/")}</div>
+    <div class="exp" style="text-align:left">${EXP.verkehr}</div></div>`;
+  $("p-aqi").innerHTML += verkehrKarteAqi + `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
     <div style="margin-top:6px">${qChip("🌍 luftqualite.lu · amtlich", "https://luftqualite.lu")}${qChip("🇪🇺 EEA · Luftqualitätsindex", "https://airindex.eea.europa.eu/AQI/index.html")}${qChip("🏙️ IQAir · Echtzeit-Lüftqualität", "https://www.iqair.com/de/luxembourg")}</div>
     <div class="hint" style="margin-top:6px">Luftqualitätswerte: Open-Meteo (CAMS-Modell) · verbindliche Messwerte nur von den amtlichen Stellen.</div></div>`;
   fillAqYear();
@@ -3680,6 +3686,40 @@ window.verkehrInit = async () => {
   setInterval(lade, 5 * 60e3);
 };
 
+window.verkehrMapInit = async () => {
+  const box = document.getElementById("verkehr-map");
+  if (!box) return;
+  const status = document.getElementById("verkehr-map-status");
+  if (!window.verkehrMap) {
+    window.verkehrMap = L.map("verkehr-map", { zoomControl: true, attributionControl: true }).fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [20, 20] });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "\u00a9 OpenStreetMap \u00b7 Verkehr: CITA (CC0)", maxZoom: 13 }).addTo(window.verkehrMap);
+    window.verkehrMarker = L.layerGroup().addTo(window.verkehrMap);
+  }
+  const farbe = (v) => (v === null || v === undefined) ? "#64748b" : v >= 80 ? "#4ade80" : v >= 50 ? "#f0c808" : "#f87171";
+  const fmtZ = (n) => (n === null || n === undefined) ? "\u2013" : n.toLocaleString("de-LU");
+  const lade = async () => {
+    try {
+      const r = await fetch(verlaufServer() + "/verkehr", { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      window.verkehrMarker.clearLayers();
+      (d.punkte || []).forEach(p => {
+        if (p.lat === undefined || p.lon === undefined) return;
+        const f = farbe(p.speed);
+        const label = (p.speed === null || p.speed === undefined) ? "keine Messung" : `\u00d8 ${Math.round(p.speed)} km/h \u00b7 ${fmtZ(p.flow)} Fzg/h`;
+        L.circleMarker([p.lat, p.lon], { radius: 6, color: f, fillColor: f, fillOpacity: .85, weight: 1.5 })
+          .bindPopup(`<b>${p.str}</b> \u00b7 ${p.id}<br>${label}<br><span style="color:#64748b;font-size:.8rem">CITA-Verkehrsz\u00e4hler (CC0)</span>`)
+          .addTo(window.verkehrMarker);
+      });
+      const stand = d.stand ? new Date(d.stand).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" }) : "";
+      status.innerHTML = `\u2705 ${(d.punkte || []).length} Messstellen live \u00b7 Datenstand ${stand} Uhr \u00b7 auto-Update alle 5 Min.`;
+    } catch (e) {
+      status.innerHTML = `Verkehrsdaten gerade nicht erreichbar (${e.message}) \u2013 n\u00e4chster Versuch in 5 Min.`;
+    }
+  };
+  await lade();
+  setInterval(lade, 5 * 60e3);
+};
 const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
@@ -3707,8 +3747,13 @@ $("tabs").addEventListener("click", (e) => {
       if (typeof window.rlInit === "function" && !window.rlMap) { window.rlInit(); window.bindRlSelect(); }
       else if (window.rlMap) window.rlMap.invalidateSize();
       if (typeof window.tickerInit === "function" && !window.tickerDone) { window.tickerDone = true; window.tickerInit(); }
+      if (typeof window.tickerInit === "function" && !window.tickerDone) { window.tickerDone = true; window.tickerInit(); }
       if (typeof window.verkehrInit === "function" && !window.verkehrDone) { window.verkehrDone = true; window.verkehrInit(); }
     }, 90);
+  }
+  if (e.target.dataset.p === "p-aqi") {
+    if (typeof window.verkehrMapInit === "function" && !window.verkehrMapDone) { window.verkehrMapDone = true; setTimeout(() => window.verkehrMapInit(), 40); }
+    else if (window.verkehrMap) setTimeout(() => window.verkehrMap.invalidateSize(), 80);
   }
 });
 $("p-wetter").classList.add("active");
