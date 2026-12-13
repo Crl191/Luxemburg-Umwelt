@@ -3656,7 +3656,7 @@ window.verkehrInit = async () => {
   const fmt = (n) => (n === null || n === undefined) ? "–" : n.toLocaleString("de-LU");
   const lade = async () => {
     try {
-      const r = await withTimeout(verlaufServer() + "/verkehr", 10000);
+      const r = await fetch(verlaufServer() + "/verkehr", { signal: AbortSignal.timeout(10000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const d = await r.json();
       const stand = d.stand ? new Date(d.stand).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" }) : "";
