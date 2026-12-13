@@ -195,6 +195,10 @@ def ensure_db():
             ts TEXT, strasse TEXT, speed REAL, flow INTEGER,
             PRIMARY KEY (ts, strasse)
         )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS flug_log (
+            tag TEXT, kat TEXT, zeit TEXT, n INTEGER DEFAULT 0,
+            PRIMARY KEY (tag, kat, zeit)
+        )""")
         # Aufbewahrung 90 Tage (Datensparsamkeit)
         cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
         con.execute("DELETE FROM traffic WHERE day < ?", (cutoff,))
@@ -244,6 +248,110 @@ def flights_body():
         if _FLIGHTS_CACHE["body"]:
             return _FLIGHTS_CACHE["body"], str(ex)
         return None, str(ex)
+
+
+# --- Flug-Statistik: Fluege ueber Luxemburg zaehlen (Start/Landung Findel vs. UEberflug, Tag/Nacht) ---
+# Luxemburg als Polygon genaehert (Reihenfolge egal, Ray-Casting)
+LU_POLY = [(49.45, 5.78), (49.72, 5.73), (50.12, 5.90), (50.19, 6.24),
+           (50.17, 6.53), (49.87, 6.43), (49.62, 6.38), (49.45, 6.10)]
+FINDEL = (49.6263, 6.2114)
+_FLUG_SEEN = {}   # hex -> (letzter_Sample_zeitstempel, Kategorie); neu = laenger 30 min unsichtbar
+_FLUG_LOCK = threading.Lock()
+
+
+def _punkt_in_lu(lat, lon):
+    """Ray-Casting: liegt der Punkt im Luxemburg-Polygon (genaehert)?"""
+    innen = False
+    n = len(LU_POLY)
+    j = n - 1
+    for i in range(n):
+        yi, xi = LU_POLY[i][0], LU_POLY[i][1]
+        yj, xj = LU_POLY[j][0], LU_POLY[j][1]
+        if ((yi > lat) != (yj > lat)) and (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi):
+            innen = not innen
+        j = i
+    return innen
+
+
+def _tag_oder_nacht(jetzt_utc):
+    """True = Tag: zwischen Sonnenauf- und -untergang in Luxemburg (UTC, NOAA-Gleichungen)."""
+    import math
+    n = jetzt_utc.timetuple().tm_yday
+    lat = math.radians(49.6116)
+    # Deklination und Gleichung der Zeit (NOAA-Standardformeln)
+    decl = math.radians(23.44) * math.sin(2 * math.pi * (284 + n) / 365)
+    b = 2 * math.pi * (n - 81) / 364
+    eot = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)  # Minuten
+    h0 = math.radians(-0.833)  # Sonnenrand + Refraktion am Horizont
+    cosH = (math.sin(h0) - math.sin(lat) * math.sin(decl)) / (math.cos(lat) * math.cos(decl))
+    H = math.degrees(math.acos(max(-1.0, min(1.0, cosH)))) / 15.0  # Stunden von Sonnenmittag
+    lon_h = 6.1319 / 15.0
+    stunde = jetzt_utc.hour + jetzt_utc.minute / 60.0
+    aufgang = 12.0 - H - lon_h - eot / 60.0
+    untergang = 12.0 + H - lon_h - eot / 60.0
+    return aufgang <= stunde <= untergang
+
+
+def flug_logger():
+    """Daemon-Thread: jede Minute den ADS-B-Feed sampeln und neue Fluege ueber
+    Luxemburg zaehlen (kategorie: start/landung/ueberflug, zeit: tag/nacht).
+    Ein Flug gilt als 'neu', wenn sein Transponder-Code laenger als 30 Minuten
+    nicht gesehen wurde (gleiche Maschine am selben Tag = mehrere Fluege moeglich)."""
+    import time as _t
+    while True:
+        try:
+            body, _ = flights_body()
+            if body:
+                daten = json.loads(body)
+                jetzt = datetime.now(timezone.utc)
+                tag = jetzt.strftime("%Y-%m-%d")
+                nacht = not _tag_oder_nacht(jetzt)
+                neu = defaultdict(int)
+                for a in (daten.get("ac") or []):
+                    lat, lon = a.get("lat"), a.get("lon")
+                    hexid = a.get("hex")
+                    if lat is None or lon is None or not hexid:
+                        continue
+                    if not _punkt_in_lu(lat, lon):
+                        continue
+                    alt = a.get("alt_baro")
+                    rate = a.get("baro_rate") or 0
+                    try:
+                        alt_f = float(alt)
+                    except (TypeError, ValueError):
+                        alt_f = None
+                    kat = "ueberflug"
+                    if alt_f is not None and alt_f < 5000:
+                        # Findel-Umkreis ~10 km und unter ~1500 m: Steig-/Sinkflug erkennen
+                        dlat = abs(lat - FINDEL[0]) * 111
+                        dlon = abs(lon - FINDEL[1]) * 71
+                        if dlat < 0.09 and dlon < 0.14:
+                            kat = "landung" if rate < -250 else ("start" if rate > 250 else "ueberflug")
+                    with _FLUG_LOCK:
+                        vorh = _FLUG_SEEN.get(hexid)
+                        if vorh and (jetzt.timestamp() - vorh[0]) < 30 * 60:
+                            _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
+                            continue  # bekannter Flug, nicht doppelt zaehlen
+                        _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
+                    neu[(kat, "nacht" if nacht else "tag")] += 1
+                if neu:
+                    with closing(sqlite3.connect(DB)) as con, con:
+                        for (kat, zeit), anzahl in neu.items():
+                            con.execute(
+                                "INSERT INTO flug_log (tag, kat, zeit, n) VALUES (?, ?, ?, ?) "
+                                "ON CONFLICT(tag, kat, zeit) DO UPDATE SET n = n + excluded.n",
+                                (tag, kat, zeit, anzahl))
+        except Exception:
+            pass
+        # Aufrauemen: gesehene Hex-Codes aelter als 24 h entfernen (Speicher begrenzen)
+        try:
+            now = datetime.now(timezone.utc).timestamp()
+            with _FLUG_LOCK:
+                for k in [k for k, v in _FLUG_SEEN.items() if now - v[0] > 86400]:
+                    _FLUG_SEEN.pop(k, None)
+        except Exception:
+            pass
+        _t.sleep(60)
 
 
 # --- NASA/JPL Close-Approach-Daten als Proxy (Browser duerfen JPL evtl. nicht direkt laden) ---
@@ -466,8 +574,31 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             self._track("/flights", len(body))
             return None
+        if u.path == "/flug-stats":
+            q = parse_qs(u.query)
+            tage = min(int(q.get("days", ["30"])[0]), 730)
+            with closing(sqlite3.connect(DB)) as con, con:
+                erste = con.execute("SELECT MIN(tag) FROM flug_log").fetchone()[0]
+                zeilen = con.execute(
+                    "SELECT tag, kat, zeit, n FROM flug_log WHERE tag >= date('now', ?) ORDER BY tag",
+                    (f"-{tage} days",)).fetchall()
+            tage_map, monat_map = {}, {}
+            for tag, kat, zeit, n in zeilen:
+                t = tage_map.setdefault(tag, {"start": 0, "landung": 0, "ueberflug": 0,
+                                               "nacht_start": 0, "nacht_landung": 0, "nacht_ueberflug": 0})
+                t[kat] += n
+                if zeit == "nacht":
+                    t["nacht_" + kat] += n
+                m = monat_map.setdefault(tag[:7], {"start": 0, "landung": 0, "ueberflug": 0})
+                m[kat] += n
+            return self._json({
+                "tage": tage,
+                "seit": erste,
+                "tageswerte": [{"tag": k, **v} for k, v in sorted(tage_map.items())],
+                "monatswerte": [{"monat": k, **v} for k, v in sorted(monat_map.items())],
+            })
         self._json({"error": "not found",
-                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)", "/flights (ADS-B-Proxy, 60 km um Luxemburg)"]}, 404)
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)", "/flights (ADS-B-Proxy, 60 km um Luxemburg)", "/flug-stats?days=N (eigenes Flug-Archiv)"]}, 404)
 
     def do_POST(self):
         if rate_limited(self._client_ip()):
@@ -505,6 +636,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ensure_db()
     threading.Thread(target=verkehr_logger, daemon=True).start()
+    threading.Thread(target=flug_logger, daemon=True).start()
     print(f"API laeuft auf http://{BIND}:{PORT}")
     print("Pfade: /, /health, /history?days=N, /radiacode?days=N, /spectrum, /neo, /meteo, POST /push")
     ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()

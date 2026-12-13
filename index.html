@@ -2111,6 +2111,10 @@ function render() {
     <div id="flug-ticker"><span style="color:#64748b;font-size:.85rem;padding:0 16px">📡 Flugdaten werden geladen…</span></div>
     <div id="flug-map" style="height:340px;max-width:560px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
     <div id="flug-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"></div>
+    <h3 style="margin-top:14px">📊 Flug-Statistik \u2013 eigenes Archiv <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
+    <div class="hint" style="margin:6px 0">Dein Server z\\u00e4hlt <b>selbstst\\u00e4ndig jede Minute</b> alle Flugzeuge \\u00fcber Luxemburg mit: <b style="color:#4ade80">\\u2b06 Starts</b> (Steigflug am Findel) \\u00b7 <b style="color:#38bdf8">\\u2b07 Landungen</b> (Sinkflug am Findel) \\u00b7 <b style="color:#94a3b8">\\u2194 \\u00dcberflieger</b> \\u2013 getrennt nach <b>Tag und Nacht</b> (echter Sonnenstand). Hier wachsen t\\u00e4gliche, monatliche und j\\u00e4hrliche Vergleichsreihen.</div>
+    <div id="flug-stats-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Statistik wird geladen…</p></div>
+    <div class="exp" style="text-align:left">Eigene Aufzeichnung: Der Server sampelt min\\u00fctlich den ADS-B-Feed und z\\u00e4hlt jeden <b>neuen</b> Flug (gleiches Flugzeug erst wieder nach 30 Minuten Pause als neu). Start/Landung wird \\u00fcber H\\u00f6he und Steig-/Sinkrate im Umkreis des Findel-Flughafens erkannt, alles andere im Luxemburger Luftraum z\\u00e4hlt als \\u00dcberflug. Tag/Nacht richtet sich nach dem echten Sonnenauf- und -untergang in Luxemburg, nicht nach Uhrzeit. Die Statistik startet mit dem Server-Update und wird genauer, je l\\u00e4nger sie l\\u00e4uft \\u2013 Monats- und Jahresvergleiche brauchen entsprechend ein paar Monate Daten.</div>
     <div class="hint" style="font-size:.8rem">Jeder Punkt ist ein Flugzeug im 60-km-Radius, der Pfeil zeigt die Flugrichtung. Farbe = Flughöhe: <b style="color:#f0c808">gelb unter 3 km</b> (Start/Landung Findel) · <b style="color:#4ade80">grün 3–9 km</b> · <b style="color:#38bdf8">blau über 9 km</b> (Reiseflug). Klick öffnet Flugnummer, Typ, Höhe und Tempo. Ticker anklicken = Karte springt zum Flugzeug. Datenquelle: adsb.lol (freier ADS-B-Feed) über deinen Server, Update alle 15 s.</div>
     <div class="exp" style="text-align:left">${EXP.flugi}</div>
   </div>`;
@@ -3836,7 +3840,7 @@ window.flugInit = async () => {
   const status = document.getElementById("flug-status");
   const Z = { lat: 49.6116, lon: 6.1319 };
   if (!window.flugMap) {
-    window.flugMap = L.map("flug-map", { zoomControl: true, attributionControl: true }).setView([Z.lat, Z.lon], 9);
+    window.flugMap = L.map("flug-map", { zoomControl: true, attributionControl: true }).fitBounds([[49.447, 5.673], [50.19, 6.533]], { padding: [12, 12] });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "\u00a9 OpenStreetMap \u00b7 Flugdaten: adsb.lol", maxZoom: 12 }).addTo(window.flugMap);
     window.flugMarker = L.layerGroup().addTo(window.flugMap);
   }
@@ -3889,6 +3893,67 @@ window.flugInit = async () => {
   await lade();
   if (!window.flugTimer) window.flugTimer = setInterval(lade, 15e3);
 };
+window.flugStatsInit = async () => {
+  const box = document.getElementById("flug-stats-box");
+  if (!box) return;
+  const fmtZ = (n) => (n === null || n === undefined) ? "\u2013" : n.toLocaleString("de-LU");
+  try {
+    const r = await fetch(verlaufServer() + "/flug-stats?days=730", { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    const seit = d.seit ? new Date(d.seit + "T12:00").toLocaleDateString("de-LU", { day: "2-digit", month: "long", year: "numeric" }) : null;
+    if (!seit) {
+      box.innerHTML = `<p style="color:#94a3b8">Statistik noch nicht verf\u00fcgbar \u2013 nach dem n\u00e4chsten Server-Update (git pull + Neustart) startet die min\u00fctliche Aufzeichnung.</p>`;
+      return;
+    }
+    const tage = d.tageswerte || [], monate = d.monatswerte || [];
+    // Gesamtsummen im Zeitraum
+    const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
+    const sStart = sum(tage, "start"), sLand = sum(tage, "landung"), sUeber = sum(tage, "ueberflug");
+    const nStart = sum(tage, "nacht_start"), nLand = sum(tage, "nacht_landung"), nUeber = sum(tage, "nacht_ueberflug");
+    // Tages-Summen: letzte 14 Tage als gestapelte Balken
+    const t14 = tage.slice(-14);
+    const maxT = Math.max(1, ...t14.map(t => (t.start || 0) + (t.landung || 0) + (t.ueberflug || 0)));
+    const tagBalken = t14.map((t, i) => {
+      const gs = t.start || 0, gl = t.landung || 0, gu = t.ueberflug || 0;
+      const hs = Math.round(70 * gs / maxT), hl = Math.round(70 * gl / maxT), hu = Math.round(70 * gu / maxT);
+      const x = i * 24 + 3, y0 = 78;
+      return `<rect x="${x}" y="${y0 - hs - hl - hu}" width="18" height="${Math.max(hu, 0)}" rx="2" fill="#94a3b8" opacity=".8"><title>${t.tag}: ${fmtZ(gu)} \u00dcberfl\u00fcger</title></rect>` +
+        `<rect x="${x}" y="${y0 - hs - hl}" width="18" height="${hl}" fill="#38bdf8"><title>${t.tag}: ${fmtZ(gl)} Landungen</title></rect>` +
+        `<rect x="${x}" y="${y0 - hs}" width="18" height="${hs}" rx="2" fill="#4ade80"><title>${t.tag}: ${fmtZ(gs)} Starts</title></rect>` +
+        `<text x="${x + 9}" y="${y0 + 12}" font-size="9" fill="#94a3b8" text-anchor="middle">${new Date(t.tag + "T12:00").getDate()}.</text>`;
+    }).join("");
+    // Monatsvergleich: gestapelte horizontale Balken (letzte 12 Monate)
+    const m12 = monate.slice(-12);
+    const maxM = Math.max(1, ...m12.map(m => (m.start || 0) + (m.landung || 0) + (m.ueberflug || 0)));
+    const monatZeilen = m12.map(mo => {
+      const gs = mo.start || 0, gl = mo.landung || 0, gu = mo.ueberflug || 0, tot = gs + gl + gu;
+      const ps = 100 * gs / maxM, pl = 100 * gl / maxM, pu = 100 * gu / maxM;
+      const name = new Date(mo.monat + "-01T12:00").toLocaleDateString("de-LU", { month: "long", year: "numeric" });
+      return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:120px;color:#94a3b8;font-size:.78rem">${name}</span><div style="flex:1;height:12px;background:#1e293b;border-radius:6px;overflow:hidden;display:flex" title="${name}: ${fmtZ(gs)} Starts \u00b7 ${fmtZ(gl)} Landungen \u00b7 ${fmtZ(gu)} \u00dcberfl\u00fcger"><div style="width:${ps}%;background:#4ade80"></div><div style="width:${pl}%;background:#38bdf8"></div><div style="width:${pu}%;background:#94a3b8;opacity:.8"></div></div><span style="color:#e2e8f0;font-size:.78rem;min-width:56px;text-align:right">${fmtZ(tot)}</span></div>`;
+    }).join("") || `<p style="color:#94a3b8">Monatswerte folgen, sobald der erste Monat vollst\u00e4ndig aufgezeichnet ist.</p>`;
+    // Jahres-Summen (Vergleichsjahre, sobald vorhanden)
+    const jahre = {};
+    monate.forEach(mo => {
+      const j = mo.monat.slice(0, 4);
+      (jahre[j] = jahre[j] || { start: 0, landung: 0, ueberflug: 0 });
+      jahre[j].start += mo.start || 0; jahre[j].landung += mo.landung || 0; jahre[j].ueberflug += mo.ueberflug || 0;
+    });
+    const jahrZeilen = Object.entries(jahre).sort().map(([j, v]) => {
+      const tot = v.start + v.landung + v.ueberflug;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;border:1px solid #263449;border-radius:10px;padding:8px 12px;margin:4px 0"><b style="color:#e2e8f0">${j}</b><span style="color:#94a3b8;font-size:.85rem">\u2b06 ${fmtZ(v.start)} Starts \u00b7 \u2b07 ${fmtZ(v.landung)} Landungen \u00b7 \u2194 ${fmtZ(v.ueberflug)} \u00dcberfl\u00fcger</span><b style="color:#7dd3fc">${fmtZ(tot)}</b></div>`;
+    }).join("");
+    box.innerHTML = `
+      <div style="color:#94a3b8;font-size:.82rem;margin-bottom:8px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 insgesamt in diesem Zeitraum: \u2b06 <b style="color:#4ade80">${fmtZ(sStart)}</b> Starts \u00b7 \u2b07 <b style="color:#38bdf8">${fmtZ(sLand)}</b> Landungen \u00b7 \u2194 <b style="color:#94a3b8">${fmtZ(sUeber)}</b> \u00dcberfl\u00fcger \u2013 davon bei Nacht (\u2600\ufe0f Ausschluss): ${fmtZ(nStart)} / ${fmtZ(nLand)} / ${fmtZ(nUeber)}</div>
+      <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${t14.length} Tage, gestapelt: \u2b06 Starts \u00b7 \u2b07 Landungen \u00b7 \u2194 \u00dcberflieger)</div>
+      <svg viewBox="0 0 ${Math.max(t14.length * 24, 60)} 92" preserveAspectRatio="none" style="width:100%;max-width:560px;height:110px;display:block;margin:4px 0">${tagBalken}</svg>
+      <div style="font-weight:600;margin:12px 0 2px">Monatsvergleich (letzte ${m12.length} Monate)</div>
+      ${monatZeilen}
+      ${Object.keys(jahre).length > 1 ? `<div style="font-weight:600;margin:12px 0 2px">Jahresvergleich</div>${jahrZeilen}` : `<p style="color:#94a3b8;font-size:.8rem;margin-top:8px">Der Jahresvergleich erscheint automatisch, sobald Daten aus mehr als einem Kalenderjahr vorliegen.</p>`}`;
+  } catch (e) {
+    box.innerHTML = `<p style="color:#94a3b8">Flug-Statistik gerade nicht erreichbar (${e.message}).</p>`;
+  }
+};
 ;const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
@@ -3923,6 +3988,7 @@ $("tabs").addEventListener("click", (e) => {
     if (typeof window.verkehrMapInit === "function" && !window.verkehrMapDone) { window.verkehrMapDone = true; setTimeout(() => window.verkehrMapInit(), 40); }
     if (typeof window.flugInit === "function" && !window.flugDone) { window.flugDone = true; setTimeout(() => window.flugInit(), 300); }
     else if (window.flugMap) setTimeout(() => window.flugMap.invalidateSize(), 80);
+    if (typeof window.flugStatsInit === "function" && !window.flugStatsDone) { window.flugStatsDone = true; setTimeout(() => window.flugStatsInit(), 500); }
     if (typeof window.verkehrStatsInit === "function" && !window.verkehrStatsDone) { window.verkehrStatsDone = true; setTimeout(() => window.verkehrStatsInit(), 200); }
     else if (window.verkehrMap) setTimeout(() => window.verkehrMap.invalidateSize(), 80);
     else if (window.verkehrMap) setTimeout(() => window.verkehrMap.invalidateSize(), 80);
