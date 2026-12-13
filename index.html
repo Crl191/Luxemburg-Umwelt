@@ -2983,16 +2983,7 @@ async function renderErde(force) {
       ${ex(EXP.flussampel)}
     </div>`;
 
-  const verkehrCard = `
-    <div class="card" style="margin-bottom:12px">
-      <h3>U0001F697 Autobahn-Verkehr – Echtdaten (CITA) ${q(EXP.verkehr)}</h3>
-      <div class="hint" style="margin:6px 0">Verkehrszähler des Verkehrsleitzentrums auf den Autobahnen um Luxemburg-Stadt: mittlere Geschwindigkeit und Fahrzeuge/Stunde, im Minutentakt – via deinem Server (2-Min-Cache).</div>
-      <div id="verkehr-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">U0001F504</span> Verkehrsdaten werden geladen…</p></div>
-      <div style="margin-top:4px">${chip("U0001F6E3️ travaux.public.lu · Verkehr", "https://travaux.public.lu/fr/infos-trafic/trafic-temps-reel.html")}${chip("U0001F4CA data.public.lu · CITA DATEX II (CC0)", "https://data.public.lu/fr/datasets/cita-donnees-trafic-en-datex-ii/")}</div>
-      ${ex(EXP.verkehr)}
-    </div>`;
-
-  el.innerHTML = bebenBox + karteCard + wolfCard + verdachtCard + `<div id="wolfnews-box" style="display:none"></div>` + rlCard + tickerCard + jagdCard + ampelCard + verkehrCard + `
+  el.innerHTML = bebenBox + karteCard + wolfCard + verdachtCard + `<div id="wolfnews-box" style="display:none"></div>` + rlCard + tickerCard + jagdCard + ampelCard + `
     <div class="grid">
       <div class="card">
         <h3>🌊 Flusspegel &amp; Hochwasser ${q(EXP.pegel)}</h3>
@@ -3666,35 +3657,6 @@ async function renderVerlauf() {
   }
 }
 
-window.verkehrInit = async () => {
-  const box = $("verkehr-box");
-  const fmt = (n) => (n === null || n === undefined) ? "–" : n.toLocaleString("de-LU");
-  const lade = async () => {
-    try {
-      const r = await fetch(verlaufServer() + "/verkehr", { signal: AbortSignal.timeout(10000) });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const d = await r.json();
-      const stand = d.stand ? new Date(d.stand).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit" }) : "";
-      const chips = (d.strassen || []).map(st => {
-        if (st.error || st.speed === null || st.speed === undefined) {
-          return `<span style="display:inline-block;border:1px solid #334155;background:#1e293b;color:#94a3b8;padding:3px 10px;border-radius:999px;font-size:.8rem;margin:2px 3px 2px 0">U0001F6E3️ ${st.id}: keine Daten</span>`;
-        }
-        const farbe = st.speed >= 80 ? "#4ade80" : st.speed >= 50 ? "#f0c808" : "#f87171";
-        const label = st.speed >= 80 ? "frei" : st.speed >= 50 ? "zäh" : "Stau";
-        return `<span title="${st.stellen} Messstellen · Mittel über die Strecke" style="display:inline-block;border:1px solid ${farbe}66;background:${farbe}22;color:${farbe};padding:3px 10px;border-radius:999px;font-size:.8rem;margin:2px 3px 2px 0"><b>${st.id}</b> Ø ${Math.round(st.speed)} km/h · ${fmt(st.flow)} Fzg/h (${st.stellen} Zähler) · ${label}</span>`;
-      }).join("");
-      const summe = (d.strassen || []).reduce((a, st) => a + (st.flow || 0), 0);
-      const zZaehler = (d.strassen || []).reduce((a, st) => a + (st.stellen || 0), 0);
-      box.innerHTML = `<div style="margin:4px 0">${chips}</div>
-        <div style="color:#94a3b8;font-size:.78rem;margin-top:4px">Verkehrsaufkommen gesamt (Summe über alle ${zZaehler} Messstellen): <b style="color:#e2e8f0">${fmt(summe)} Fzg/h</b> · Datenstand ${stand} Uhr · auto-Update alle 5 Min.</div>`;
-    } catch (e) {
-      box.innerHTML = `<p style="color:#94a3b8">Verkehrsdaten gerade nicht erreichbar (${e.message}) – nächster Versuch in 5 Min.</p>`;
-    }
-  };
-  await lade();
-  setInterval(lade, 5 * 60e3);
-};
-
 window.verkehrMapInit = async () => {
   const box = document.getElementById("verkehr-map");
   if (!box) return;
@@ -3813,7 +3775,6 @@ $("tabs").addEventListener("click", (e) => {
       else if (window.rlMap) window.rlMap.invalidateSize();
       if (typeof window.tickerInit === "function" && !window.tickerDone) { window.tickerDone = true; window.tickerInit(); }
       if (typeof window.tickerInit === "function" && !window.tickerDone) { window.tickerDone = true; window.tickerInit(); }
-      if (typeof window.verkehrInit === "function" && !window.verkehrDone) { window.verkehrDone = true; window.verkehrInit(); }
     }, 90);
   }
   if (e.target.dataset.p === "p-aqi") {
