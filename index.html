@@ -3912,7 +3912,14 @@ window.flugStatsInit = async () => {
     const sStart = sum(tage, "start"), sLand = sum(tage, "landung"), sUeber = sum(tage, "ueberflug");
     const nStart = sum(tage, "nacht_start"), nLand = sum(tage, "nacht_landung"), nUeber = sum(tage, "nacht_ueberflug");
     // Tages-Summen: letzte 14 Tage als gestapelte Balken
-    const t14 = tage.slice(-14);
+    // Tages-Summen: immer 14 Slots (leere Tage als schmale graue Stummel, stabile Groesse)
+    const tagMap = {};
+    tage.forEach(t => tagMap[t.tag] = t);
+    const t14 = [];
+    for (let i = 13; i >= 0; i--) {
+      const dd = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+      t14.push(tagMap[dd] || { tag: dd, start: 0, landung: 0, ueberflug: 0 });
+    }
     const maxT = Math.max(1, ...t14.map(t => (t.start || 0) + (t.landung || 0) + (t.ueberflug || 0)));
     const tagBalken = t14.map((t, i) => {
       const gs = t.start || 0, gl = t.landung || 0, gu = t.ueberflug || 0;
@@ -3945,9 +3952,9 @@ window.flugStatsInit = async () => {
     }).join("");
     box.innerHTML = `
       <div style="color:#94a3b8;font-size:.82rem;margin-bottom:8px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 insgesamt in diesem Zeitraum: \u2b06 <b style="color:#4ade80">${fmtZ(sStart)}</b> Starts \u00b7 \u2b07 <b style="color:#38bdf8">${fmtZ(sLand)}</b> Landungen \u00b7 \u2194 <b style="color:#94a3b8">${fmtZ(sUeber)}</b> \u00dcberfl\u00fcger \u2013 davon bei Nacht (\u2600\ufe0f Ausschluss): ${fmtZ(nStart)} / ${fmtZ(nLand)} / ${fmtZ(nUeber)}</div>
-      <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${t14.length} Tage, gestapelt: \u2b06 Starts \u00b7 \u2b07 Landungen \u00b7 \u2194 \u00dcberflieger)</div>
-      <svg viewBox="0 0 ${Math.max(t14.length * 24, 60)} 92" preserveAspectRatio="none" style="width:100%;max-width:560px;height:110px;display:block;margin:4px 0">${tagBalken}</svg>
-      <div style="font-weight:600;margin:12px 0 2px">Monatsvergleich (letzte ${m12.length} Monate)</div>
+      <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte 14 Tage, gestapelt: \u2b06 Starts \u00b7 \u2b07 Landungen \u00b7 \u2194 \u00dcberflieger)${tage.length < 14 ? " \u2013 Aufzeichnung läuft erst seit " + tage.length + " Tag" + (tage.length === 1 ? "" : "en") : ""}</div>
+      <svg viewBox="0 0 336 92" preserveAspectRatio="none" style="width:100%;max-width:560px;height:110px;display:block;margin:4px 0">${tagBalken}</svg>
+      <div style="font-weight:600;margin:12px 0 2px">Monatsvergleich${m12.length > 1 ? " (letzte " + m12.length + " Monate)" : " (seit Aufzeichnungsbeginn)"}</div>
       ${monatZeilen}
       ${Object.keys(jahre).length > 1 ? `<div style="font-weight:600;margin:12px 0 2px">Jahresvergleich</div>${jahrZeilen}` : `<p style="color:#94a3b8;font-size:.8rem;margin-top:8px">Der Jahresvergleich erscheint automatisch, sobald Daten aus mehr als einem Kalenderjahr vorliegen.</p>`}`;
   } catch (e) {
