@@ -76,6 +76,26 @@ _CITA_CACHE = {"t": 0.0, "data": None}
 _CITA_LOCK = threading.Lock()
 
 
+def verkehr_logger():
+    """Daemon-Thread: einmal pro Stunde die CITA-Autobahnwerte in die DB loggen
+    (Grundlage fuer eigene Jahres-/Wochenstatistiken)."""
+    import time as _t
+    while True:
+        try:
+            daten, _ = cita_data()
+            if daten and daten.get("strassen"):
+                ts = daten["stand"][:13] + ":00:00"
+                with closing(sqlite3.connect(DB)) as con, con:
+                    for st in daten["strassen"]:
+                        if st.get("speed") is not None:
+                            con.execute(
+                                "INSERT OR REPLACE INTO verkehr_log (ts, strasse, speed, flow) VALUES (?, ?, ?, ?)",
+                                (ts, st["id"], st["speed"], st.get("flow")))
+        except Exception:
+            pass
+        _t.sleep(3600)
+
+
 def cita_data():
     """Autobahn-Echtdaten je Strasse aggregiert: O-Geschwindigkeit und Fahrzeuge/Stunde."""
     now = datetime.now(timezone.utc).timestamp()
@@ -170,6 +190,10 @@ def ensure_db():
         con.execute("""CREATE TABLE IF NOT EXISTS traffic (
             day TEXT, ip TEXT, requests INTEGER DEFAULT 0, bytes INTEGER DEFAULT 0,
             last_ts TEXT, PRIMARY KEY (day, ip)
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS verkehr_log (
+            ts TEXT, strasse TEXT, speed REAL, flow INTEGER,
+            PRIMARY KEY (ts, strasse)
         )""")
         # Aufbewahrung 90 Tage (Datensparsamkeit)
         cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
@@ -373,6 +397,29 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             self._track("/meteo", len(body))
             return None
+        if u.path == "/verkehr-stats":
+            q = parse_qs(u.query)
+            tage = min(int(q.get("days", ["30"])[0]), 366)
+            with closing(sqlite3.connect(DB)) as con, con:
+                profil = con.execute(
+                    "SELECT substr(ts, 12, 2), AVG(speed), SUM(flow) FROM verkehr_log "
+                    "WHERE ts >= datetime('now', ?) GROUP BY 1 ORDER BY 1",
+                    (f"-{tage} days",)).fetchall()
+                tage_sql = con.execute(
+                    "SELECT substr(ts, 1, 10), SUM(flow), AVG(speed) FROM verkehr_log "
+                    "WHERE ts >= datetime('now', ?) GROUP BY 1 ORDER BY 1",
+                    (f"-{tage} days",)).fetchall()
+                erste = con.execute("SELECT MIN(ts) FROM verkehr_log").fetchone()[0]
+                n_zeilen = con.execute("SELECT COUNT(*) FROM verkehr_log").fetchone()[0]
+            return self._json({
+                "tage": tage,
+                "seit": erste,
+                "zeilen": n_zeilen,
+                "stundenprofil": [{"h": r[0], "speed": round(r[1], 1) if r[1] is not None else None,
+                                   "flow": r[2]} for r in profil],
+                "tageswerte": [{"tag": r[0], "flow": r[1],
+                               "speed": round(r[2], 1) if r[2] is not None else None} for r in tage_sql],
+            })
         if u.path == "/verkehr":
             daten, err = cita_data()
             if err and daten is None:
@@ -416,6 +463,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     ensure_db()
+    threading.Thread(target=verkehr_logger, daemon=True).start()
     print(f"API laeuft auf http://{BIND}:{PORT}")
     print("Pfade: /, /health, /history?days=N, /radiacode?days=N, /spectrum, /neo, /meteo, POST /push")
     ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()
