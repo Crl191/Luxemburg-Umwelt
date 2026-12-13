@@ -619,6 +619,11 @@ class Handler(BaseHTTPRequestHandler):
                 zeilen = con.execute(
                     "SELECT tag, kat, zeit, n FROM flug_log WHERE tag >= date('now', ?) ORDER BY tag",
                     (f"-{tage} days",)).fetchall()
+                profil_sql = con.execute(
+                    "SELECT substr(stunde, 12, 2), kat, SUM(n) FROM flug_stunde GROUP BY 1, 2 ORDER BY 1").fetchall()
+                heutestunden = con.execute(
+                    "SELECT substr(stunde, 12, 2), kat, n FROM flug_stunde "
+                    "WHERE stunde >= strftime('%Y-%m-%dT00:00:00', 'now') ORDER BY 1").fetchall()
             tage_map, monat_map = {}, {}
             for tag, kat, zeit, n in zeilen:
                 t = tage_map.setdefault(tag, {"start": 0, "landung": 0, "ueberflug": 0,
@@ -628,11 +633,6 @@ class Handler(BaseHTTPRequestHandler):
                     t["nacht_" + kat] += n
                 m = monat_map.setdefault(tag[:7], {"start": 0, "landung": 0, "ueberflug": 0})
                 m[kat] += n
-                profil_sql = con.execute(
-                    "SELECT substr(stunde, 12, 2), kat, SUM(n) FROM flug_stunde GROUP BY 1, 2 ORDER BY 1").fetchall()
-                heutestunden = con.execute(
-                    "SELECT substr(stunde, 12, 2), kat, n FROM flug_stunde "
-                    "WHERE stunde >= strftime('%Y-%m-%dT00:00:00', 'now') ORDER BY 1").fetchall()
             return self._json({
                 "tage": tage,
                 "seit": erste,
