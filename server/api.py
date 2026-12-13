@@ -25,6 +25,9 @@ TRAFFIC_LIMIT_BYTES = int(os.environ.get("TRAFFIC_LIMIT_BYTES", str(500 * 1024**
 VIEW_TOKEN = os.environ.get("VIEW_TOKEN", "").strip()
 RL_WINDOW = int(os.environ.get("RL_WINDOW", "60"))        # Sekunden
 RL_MAX = int(os.environ.get("RL_MAX", "120"))             # max. Requests pro IP im Fenster
+# Blockliste: Diese IPs bekommen jegliche Anfrage verweigert (403).
+# Pflege per Umgebungsvariable BLOCK_IPS (kommagetrennt), Standard: der Bot-Scanner.
+BLOCK_IPS = {ip.strip() for ip in os.environ.get("BLOCK_IPS", "205.147.26.11").split(",") if ip.strip()}
 _rl_hits = defaultdict(deque)
 _rl_lock = threading.Lock()
 
@@ -149,6 +152,8 @@ def cita_data():
 
 
 def rate_limited(ip):
+    if ip in BLOCK_IPS:
+        return True
     """Schlitten-Fenster pro IP. True = zu viele Requests (Bot/Scan)."""
     now = datetime.now(timezone.utc).timestamp()
     with _rl_lock:
