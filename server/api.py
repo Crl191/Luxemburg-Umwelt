@@ -3,6 +3,7 @@
 Laeuft hinter Caddy (HTTPS) oder direkt (HTTP). Nur Python-Standardbibliothek."""
 import json
 import urllib.request
+import xml.etree.ElementTree as ET
 import os
 import secrets
 import sqlite3
@@ -65,6 +66,56 @@ def meteo_fetch(url):
             aeltestes = min(_METEO_CACHE, key=lambda k: _METEO_CACHE[k][0])
             _METEO_CACHE.pop(aeltestes, None)
     return body, None
+
+
+# --- CITA-Verkehrszähler: DATEX-II-Echtdaten der Autobahnen um Luxemburg-Stadt ---
+# Quelle: cita.lu (Centre de gestion de la circulation), Lizenz CC0 (data.public.lu)
+_CITA_FEEDS = ("a1", "a3", "a4", "a6", "a7", "a13", "b40")
+_CITA_TTL = 120  # Sekunden Speicher-Cache
+_CITA_CACHE = {"t": 0.0, "data": None}
+_CITA_LOCK = threading.Lock()
+
+
+def cita_data():
+    """Autobahn-Echtdaten je Strasse aggregiert: O-Geschwindigkeit und Fahrzeuge/Stunde."""
+    now = datetime.now(timezone.utc).timestamp()
+    with _CITA_LOCK:
+        if _CITA_CACHE["data"] and now - _CITA_CACHE["t"] < _CITA_TTL:
+            return _CITA_CACHE["data"], None
+    out = []
+    for name in _CITA_FEEDS:
+        try:
+            req = urllib.request.Request(
+                f"https://www.cita.lu/info_trafic/datex/trafficstatus_{name}",
+                headers={"User-Agent": "hupu-verkehr/1.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                body = r.read()
+            root = ET.fromstring(body)
+            ns = "{http://datex2.eu/schema/2/2_0}"
+            xs = "{http://www.w3.org/2001/XMLSchema-instance}"
+            speeds, flows = [], []
+            for bd in root.iter(ns + "basicData"):
+                typ = bd.get(xs + "type") or ""
+                if "TrafficSpeed" in typ:
+                    knoten = bd.find(".//" + ns + "speed")
+                    if knoten is not None and knoten.text:
+                        speeds.append(float(knoten.text))
+                elif "TrafficFlow" in typ:
+                    knoten = bd.find(".//" + ns + "vehicleFlowRate")
+                    if knoten is not None and knoten.text:
+                        flows.append(float(knoten.text))
+            out.append({"id": name.upper(),
+                        "speed": round(sum(speeds) / len(speeds), 1) if speeds else None,
+                        "flow": int(sum(flows)) if flows else None,
+                        "stellen": len(speeds)})
+        except Exception as ex:
+            out.append({"id": name.upper(), "error": str(ex)})
+    daten = {"stand": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+             "strassen": out}
+    with _CITA_LOCK:
+        _CITA_CACHE["t"] = now
+        _CITA_CACHE["data"] = daten
+    return daten, None
 
 
 def rate_limited(ip):
@@ -312,8 +363,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             self._track("/meteo", len(body))
             return None
+        if u.path == "/verkehr":
+            daten, err = cita_data()
+            if err and daten is None:
+                return self._json({"error": "Verkehr: " + err}, 502)
+            return self._json(daten)
         self._json({"error": "not found",
-                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)"]}, 404)
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)"]}, 404)
 
     def do_POST(self):
         if rate_limited(self._client_ip()):
