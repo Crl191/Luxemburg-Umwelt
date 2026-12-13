@@ -2087,7 +2087,12 @@ function render() {
     <div id="verkehr-map" style="height:380px;max-width:700px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
     <div id="verkehr-map-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"><span class="spin">🔄</span> Verkehrsdaten werden geladen\u2026</div>
     <div style="margin-top:4px">${qChip("🛣\uFE0F travaux.public.lu \u00b7 Verkehr", "https://travaux.public.lu/fr/infos-trafic/trafic-temps-reel.html")}${qChip("📊 data.public.lu \u00b7 CITA DATEX II (CC0)", "https://data.public.lu/fr/datasets/cita-donnees-trafic-en-datex-ii/")}</div>
-    <div class="exp" style="text-align:left">${EXP.verkehr}</div></div>`;
+        <div class="exp" style="text-align:left">${EXP.verkehr}</div>
+    <h3 style="margin-top:14px">📊 Verkehrsstatistik \u2013 eigenes Archiv <span class="q" onclick="window.toggleExp(this)" title="Erkl\u00e4rung anzeigen">?</span></h3>
+    <div class="hint" style="margin:6px 0">Dein Server speichert seit Aufzeichnungsbeginn <b>jede Stunde</b> einen Schnappschuss aller Autobahnwerte. Hier w\u00e4chst mit jeder Woche eine eigene Statistik: Tagesgang (Wann ist Luxemburg am staust?) und Tages-Summen. Nach einigen Monaten lassen sich Ferien-, Regen- und Feiertagseffekte ablesen \u2013 kombinierbar mit deiner Regenkurve im Verlauf.</div>
+    <div id="verkehr-stats-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Statistik wird geladen\u2026</p></div>
+    <div class="exp" style="text-align:left">Eigene Aufzeichnung: Der Server loggt st\u00fcndlich die aggregierten CITA-Werte (Geschwindigkeit und Fzg/h je Autobahn) in seine Datenbank. Gezeigt werden der mittlere Tagesgang und Tages-Summen des gew\u00e4hlten Zeitraums. Mit steigender Aufzeichnungsdauer werden auch Wochentag-, Ferien- und Wettereffekte sichtbar. Die Rohwerte bleiben auf deinem Server.</div>
+  </div>`;
   $("p-aqi").innerHTML += verkehrKarteAqi + `<div class="card" style="margin-top:12px"><h3>🔗 Offizielle Quellen &amp; Live-Messwerte</h3>
     <div style="margin-top:6px">${qChip("🌍 luftqualite.lu · amtlich", "https://luftqualite.lu")}${qChip("🇪🇺 EEA · Luftqualitätsindex", "https://airindex.eea.europa.eu/AQI/index.html")}${qChip("🏙️ IQAir · Echtzeit-Lüftqualität", "https://www.iqair.com/de/luxembourg")}</div>
     <div class="hint" style="margin-top:6px">Luftqualitätswerte: Open-Meteo (CAMS-Modell) · verbindliche Messwerte nur von den amtlichen Stellen.</div></div>`;
@@ -3743,6 +3748,43 @@ window.verkehrMapInit = async () => {
   await lade();
   setInterval(lade, 5 * 60e3);
 };
+window.verkehrStatsInit = async () => {
+  const box = document.getElementById("verkehr-stats-box");
+  if (!box) return;
+  const fmtZ = (n) => (n === null || n === undefined) ? "\u2013" : n.toLocaleString("de-LU");
+  try {
+    const r = await fetch(verlaufServer() + "/verkehr-stats?days=30", { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    const seit = d.seit ? new Date(d.seit.replace("T", " ")).toLocaleDateString("de-LU", { day: "2-digit", month: "long", year: "numeric" }) : null;
+    const profil = (d.stundenprofil || []).filter(p => p.flow !== null && p.flow !== undefined);
+    if (!seit || !profil.length) {
+      box.innerHTML = `<p style="color:#94a3b8">\u2705 Aufzeichnung l\u00e4uft (seit ${seit || "Start"}), aber noch zu wenig Daten f\u00fcr eine Statistik \u2013 der Server sammelt eine Messung pro Stunde. Schau in ein paar Stunden wieder vorbei!</p>`;
+      return;
+    }
+    const maxFlow = Math.max(...profil.map(p => p.flow));
+    const maxTag = Math.max(...(d.tageswerte || []).map(t => t.flow || 0), 1);
+    const balken = profil.map(p => {
+      const h = Math.round(28 * (p.flow / maxFlow));
+      const farbe = (p.speed === null || p.speed === undefined) ? "#64748b" : p.speed >= 80 ? "#4ade80" : p.speed >= 50 ? "#f0c808" : "#f87171";
+      return `<rect x="${profil.indexOf(p) * 14 + 2}" y="${30 - h}" width="10" height="${h}" rx="2" fill="${farbe}"><title>${p.h}:00 Uhr \u00b7 ${fmtZ(p.flow)} Fzg/h \u00b7 \u00d8 ${p.speed === null || p.speed === undefined ? "\u2013" : Math.round(p.speed)} km/h</title></rect>`;
+    }).join("");
+    const stundenAchse = profil.map((p, i) => (i % 3 === 0) ? `<text x="${i * 14 + 7}" y="40" font-size="6" fill="#94a3b8" text-anchor="middle">${p.h}</text>` : "").join("");
+    const tage = (d.tageswerte || []).slice(-14);
+    const tagesListe = tage.map(t => {
+      const breite = Math.round(100 * (t.flow || 0) / maxTag);
+      return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0"><span style="width:70px;color:#94a3b8;font-size:.78rem">${new Date(t.tag + "T12:00").toLocaleDateString("de-LU", { weekday: "short", day: "2-digit", month: "2-digit" })}</span><div style="flex:1;height:10px;background:#1e293b;border-radius:5px;overflow:hidden"><div style="width:${breite}%;height:100%;background:#38bdf8"></div></div><span style="color:#e2e8f0;font-size:.78rem;min-width:86px;text-align:right">${fmtZ(t.flow)} Fzg/h</span></div>`;
+    }).join("");
+    box.innerHTML = `
+      <div style="color:#94a3b8;font-size:.82rem;margin-bottom:6px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 ${fmtZ(d.zeilen)} Messungen</div>
+      <div style="font-weight:600;margin:8px 0 2px">Tagesgang (Mittel \u00fcber alle Tage, Farbe = \u00d8 Geschwindigkeit)</div>
+      <svg viewBox="0 0 ${profil.length * 14 + 4} 44" style="width:100%;max-width:560px;display:block;margin:4px 0">${balken}${stundenAchse}</svg>
+      <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${tage.length} Tage, alle Autobahnen)</div>
+      ${tagesListe}`;
+  } catch (e) {
+    box.innerHTML = `<p style="color:#94a3b8">Statistik noch nicht verf\u00fcgbar (${e.message}) \u2013 nach dem n\u00e4chsten Server-Update (git pull + Neustart) startet die Aufzeichnung.</p>`;
+  }
+};
 const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-verlauf", "📈 Verlauf"]];
 $("loc").innerHTML = LOCS.map(l => `<option value="${l.key}">${l.name}</option>`).join("") + `<option value="__gps">📍 Mein Standort (GPS)</option>`;
 $("tabs").innerHTML = TABS.map(([id, l], i) => `<div class="tab${i === 0 ? " active" : ""}" data-p="${id}">${l}</div>`).join("");
@@ -3776,6 +3818,8 @@ $("tabs").addEventListener("click", (e) => {
   }
   if (e.target.dataset.p === "p-aqi") {
     if (typeof window.verkehrMapInit === "function" && !window.verkehrMapDone) { window.verkehrMapDone = true; setTimeout(() => window.verkehrMapInit(), 40); }
+    if (typeof window.verkehrStatsInit === "function" && !window.verkehrStatsDone) { window.verkehrStatsDone = true; setTimeout(() => window.verkehrStatsInit(), 200); }
+    else if (window.verkehrMap) setTimeout(() => window.verkehrMap.invalidateSize(), 80);
     else if (window.verkehrMap) setTimeout(() => window.verkehrMap.invalidateSize(), 80);
   }
 });
