@@ -1839,6 +1839,7 @@ const EXP = {
   beta: "<b>Beta-Strahlung</b>: Elektronen-Teilchenstrahlung mit nur wenigen Metern Reichweite in Luft – deshalb nicht ortsfest messbar, sondern über Aerosol-Filter, die das Labor mit Tagen Verzögerung auswertet. Beryllium-7 ist ein natürlicher Botenstoff aus der hohen Atmosphäre (kosmische Strahlung) und liegt typisch bei 0,001–0,02 Bq/m³ mit jahreszeitlichem Rhythmus (Frühjahrshoch). Cs-137 stammt noch aus dem Tschernobyl-Fallout von 1986 und liegt seit Jahrzehnten stabil auf Spurenniveau; ein Anstieg wäre das frühe Warnsignal für einen neuen Unfall – genau dafür macht die DRP diese Messung jede Woche. Die Werte hier sind kuratiert (Stand: Januar 2026, DRP-Monatsbericht); der monatliche App-Check aktualisiert sie.",
   mydose: "<b>Dein RadiaCode 103 misst live:</b> Die Gamma-Ortsdosisleistung deines eigenen Detektors, minütlich aktualisiert, gespeichert auf deinem eigenen Server. Typischer Wert in Luxemburg: 0,05–0,2 µSv/h. Kurze Ausschläge sind Statistik (Radioaktivität ist ein Zufallsprozess), kein Grund zur Sorge.",
   myspectrum: "<b>Gamma-Spektrum:</b> Jeder Kanal entspricht einer Energie. Der markante Berg bei Kanal ~585 ist Kalium-40 (K-40, 1461 keV) – natürlicherweise in Boden und Baumaterial. Cs-137 (662 keV) stammt aus dem Tschernobyl-Fallout und ist seit 1986 stark abgeklungen, aber mit empfindlichen Spektrometern noch messbar. Die Peak-Lagen sind Näherungen auf Basis der Standard-Kalibrierung.",
+  rclage: "<b>Strahlungslage-Uhr:</b> Das Instrument zeigt die aktuelle Gamma-Ortsdosisleistung deines RadiaCode auf einer Skala von 0 bis 1,0 µSv/h – bewusst sachlich als Messanzeige, nicht als Alarmuhr. Die Zonen folgen den Ampel-Schwellen der App: grün bis 0,2 (normaler Bereich für Luxemburg), gelb bis 0,6 (BfS-Informationsschwelle), rot darüber (Warnwert). Der Zeiger kann kurzzeitig schwanken, weil Radioaktivität ein Zufallsprozess ist; entscheidend ist der Mittelwert über Stunden. Die Tendenz vergleicht die letzte Stunde mit dem 24-h-Mittel.",
   beben: "<b>Erdbeben um Luxemburg:</b> Live-Daten der Kataloge von USGS, EMSC und GEOFON/GFZ (offene APIs), Radius 500 km um Luxemburg, letzte 90 Tage. Luxemburg selbst ist erdbebenarm, aber die Eifel (Vulkangebiet), die Vogesen und das Rheingraben-System erzeugen regelmäßige kleine Beben – meist so schwach, dass sie niemand spürt. Magnitude (M) ist logarithmisch: M4 ist rund 10-mal stärker als M3. Ab etwa M4,5 in Fluchtiefe werden Beben in der Region spürbar. Kleine Eifel-Beben (z. B. am Laacher See) tauchen oft nur im GEOFON-Katalog auf, USGS führt sie nicht. Längere Ladezeit oder ein stiller Katalog ist normal: die Region ist oft wochenlang völlig ruhig.",
   pegel: "<b>Flusspegel:</b> Die Administration de la gestion de l'eau (AGE) betreibt über 50 Messstationen an Sûre, Mosel, Our, Alzette & Co. Die Live-Graphen auf inondations.lu zeigen Wasserstand und Abfluss je Pegel. Schönes Zusammenspiel mit deiner Regenkurve im Verlauf: Starkregen im Einzugsgebiet lässt die Pegel oft erst 1–2 Tage später ansteigen.",
   baden: "<b>Badewasser-Qualität:</b> Luxemburgs Badegewässer gehören laut Europäischer Umweltagentur (EEA) zur europäischen Spitzengruppe: mindestens 90 % der Binnen-Badestellen sind „ausgezeichnet“, alle erfüllen die EU-Mindestanforderungen. Gemessen werden vor allem E. coli und intestinale Enterokokken (Hinweis auf fäkale Verunreinigung). Aktuelle Messwerte der Badestellen liefert baignade.lu des Gesundheitsministeriums.",
@@ -2650,6 +2651,40 @@ function renderStrahlung() {
   if (!window.rcTimer) window.rcTimer = setInterval(renderRadiacodeLive, 60000); // 1x/Min vom eigenen Server
 }
 
+/* ===== Strahlungslage-Uhr: sachliches Messinstrument fuer die Live-Dosis ===== */
+function strahlungClockSvg(dose, avg24, mx24) {
+  // Halbkreis-Skala 0..1,0 uSv/h, Ampelzonen wie doseBadge/ampel: gruen 0,2 / gelb 0,6 / rot
+  const cx = 170, cy = 168, r = 122, maxV = 1.0;
+  const pt = (v, rad) => {
+    const t = Math.PI * (1 - Math.min(Math.max(v, 0), maxV) / maxV);
+    return [(cx + rad * Math.cos(t)).toFixed(1), (cy - rad * Math.sin(t)).toFixed(1)];
+  };
+  const seg = (v0, v1, col) => {
+    const [x0, y0] = pt(v0, r), [x1, y1] = pt(v1, r);
+    return `<path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="butt" opacity=".92"/>`;
+  };
+  let g = "";
+  g += seg(0, 0.2, "#4ade80");
+  g += seg(0.2, 0.6, "#f0c808");
+  g += seg(0.6, 1.0, "#f87171");
+  // Skalenstriche + Zahlen
+  [[0, "0"], [0.2, "0,2"], [0.6, "0,6"], [1.0, "1,0"]].forEach(([v, l]) => {
+    const [xa, ya] = pt(v, r - 12), [xb, yb] = pt(v, r + 12);
+    g += `<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#94a3b8" stroke-width="2"/>`;
+    const [xt, yt] = pt(v, r + 27);
+    g += `<text x="${xt}" y="${(+yt + 4).toFixed(1)}" fill="#94a3b8" font-size="14" text-anchor="middle">${l}</text>`;
+  });
+  g += `<text x="${cx}" y="${(cy - r - 24).toFixed(1)}" fill="#64748b" font-size="14" text-anchor="middle" font-style="italic">µSv/h</text>`;
+  // Zeiger auf dem Live-Wert
+  const [xn, yn] = pt(dose, r - 34);
+  g += `<line x1="${cx}" y1="${cy}" x2="${xn}" y2="${yn}" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>`;
+  g += `<circle cx="${cx}" cy="${cy}" r="7" fill="#e2e8f0"/>`;
+  // Ablesetext unter dem Drehpunkt
+  g += `<text x="${cx}" y="${cy + 24}" fill="#e2e8f0" font-size="26" font-weight="800" text-anchor="middle">${dose.toFixed(3).replace(".", ",")}</text>`;
+  g += `<text x="${cx}" y="${cy + 45}" fill="#94a3b8" font-size="13" text-anchor="middle">µSv/h aktuell</text>`;
+  return `<svg viewBox="0 0 340 218" style="width:100%;max-width:420px;height:auto" role="img" aria-label="Strahlungslage: ${dose} Mikrosievert pro Stunde">${g}</svg>`;
+}
+
 /* ===== Mein RadiaCode: Live-Dosisrate + Spektrum vom eigenen Detektor ===== */
 function doseBadge(v) {
   if (v <= 0.3) return { c: "#4ade80", l: "Normale Hintergrundstrahlung" };
@@ -2804,6 +2839,12 @@ async function renderRadiacodeLive() {
     window.rcDose = dose; window.rcTs = ts; refreshWarns(); // Popup, falls Strahlung erhoeht
     const rcTop = $("rc-topcard"); if (rcTop) rcTop.innerHTML = rcTopCard(); // Uebersichtskarte mit Live-Wert fuellen
     const b2 = doseBadge(dose);
+    // Statistik fuer die Strahlungslage-Uhr: 24-h-Mittel, Maximum, Tendenz (letzte Stunde vs. Gesamt)
+    const vals = rows.map(x => x[1]);
+    const avg24 = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const mx24 = Math.max(...vals);
+    const h1 = vals.slice(0, 60), avgH1 = h1.reduce((a, b) => a + b, 0) / (h1.length || 1);
+    const tend = avgH1 > avg24 * 1.15 ? "↗ steigend" : avgH1 < avg24 * 0.85 ? "↘ fallend" : "→ ruhig";
     let specHtml = "";
     try {
       const r2 = await fetch(withKey(base, "/spectrum"));
@@ -2825,6 +2866,13 @@ async function renderRadiacodeLive() {
         <div class="hint" style="margin-top:10px">Zählrate: <b>${cps !== null && cps !== undefined ? cps.toFixed(1).replace(".", ",") : "–"} Imp/s</b> · Letzte Messung: <b>${ts}</b> (UTC)</div>
         <div class="hint" style="font-size:.8rem">Minütliche Messung deines Detektors, gespeichert auf deinem Server.</div>
         <div class="exp" style="text-align:left">${EXP.mydose}</div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h3>🕐 Strahlungslage <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
+        ${strahlungClockSvg(dose, avg24, mx24)}
+        <div class="hint" style="font-size:.85rem;margin-top:8px">24 h: ø <b>${avg24.toFixed(3).replace(".", ",")}</b> · max <b>${mx24.toFixed(3).replace(".", ",")}</b> µSv/h · Tendenz (letzte Stunde) <b>${tend}</b></div>
+        <div class="hint" style="font-size:.78rem">Zonen wie die Ampel der App: grün bis 0,2 (normal für Luxemburg) · gelb bis 0,6 (BfS-Informationsschwelle) · rot darüber (Warnwert) · Skala endet bei 1,0</div>
+        <div class="exp" style="text-align:left">${EXP.rclage}</div>
       </div>
       ${specHtml}
     </div>`;
