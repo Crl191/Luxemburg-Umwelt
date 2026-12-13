@@ -109,6 +109,10 @@
   #blitz-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
   #blitz-map .leaflet-control-attribution a { color: #7dd3fc; }
   #wind-map .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.85) saturate(.6); }
+#verkehr-map .leaflet-tile { filter: invert(1) hue-rotate(185deg) brightness(.78) contrast(1.05) saturate(.35); }
+#verkehr-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
+#verkehr-map .leaflet-control-attribution a { color: #7dd3fc; }
+#verkehr-map .leaflet-popup-content-wrapper, #verkehr-map .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; }
   #wind-map .leaflet-control-attribution { background: #0f172add; color: #94a3b8; }
   #wind-map .leaflet-control-attribution a { color: #7dd3fc; }
   #wind-map .leaflet-popup-content-wrapper, #wind-map .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; }
@@ -3717,14 +3721,16 @@ window.verkehrMapInit = async () => {
           const dist = Math.hypot((a.lon - b.lon) * 71, (a.lat - b.lat) * 111);
           if (dist > 6) continue;
           const sp = ((a.speed === null || a.speed === undefined ? 100 : a.speed) + (b.speed === null || b.speed === undefined ? 100 : b.speed)) / 2;
-          L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: farbe(sp), weight: 7, opacity: .8, lineCap: "round" }).addTo(window.verkehrMarker);
+          L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: "#0b1220", weight: 11, opacity: .9, lineCap: "round" }).addTo(window.verkehrMarker);
+          L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: farbe(sp), weight: 7.5, opacity: .95, lineCap: "round" }).addTo(window.verkehrMarker);
+          L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: farbe(sp), weight: 3, opacity: 1, lineCap: "round" }).bindPopup(`${a.str} \u00b7 ${a.id} \u2192 ${b.id}<br>\u00d8 ${Math.round(sp)} km/h \u00b7 Segment`).addTo(window.verkehrMarker);
         }
       });
       (d.punkte || []).forEach(p => {
         if (p.lat === undefined || p.lon === undefined) return;
         const f = farbe(p.speed);
         const label = (p.speed === null || p.speed === undefined) ? "keine Messung" : `\u00d8 ${Math.round(p.speed)} km/h \u00b7 ${fmtZ(p.flow)} Fzg/h`;
-        L.circleMarker([p.lat, p.lon], { radius: 6, color: f, fillColor: f, fillOpacity: .85, weight: 1.5 })
+        L.circleMarker([p.lat, p.lon], { radius: 7, color: "#0b1220", fillColor: f, fillOpacity: .95, weight: 2 })
           .bindPopup(`<b>${p.str}</b> \u00b7 ${p.id}<br>${label}<br><span style="color:#64748b;font-size:.8rem">CITA-Verkehrsz\u00e4hler (CC0)</span>`)
           .addTo(window.verkehrMarker);
       });
