@@ -3666,11 +3666,12 @@ window.verkehrInit = async () => {
         }
         const farbe = st.speed >= 80 ? "#4ade80" : st.speed >= 50 ? "#f0c808" : "#f87171";
         const label = st.speed >= 80 ? "frei" : st.speed >= 50 ? "zäh" : "Stau";
-        return `<span title="${st.stellen} Messstellen · Mittel über die Strecke" style="display:inline-block;border:1px solid ${farbe}66;background:${farbe}22;color:${farbe};padding:3px 10px;border-radius:999px;font-size:.8rem;margin:2px 3px 2px 0"><b>${st.id}</b> Ø ${Math.round(st.speed)} km/h · ${fmt(st.flow)} Fzg/h · ${label}</span>`;
+        return `<span title="${st.stellen} Messstellen · Mittel über die Strecke" style="display:inline-block;border:1px solid ${farbe}66;background:${farbe}22;color:${farbe};padding:3px 10px;border-radius:999px;font-size:.8rem;margin:2px 3px 2px 0"><b>${st.id}</b> Ø ${Math.round(st.speed)} km/h · ${fmt(st.flow)} Fzg/h (${st.stellen} Zähler) · ${label}</span>`;
       }).join("");
       const summe = (d.strassen || []).reduce((a, st) => a + (st.flow || 0), 0);
+      const zZaehler = (d.strassen || []).reduce((a, st) => a + (st.stellen || 0), 0);
       box.innerHTML = `<div style="margin:4px 0">${chips}</div>
-        <div style="color:#94a3b8;font-size:.78rem;margin-top:4px">Gesamt auf allen gezählten Autobahnen: <b style="color:#e2e8f0">${fmt(summe)} Fzg/h</b> · Datenstand ${stand} Uhr · auto-Update alle 5 Min.</div>`;
+        <div style="color:#94a3b8;font-size:.78rem;margin-top:4px">Verkehrsaufkommen gesamt (Summe über alle ${zZaehler} Messstellen): <b style="color:#e2e8f0">${fmt(summe)} Fzg/h</b> · Datenstand ${stand} Uhr · auto-Update alle 5 Min.</div>`;
     } catch (e) {
       box.innerHTML = `<p style="color:#94a3b8">Verkehrsdaten gerade nicht erreichbar (${e.message}) – nächster Versuch in 5 Min.</p>`;
     }
