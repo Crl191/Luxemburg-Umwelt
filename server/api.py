@@ -199,6 +199,10 @@ def ensure_db():
             tag TEXT, kat TEXT, zeit TEXT, n INTEGER DEFAULT 0,
             PRIMARY KEY (tag, kat, zeit)
         )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS flug_stunde (
+            stunde TEXT, kat TEXT, n INTEGER,
+            PRIMARY KEY (stunde, kat)
+        )""")
         # Aufbewahrung 90 Tage (Datensparsamkeit)
         cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
         con.execute("DELETE FROM traffic WHERE day < ?", (cutoff,))
@@ -224,6 +228,7 @@ def rc_ts(now=None):
 
 # --- Flug-Proxy (adsb.lol, freier ADS-B-Feed): 60 km um Luxemburg, 12 s im Speicher cachen ---
 _FLIGHTS_CACHE = {"ts": 0.0, "body": None}
+_FLUG_BILD = {}   # hex -> (zeit, json) Foto-Cache, 24 h
 _FLIGHTS_LOCK = threading.Lock()
 _FLIGHTS_TTL = 12
 FLIGHTS_URL = "https://api.adsb.lol/v2/lat/49.6116/lon/6.1319/dist/60"
@@ -341,6 +346,10 @@ def flug_logger():
                                 "INSERT INTO flug_log (tag, kat, zeit, n) VALUES (?, ?, ?, ?) "
                                 "ON CONFLICT(tag, kat, zeit) DO UPDATE SET n = n + excluded.n",
                                 (tag, kat, zeit, anzahl))
+                            con.execute(
+                                "INSERT INTO flug_stunde (stunde, kat, n) VALUES (?, ?, ?) "
+                                "ON CONFLICT(stunde, kat) DO UPDATE SET n = n + excluded.n",
+                                (jetzt.strftime("%Y-%m-%dT%H:00:00"), kat, anzahl))
         except Exception:
             pass
         # Aufrauemen: gesehene Hex-Codes aelter als 24 h entfernen (Speicher begrenzen)
@@ -574,6 +583,28 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             self._track("/flights", len(body))
             return None
+        if u.path == "/flugbild":
+            q = parse_qs(u.query)
+            hexid = (q.get("hex") or [""])[0].strip().lower()
+            if not hexid or not all(c in "0123456789abcdef" for c in hexid):
+                return self._json({"error": "hex noetig"}, 400)
+            import time as _t
+            eintrag = _FLUG_BILD.get(hexid)
+            if eintrag and _t.time() - eintrag[0] < 86400:
+                return self._json(eintrag[1])
+            try:
+                req = urllib.request.Request(
+                    "https://api.planespotters.net/pub/photos/hex/" + hexid,
+                    headers={"User-Agent": "hupu-flug/1.0"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    body = json.loads(r.read().decode("utf-8", "replace"))
+            except Exception as ex:
+                return self._json({"photos": [], "error": str(ex)})
+            _FLUG_BILD[hexid] = (_t.time(), body)
+            if len(_FLUG_BILD) > 500:
+                aeltestes = min(_FLUG_BILD, key=lambda k: _FLUG_BILD[k][0])
+                _FLUG_BILD.pop(aeltestes, None)
+            return self._json(body)
         if u.path == "/flug-stats":
             q = parse_qs(u.query)
             tage = min(int(q.get("days", ["30"])[0]), 730)
@@ -591,11 +622,18 @@ class Handler(BaseHTTPRequestHandler):
                     t["nacht_" + kat] += n
                 m = monat_map.setdefault(tag[:7], {"start": 0, "landung": 0, "ueberflug": 0})
                 m[kat] += n
+                profil_sql = con.execute(
+                    "SELECT substr(stunde, 12, 2), kat, SUM(n) FROM flug_stunde GROUP BY 1, 2 ORDER BY 1").fetchall()
+                heutestunden = con.execute(
+                    "SELECT substr(stunde, 12, 2), kat, n FROM flug_stunde "
+                    "WHERE stunde >= strftime('%Y-%m-%dT00:00:00', 'now') ORDER BY 1").fetchall()
             return self._json({
                 "tage": tage,
                 "seit": erste,
                 "tageswerte": [{"tag": k, **v} for k, v in sorted(tage_map.items())],
                 "monatswerte": [{"monat": k, **v} for k, v in sorted(monat_map.items())],
+                "stundenprofil": [{"h": r[0], "kat": r[1], "n": r[2]} for r in profil_sql],
+                "heutestunden": [{"h": r[0], "kat": r[1], "n": r[2]} for r in heutestunden],
             })
         self._json({"error": "not found",
                     "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)", "/flights (ADS-B-Proxy, 60 km um Luxemburg)", "/flug-stats?days=N (eigenes Flug-Archiv)"]}, 404)
