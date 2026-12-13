@@ -230,8 +230,14 @@ def rc_ts(now=None):
 _FLIGHTS_CACHE = {"ts": 0.0, "body": None}
 _FLUG_BILD = {}   # hex -> (zeit, json) Foto-Cache, 24 h
 _FLIGHTS_LOCK = threading.Lock()
-_FLIGHTS_TTL = 12
+_FLIGHTS_TTL = 120
 FLIGHTS_URL = "https://api.adsb.lol/v2/lat/49.6116/lon/6.1319/dist/60"
+
+
+_ADSB_KEY = os.environ.get("ADSB_KEY", "").strip()
+_FLUG_KOPF = {"User-Agent": "hupu-flights/1.0"}
+if _ADSB_KEY:
+    _FLUG_KOPF["x-api-key"] = _ADSB_KEY
 
 
 def flights_body():
@@ -244,7 +250,7 @@ def flights_body():
         if _FLIGHTS_CACHE["body"] and now - _FLIGHTS_CACHE["ts"] < _FLIGHTS_TTL:
             return _FLIGHTS_CACHE["body"], None
     try:
-        req = urllib.request.Request(FLIGHTS_URL, headers={"User-Agent": "hupu-flights/1.0"})
+        req = urllib.request.Request(FLIGHTS_URL, headers=dict(_FLUG_KOPF))
         with urllib.request.urlopen(req, timeout=8) as r:
             body = r.read()
         _FLIGHTS_CACHE["body"], _FLIGHTS_CACHE["ts"] = body, now
@@ -360,7 +366,7 @@ def flug_logger():
                     _FLUG_SEEN.pop(k, None)
         except Exception:
             pass
-        _t.sleep(60)
+        _t.sleep(300)
 
 
 # --- NASA/JPL Close-Approach-Daten als Proxy (Browser duerfen JPL evtl. nicht direkt laden) ---
