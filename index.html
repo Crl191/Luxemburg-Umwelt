@@ -2111,6 +2111,9 @@ function render() {
     <div id="flug-ticker"><span style="color:#64748b;font-size:.85rem;padding:0 16px">📡 Flugdaten werden geladen…</span></div>
     <div id="flug-map" style="height:340px;max-width:560px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
     <div id="flug-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"></div>
+    <h3 style="margin-top:14px">🛫🛬 Am Findel – Starts &amp; Landungen live</h3>
+    <div class="hint" style="margin:6px 0">Maschinen im Steig- oder Sinkflug rund um den Flughafen – <b>mit echtem Foto</b> des jeweiligen Flugzeugs oder Hubschraubers (Planespotters, über deinen Server gecacht) plus Typ-Beschreibung. Klick aufs Foto öffnet die Originalseite mit Fotografen-Nennung.</div>
+    <div id="flug-findel" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Suche Starts und Landungen…</p></div>
     <h3 style="margin-top:14px">📊 Flug-Statistik \u2013 eigenes Archiv <span class="q" onclick="window.toggleExp(this)" title="Erklärung anzeigen">?</span></h3>
     <div class="hint" style="margin:6px 0">Dein Server zählt <b>selbstständig jede Minute</b> alle Flugzeuge über Luxemburg mit: <b style="color:#4ade80">⬆ Starts</b> (Steigflug am Findel) · <b style="color:#38bdf8">⬇ Landungen</b> (Sinkflug am Findel) · <b style="color:#94a3b8">↔ Überflieger</b> – getrennt nach <b>Tag und Nacht</b> (echter Sonnenstand). Hier wachsen tägliche, monatliche und jährliche Vergleichsreihen.</div>
     <div id="flug-stats-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Statistik wird geladen…</p></div>
@@ -3884,6 +3887,40 @@ window.flugInit = async () => {
         if (items) tEl.innerHTML = `<div id="flug-ticker-inhalt">${items + items}</div>`; // doppelt fuer nahtlosen Lauf
         else tEl.innerHTML = `<span style="color:#64748b;font-size:.85rem;padding:0 16px">Gerade keine Flugzeuge im Empfangsradius</span>`;
       }
+      // --- Starts & Landungen live am Findel (mit Foto + Typ-Info) ---
+      const fb = document.getElementById("flug-findel");
+      if (fb) {
+        const FIN = { lat: 49.6263, lon: 6.2114 };
+        const HELI = new Set(["H125","H130","H135","H145","H155","H160","H175","EC35","EC45","EC20","AS35","AS55","A109","A139","AW139","B06","B407","B412","B429","R22","R44","R66","S76","S92","UH1","UH60","AH64","AB139"]);
+        const TYP_INFO = { B748:"Boeing 747-8F – Cargolux' Frachter", B744:"Boeing 747-400 – Frachtjet", B738:"Boeing 737-800 – Mittelstrecke", B737:"Boeing 737", B736:"Boeing 737-700", E295:"Embraer E195-E2 – Luxairs Jet", E195:"Embraer E195 – Luxair", E190:"Embraer E190 – Regionaljet", E145:"Embraer ERJ145", CRJ9:"Bombardier CRJ900 – Regionaljet", DH8D:"Dash 8-400 – Luxairs Turboprop", AT76:"ATR 72-600 – Turboprop", AT75:"ATR 72", C172:"Cessna 172 – Kleinflugzeug", DA40:"Diamond DA40 – Kleinflugzeug", DA62:"Diamond DA62 – Kleinflugzeug", SR22:"Cirrus SR22 – Kleinflugzeug", P28A:"Piper PA-28 – Kleinflugzeug", FA7X:"Dassault Falcon 7X – Businessjet", GLF5:"Gulfstream G550 – Businessjet", GLF6:"Gulfstream G650 – Businessjet", CL60:"Bombardier Challenger – Businessjet", E550:"Embraer Praetor 600 – Businessjet", H135:"Airbus H135 – Rettungshubschrauber", H145:"Airbus H145 – Rettungshubschrauber", A139:"AgustaWestland AW139 – u. a. Polizei", EC35:"EC135 – Hubschrauber", R44:"Robinson R44 – Hubschrauber", B407:"Bell 407 – Hubschrauber", B412:"Bell 412 – Hubschrauber" };
+        const beweg = acs.map(a => ({ ...a, dist: Math.hypot((a.lon - FIN.lon) * 71, (a.lat - FIN.lat) * 111), rate: a.baro_rate || 0 }))
+          .filter(a => a.dist < 9 && typeof a.alt_baro === "number" && a.alt_baro < 3000 && Math.abs(a.rate) > 200)
+          .slice(0, 6);
+        if (beweg.length) {
+          fb.innerHTML = beweg.map(a => {
+            const phase = a.rate > 0 ? "🛫 startend" : "🛬 landend";
+            const heli = HELI.has(a.t) ? "🚁" : "✈️";
+            const name = ((a.flight || "").trim() || a.r || (a.hex || "?").toUpperCase());
+            return `<div style="display:flex;gap:10px;align-items:center;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:8px 10px;margin:6px 0">
+              <div data-bild="${a.hex}" style="width:84px;height:56px;min-width:84px;border-radius:8px;background:#0f172a;display:flex;align-items:center;justify-content:center;font-size:1.6rem">${heli}</div>
+              <div style="flex:1;min-width:0"><b style="color:#e2e8f0">${name}</b>${a.r ? ' <span style="color:#7dd3fc">' + a.r + "</span>" : ""}<br>
+              <span style="color:#94a3b8;font-size:.8rem">${heli} ${a.t || "?"}${TYP_INFO[a.t] ? " – " + TYP_INFO[a.t] : ""}</span><br>
+              <b style="color:${a.rate > 0 ? "#4ade80" : "#38bdf8"}">${phase}</b> <span style="color:#94a3b8;font-size:.8rem">· ${Math.round(a.alt_baro * 0.3048)} m · ${Math.round(a.gs * 1.852)} km/h · ${a.rate > 0 ? "+" : ""}${Math.round(a.rate)} ft/min · ${a.dist.toFixed(1)} km vom Findel</span></div></div>`;
+          }).join("");
+          beweg.forEach(a => {
+            if (!a.hex) return;
+            fetch(verlaufServer() + "/flugbild?hex=" + a.hex, { signal: AbortSignal.timeout(8000) })
+              .then(r => r.ok ? r.json() : null)
+              .then(j => {
+                const p = j && j.photos && j.photos[0];
+                const el = fb.querySelector(`[data-bild="${a.hex}"]`);
+                if (p && el) el.innerHTML = `<a href="${p.link}" target="_blank" rel="noreferrer" title="Foto: ${p.photographer || "Planespotters"}"><img src="${p.thumbnail_large.src}" alt="Foto ${a.r || a.hex}" loading="lazy" style="width:84px;height:56px;object-fit:cover;border-radius:8px;display:block"></a>`;
+              }).catch(() => {});
+          });
+        } else {
+          fb.innerHTML = `<p style="color:#94a3b8">Gerade keine Starts oder Landungen im Erkennungsbereich – der Findel ist ruhig. Erkannt werden Maschinen unter 900 m Höhe im Steig-/Sinkflug bis 9 km um den Flughafen (Update alle 15 s).</p>`;
+        }
+      }
       const stand = d.now ? new Date(d.now * 1000).toLocaleTimeString("de-LU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
       status.innerHTML = `\u2705 ${acs.length} Flugzeuge im 60-km-Radius${stand ? " \u00b7 Datenstand " + stand + " Uhr" : ""} \u00b7 auto-Update alle 15 s`;
     } catch (e) {
@@ -3950,7 +3987,27 @@ window.flugStatsInit = async () => {
       const tot = v.start + v.landung + v.ueberflug;
       return `<div style="display:flex;justify-content:space-between;gap:8px;border:1px solid #263449;border-radius:10px;padding:8px 12px;margin:4px 0"><b style="color:#e2e8f0">${j}</b><span style="color:#94a3b8;font-size:.85rem">\u2b06 ${fmtZ(v.start)} Starts \u00b7 \u2b07 ${fmtZ(v.landung)} Landungen \u00b7 \u2194 ${fmtZ(v.ueberflug)} \u00dcberfl\u00fcger</span><b style="color:#7dd3fc">${fmtZ(tot)}</b></div>`;
     }).join("");
+    // Fokus Starts & Landungen: heutige Werte + Stundenprofil
+    const heuteIso = new Date().toISOString().slice(0, 10);
+    const heuteT = tage.find(t => t.tag === heuteIso) || { start: 0, landung: 0 };
+    const prof = {};
+    (d.stundenprofil || []).forEach(p => { if (p.kat === "start" || p.kat === "landung") { (prof[p.h] = prof[p.h] || {})[p.kat] = p.n; } });
+    const maxP = Math.max(1, ...Object.values(prof).map(o => (o.start || 0) + (o.landung || 0)));
+    const pBalken = Array.from({ length: 24 }, (_, i) => {
+      const h = String(i).padStart(2, "0");
+      const o = prof[h] || {};
+      const gs = Math.round(40 * (o.start || 0) / maxP), gl = Math.round(40 * (o.landung || 0) / maxP);
+      return `<rect x="${i * 14 + 2}" y="${46 - gs}" width="10" height="${gs}" fill="#4ade80"><title>${h}:00 · ⬆ ${o.start || 0} Starts</title></rect>` +
+        `<rect x="${i * 14 + 2}" y="${46 - gs - gl}" width="10" height="${gl}" fill="#38bdf8"><title>${h}:00 · ⬇ ${o.landung || 0} Landungen</title></rect>` +
+        (i % 3 === 0 ? `<text x="${i * 14 + 7}" y="56" font-size="7" fill="#94a3b8" text-anchor="middle">${h}</text>` : "");
+    }).join("");
     box.innerHTML = `
+      <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px;margin:8px 0">
+        <div style="font-weight:600;margin:2px 0 6px">🛫🛬 Starts &amp; Landungen im Fokus</div>
+        <div style="font-size:.95rem;margin:4px 0">Heute: ⬆ <b style="color:#4ade80">${fmtZ(heuteT.start || 0)}</b> Starts · ⬇ <b style="color:#38bdf8">${fmtZ(heuteT.landung || 0)}</b> Landungen</div>
+        <svg viewBox="0 0 340 60" preserveAspectRatio="none" style="width:100%;max-width:520px;height:66px;display:block">${pBalken}</svg>
+        <div style="color:#94a3b8;font-size:.75rem">Tagesprofil aller aufgezeichneten Tage: ⬆ Starts · ⬇ Landungen je Stunde (nur Flughafenbewegungen, ohne Überflieger)</div>
+      </div>
       <div style="color:#94a3b8;font-size:.82rem;margin-bottom:8px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 insgesamt in diesem Zeitraum: \u2b06 <b style="color:#4ade80">${fmtZ(sStart)}</b> Starts \u00b7 \u2b07 <b style="color:#38bdf8">${fmtZ(sLand)}</b> Landungen \u00b7 \u2194 <b style="color:#94a3b8">${fmtZ(sUeber)}</b> \u00dcberfl\u00fcger \u2013 davon bei Nacht (\u2600\ufe0f Ausschluss): ${fmtZ(nStart)} / ${fmtZ(nLand)} / ${fmtZ(nUeber)}</div>
       <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte 14 Tage, gestapelt: \u2b06 Starts \u00b7 \u2b07 Landungen \u00b7 \u2194 \u00dcberflieger)${tage.length < 14 ? " \u2013 Aufzeichnung läuft erst seit " + tage.length + " Tag" + (tage.length === 1 ? "" : "en") : ""}</div>
       <svg viewBox="0 0 336 92" preserveAspectRatio="none" style="width:100%;max-width:560px;height:110px;display:block;margin:4px 0">${tagBalken}</svg>
