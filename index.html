@@ -625,8 +625,8 @@ function computeWarnings(H) {
    Meldungen verschwinden: nach Anklicken, beim Reiter-Wechsel oder nach 15 Min. */
 const MIL_TYP = new Set(["F16","F15","F18","F35","EUFI","EF2000","TOR","TORN","A400M","A4M","C130","C130J","C17","A33M","KC30","KC135","CN235","C295","C212","DH8M","PC9"]);
 const MIL_CALL = ["GAF","BAF","RFR","RRR","MMF","NATO","RCH","USAF","CTM","COTAM"];
-const RETT_TYP = new Set(["H135","H145","EC35","H155"]);
-const RETT_CALL = ["RESCUE","SAMU","CHRISTOPH","HEMS","LIFEGUARD","DRF","AIREVAC"];
+const RETT_TYP = new Set(["H135","H145","EC35","EC45","H155"]);
+const RETT_CALL = ["RESCUE","AIRESC","SAMU","CHRISTOPH","HEMS","LIFEGUARD","DRF","AIREVAC"];
 const POL_CALL = ["POLICE","POLIZEI"];
 const SONDER_INFO = { rescue: "Rettungsflug/-hubschrauber", police: "Polizeihubschrauber", mil: "Milit\u00e4rflug" };
 const MIL_INFO = { F16:"Kampfjet F-16 Fighting Falcon", F15:"Kampfjet F-15 Eagle", F18:"Kampfjet F/A-18 Hornet", F35:"Tarnkappenjet F-35", EUFI:"Kampfjet Eurofighter Typhoon", EF2000:"Kampfjet Eurofighter Typhoon", TOR:"Kampfjet Panavia Tornado", TORN:"Kampfjet Panavia Tornado", A400M:"Militaertransporter Airbus A400M Atlas", A4M:"Militaertransporter Airbus A400M Atlas", C130:"Transporter Lockheed C-130 Hercules", C130J:"Transporter C-130J Super Hercules", C17:"Transporter Boeing C-17 Globemaster III", A33M:"Tanker Airbus A330 MRTT (NATO-Flotte Eindhoven)", KC30:"Tanker Airbus A330 MRTT", KC135:"Tanker Boeing KC-135", CN235:"Transporter CASA/Airbus CN-235", C295:"Transporter Airbus C-295", C212:"Transporter CASA C-212", DH8M:"Seeaufklaerer de Havilland Dash 8", PC9:"Schulflugzeug Pilatus PC-9" };
@@ -3938,7 +3938,7 @@ window.flugInit = async () => {
         const name = ((a.flight || "").trim() || a.r || a.hex.toUpperCase());
         const gs = a.gs !== undefined ? Math.round(a.gs * 1.852).toLocaleString("de-LU") + " km/h" : "\u2013";
         const mk = L.marker([a.lat, a.lon], { icon: flugIcon(farbe(a.alt_baro), a.track || 0), zIndexOffset: 300 })
-          .bindPopup(`<div id="flugbild-${a.hex}" style="display:none"></div><b style="color:#7dd3fc">\u2708\uFE0F ${name}</b>${a.t ? " \u00b7 " + a.t : ""}<br>${fmtAlt(a.alt_baro)}<br>Tempo: <b>${gs}</b> \u00b7 Kurs ${Math.round(a.track || 0)}\u00b0 \u00b7 ${distDir(a.lat, a.lon)}<br><span style="color:#64748b;font-size:.8rem">ADS-B via adsb.lol (freier Feed)</span>`)
+          .bindPopup(`<div id="flugbild-${a.hex}" style="display:none"></div><div id="flugroute-${a.hex}" style="display:none;color:#fcd34d;font-size:.85rem;margin-bottom:4px"></div><b style="color:#7dd3fc">\u2708\uFE0F ${name}</b>${a.t ? " \u00b7 " + a.t : ""}<br>${fmtAlt(a.alt_baro)}<br>Tempo: <b>${gs}</b> \u00b7 Kurs ${Math.round(a.track || 0)}\u00b0 \u00b7 ${distDir(a.lat, a.lon)}<br><span style="color:#64748b;font-size:.8rem">ADS-B via adsb.lol (freier Feed)</span>`)
           .addTo(window.flugMarker);
         mk.on("popupopen", () => {
           const el = document.getElementById("flugbild-" + a.hex);
@@ -3953,6 +3953,19 @@ window.flugInit = async () => {
                 el.style.display = "block";
               }
             }).catch(() => {});
+          const rz = document.getElementById("flugroute-" + a.hex);
+          if (rz && (a.flight || "").trim()) {
+            fetch(verlaufServer() + "/flugroute?call=" + encodeURIComponent((a.flight || "").trim()) + "&lat=" + a.lat + "&lon=" + a.lon, { signal: AbortSignal.timeout(8000) })
+              .then(r3 => r3.ok ? r3.json() : null)
+              .then(j => {
+                const p = j && (j.plausible_routes || (j.origin ? [j] : []))[0];
+                if (p && p.origin && p.destination) {
+                  const f = (o) => o.name ? o.name + (o.iata ? " (" + o.iata + ")" : "") : (o.iata || o.icao || "?");
+                  rz.innerHTML = "\u2708\uFE0F " + f(p.origin) + " \u2192 " + f(p.destination);
+                  rz.style.display = "block";
+                }
+              }).catch(() => {});
+          }
         });
       });
       const items = acs.slice(0, 30).map(a => {
@@ -3984,10 +3997,24 @@ window.flugInit = async () => {
               <div data-bild="${a.hex}" style="width:84px;height:56px;min-width:84px;border-radius:8px;background:#0f172a;display:flex;align-items:center;justify-content:center;font-size:1.6rem">${heli}</div>
               <div style="flex:1;min-width:0"><b style="color:#e2e8f0">${name}</b>${a.r ? ' <span style="color:#7dd3fc">' + a.r + "</span>" : ""}<br>
               <span style="color:#94a3b8;font-size:.8rem">${heli} ${a.t || "?"}${TYP_INFO[a.t] ? " – " + TYP_INFO[a.t] : ""}</span><br>
+              <div data-route="${a.hex}" style="display:none;color:#fcd34d;font-size:.8rem;margin-top:2px"></div>
               <b style="color:${a.rate > 0 ? "#4ade80" : "#38bdf8"}">${phase}</b> <span style="color:#94a3b8;font-size:.8rem">· ${Math.round(a.alt_baro * 0.3048)} m · ${Math.round(a.gs * 1.852)} km/h · ${a.rate > 0 ? "+" : ""}${Math.round(a.rate)} ft/min · ${a.dist.toFixed(1)} km vom Findel</span></div></div>`;
           }).join("");
           beweg.forEach(a => {
             if (!a.hex) return;
+            if ((a.flight || "").trim()) {
+              fetch(verlaufServer() + "/flugroute?call=" + encodeURIComponent((a.flight || "").trim()) + "&lat=" + a.lat + "&lon=" + a.lon, { signal: AbortSignal.timeout(8000) })
+                .then(r => r.ok ? r.json() : null)
+                .then(j => {
+                  const p = j && (j.plausible_routes || (j.origin ? [j] : []))[0];
+                  const el = fb.querySelector(`[data-route="${a.hex}"]`);
+                  if (p && p.origin && p.destination && el) {
+                    const f = (o) => o.name ? o.name + (o.iata ? " (" + o.iata + ")" : "") : (o.iata || o.icao || "?");
+                    el.innerHTML = "\u2708\uFE0F " + f(p.origin) + " \u2192 " + f(p.destination);
+                    el.style.display = "block";
+                  }
+                }).catch(() => {});
+            }
             fetch(verlaufServer() + "/flugbild?hex=" + a.hex, { signal: AbortSignal.timeout(8000) })
               .then(r => r.ok ? r.json() : null)
               .then(j => {
