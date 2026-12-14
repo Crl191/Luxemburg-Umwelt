@@ -28,6 +28,13 @@ RL_MAX = int(os.environ.get("RL_MAX", "120"))             # max. Requests pro IP
 # Blockliste: Diese IPs bekommen jegliche Anfrage verweigert (403).
 # Pflege per Umgebungsvariable BLOCK_IPS (kommagetrennt), Standard: der Bot-Scanner.
 BLOCK_IPS = {ip.strip() for ip in os.environ.get("BLOCK_IPS", "205.147.26.11").split(",") if ip.strip()}
+# Auto-Ban: IPs, die an einem Kalendertag mehr als BOT_MAX_DAY Anfragen
+# stellen, werden automatisch fuer 24 Stunden gesperrt (Selbstheilung gegen
+# Hammer-Bots, ohne dass jemand hinsehen muss). Eigene Nutzung liegt weit
+# darunter: RadiaCode-Pusher ~1.460/Tag, offene App ~2.300/Tag.
+BOT_MAX_DAY = int(os.environ.get("BOT_MAX_DAY", "4000"))
+_AUTOCOUNT = {}   # ip -> [tag, anzahl]
+_AUTOGEBANNT = {}  # ip -> Unix-Zeit der Sperrung
 _rl_hits = defaultdict(deque)
 _rl_lock = threading.Lock()
 
@@ -153,6 +160,26 @@ def cita_data():
 
 def rate_limited(ip):
     if ip in BLOCK_IPS:
+        return True
+    # Auto-Ban pruefen (24 h Sperre, danach automatisch aufgehoben)
+    import time as _bt
+    gebannt_seit = _AUTOGEBANNT.get(ip)
+    if gebannt_seit:
+        if _bt.time() - gebannt_seit < 86400:
+            return True
+        _AUTOGEBANNT.pop(ip, None)
+    heute = _bt.strftime("%Y-%m-%d")
+    eintrag = _AUTOCOUNT.get(ip)
+    if not eintrag or eintrag[0] != heute:
+        eintrag = [heute, 0]
+        _AUTOCOUNT[ip] = eintrag
+    eintrag[1] += 1
+    if len(_AUTOCOUNT) > 20000:
+        alt = [k for k, v in _AUTOCOUNT.items() if v[0] != heute]
+        for k in alt[:10000]:
+            _AUTOCOUNT.pop(k, None)
+    if eintrag[1] > BOT_MAX_DAY:
+        _AUTOGEBANNT[ip] = _bt.time()
         return True
     """Schlitten-Fenster pro IP. True = zu viele Requests (Bot/Scan)."""
     now = datetime.now(timezone.utc).timestamp()
