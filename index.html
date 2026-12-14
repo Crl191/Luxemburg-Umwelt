@@ -2136,6 +2136,10 @@ function render() {
   }));
   const rain = (W.hourly.time || []).slice(0, 48).map((iso, i) => ({ t: iso.slice(11, 13) + "h", v: W.hourly.precipitation[i] }));
 
+  // Ehrlichkeits-Check: CO und O3 sind nie exakt 0 - alles null/leer heisst,
+  // dass der CAMS-Feed gerade keine echten Daten liefert (Modell-Luecke),
+  // nicht dass die Luft "sehr gut" waere.
+  const feedLeer = [c.pm2_5, c.pm10, c.nitrogen_dioxide, c.ozone, c.carbon_monoxide].every(v => v === 0 || v === null || v === undefined);
   const wi = weatherIcon(wc.weather_code ?? 3);
   window.CUR = c; // aktuelle Werte global fuer das Warn-Popup-System
   refreshWarns();
@@ -2155,6 +2159,7 @@ function render() {
     card("Staub", fmt(c.dust), "µg/m³", null, "Wüstenstaub (CAMS)", EXP.dust, ampel(c.dust, 10, 50), "🏜️");
 
   $("p-aqi").innerHTML =
+    (feedLeer ? `<div style="background:#451a03;border:1px solid #f59e0b88;color:#fcd34d;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.85rem"><b>\u26a0\ufe0f Daten-Feed liefert gerade keine echten Werte</b> (alle Schadstoffe 0/null) \u2013 das ist eine L\u00fccke im CAMS-Modell, nicht wirklich "sehr gute Luft". Kohlenmonoxid ist z. B. weltweit nie exakt 0. Die Anzeige aktualisiert sich automatisch, sobald der Feed wieder echte Daten liefert.</div>` : "") +
     `<div class="grid" style="margin-bottom:12px">${pollutants}</div>` +
     legendRow(AQI_BANDS, 0, 120, "") +
     chartCard("Europäischer AQI – Verlauf (7 Tage zurück, 3 Tage Prognose) · nachts schattiert", lineChart(hs.map(p => ({ t: p.t, v: p.aqi, now: p.now })), aqiB.c, "AQI", true), EXP.lesen + "<br><br>" + EXP.chartAqi) +
