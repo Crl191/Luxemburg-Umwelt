@@ -309,15 +309,15 @@ def _tag_oder_nacht(jetzt_utc):
 
 
 def flug_logger():
-    """Daemon-Thread: jede Minute den ADS-B-Feed sampeln und neue Fluege ueber
+    """Daemon-Thread: alle 3 Minuten den ADS-B-Feed sampeln und neue Fluege ueber
     Luxemburg zaehlen (kategorie: start/landung/ueberflug, zeit: tag/nacht).
     Ein Flug gilt als 'neu', wenn sein Transponder-Code laenger als 30 Minuten
     nicht gesehen wurde (gleiche Maschine am selben Tag = mehrere Fluege moeglich)."""
     import time as _t
     while True:
         try:
-            body, _ = flights_body()
-            if body:
+            body, fehler = flights_body()
+            if body and not fehler:   # nur frische Daten zaehlen, keine Stale-Relikte doppelt
                 daten = json.loads(body)
                 jetzt = datetime.now(timezone.utc)
                 tag = jetzt.strftime("%Y-%m-%d")
@@ -337,11 +337,12 @@ def flug_logger():
                     except (TypeError, ValueError):
                         alt_f = None
                     kat = "ueberflug"
-                    if alt_f is not None and alt_f < 5000:
-                        # Findel-Umkreis ~10 km und unter ~1500 m: Steig-/Sinkflug erkennen
+                    if alt_f is not None and alt_f < 8000:
+                        # Findel-Umkreis ~18 km und unter ~2400 m im Steig-/Sinkflug erkennen
+                        # (groesser gewaehlt, weil der Logger nur alle 3 Minuten sampelt)
                         dlat = abs(lat - FINDEL[0]) * 111
                         dlon = abs(lon - FINDEL[1]) * 71
-                        if dlat < 0.09 and dlon < 0.14:
+                        if dlat < 0.16 and dlon < 0.25:
                             kat = "landung" if rate < -250 else ("start" if rate > 250 else "ueberflug")
                     with _FLUG_LOCK:
                         vorh = _FLUG_SEEN.get(hexid)
@@ -371,7 +372,7 @@ def flug_logger():
                     _FLUG_SEEN.pop(k, None)
         except Exception:
             pass
-        _t.sleep(300)
+        _t.sleep(180)
 
 
 # --- NASA/JPL Close-Approach-Daten als Proxy (Browser duerfen JPL evtl. nicht direkt laden) ---
