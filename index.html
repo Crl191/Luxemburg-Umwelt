@@ -4007,6 +4007,7 @@ window.flugStatsInit = async () => {
     // Gesamtsummen im Zeitraum
     const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
     const sStart = sum(tage, "start"), sLand = sum(tage, "landung"), sUeber = sum(tage, "ueberflug");
+    const sMil = tage.reduce((s, x) => s + (x.mil_start || 0) + (x.mil_landung || 0) + (x.mil_ueberflug || 0), 0);
     const nStart = sum(tage, "nacht_start"), nLand = sum(tage, "nacht_landung"), nUeber = sum(tage, "nacht_ueberflug");
     // Tages-Summen: letzte 14 Tage als gestapelte Balken
     // Tages-Summen: immer 14 Slots (leere Tage als schmale graue Stummel, stabile Groesse)
@@ -4065,10 +4066,11 @@ window.flugStatsInit = async () => {
       <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px;margin:8px 0">
         <div style="font-weight:600;margin:2px 0 6px">🛫🛬 Starts &amp; Landungen im Fokus</div>
         <div style="font-size:.95rem;margin:4px 0">Heute: ⬆ <b style="color:#4ade80">${fmtZ(heuteT.start || 0)}</b> Starts · ⬇ <b style="color:#38bdf8">${fmtZ(heuteT.landung || 0)}</b> Landungen</div>
+        <div style="font-size:.85rem;margin:2px 0 6px;color:#fca5a5">🛡️ Militär heute: ⬆ ${fmtZ(heuteT.mil_start || 0)} Starts · ⬇ ${fmtZ(heuteT.mil_landung || 0)} Landungen${(heuteT.mil_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.mil_ueberflug) + " Überflüge" : ""}</div>
         <svg viewBox="0 0 340 60" preserveAspectRatio="none" style="width:100%;max-width:520px;height:66px;display:block">${pBalken}</svg>
         <div style="color:#94a3b8;font-size:.75rem">Tagesprofil aller aufgezeichneten Tage: ⬆ Starts · ⬇ Landungen je Stunde (nur Flughafenbewegungen, ohne Überflieger)</div>
       </div>
-      <div style="color:#94a3b8;font-size:.82rem;margin-bottom:8px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 insgesamt in diesem Zeitraum: \u2b06 <b style="color:#4ade80">${fmtZ(sStart)}</b> Starts \u00b7 \u2b07 <b style="color:#38bdf8">${fmtZ(sLand)}</b> Landungen \u00b7 \u2194 <b style="color:#94a3b8">${fmtZ(sUeber)}</b> \u00dcberfl\u00fcger \u2013 davon bei Nacht (\u2600\ufe0f Ausschluss): ${fmtZ(nStart)} / ${fmtZ(nLand)} / ${fmtZ(nUeber)}</div>
+      <div style="color:#94a3b8;font-size:.82rem;margin-bottom:8px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 insgesamt in diesem Zeitraum: \u2b06 <b style="color:#4ade80">${fmtZ(sStart)}</b> Starts \u00b7 \u2b07 <b style="color:#38bdf8">${fmtZ(sLand)}</b> Landungen \u00b7 \u2194 <b style="color:#94a3b8">${fmtZ(sUeber)}</b> \u00dcberfl\u00fcger \u2013 davon bei Nacht (\u2600\ufe0f Ausschluss): ${fmtZ(nStart)} / ${fmtZ(nLand)} / ${fmtZ(nUeber)}${sMil ? " \u00b7 \u{1F6E1}\uFE0F " + fmtZ(sMil) + " Milit\u00e4rfl\u00fcge" : ""}</div>
       <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte 14 Tage, gestapelt: \u2b06 Starts \u00b7 \u2b07 Landungen \u00b7 \u2194 \u00dcberflieger)${tage.length < 14 ? " \u2013 Aufzeichnung läuft erst seit " + tage.length + " Tag" + (tage.length === 1 ? "" : "en") : ""}</div>
       <svg viewBox="0 0 336 92" preserveAspectRatio="none" style="width:100%;max-width:560px;height:110px;display:block;margin:4px 0">${tagBalken}</svg>
       <div style="font-weight:600;margin:12px 0 2px">Monatsvergleich${m12.length > 1 ? " (letzte " + m12.length + " Monate)" : " (seit Aufzeichnungsbeginn)"}</div>
