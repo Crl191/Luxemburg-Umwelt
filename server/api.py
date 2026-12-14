@@ -404,7 +404,10 @@ class Handler(BaseHTTPRequestHandler):
     def _client_ip(self):
         fwd = self.headers.get("X-Forwarded-For", "")
         if fwd:
-            return fwd.split(",")[0].strip()
+            # WICHTIG: die LETZTE Eintragung nehmen - nur sie stammt garantiert
+            # vom eigenen Caddy. Die erste kann der Client gefaelscht haben,
+            # um Rate-Limit und Blockliste zu umgehen.
+            return fwd.split(",")[-1].strip()
         return self.client_address[0] if self.client_address else "?"
 
     def _access_ok(self, u):
