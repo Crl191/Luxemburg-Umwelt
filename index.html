@@ -2068,6 +2068,21 @@ async function loadAll() {
   const [aqR, wR] = await Promise.all([getJSON(aqUrl, "Luft"), getJSON(wUrl, "Wetter")]);
   let demo = false, errs = [];
   if (aqR.ok) AQ = aqR.j; else { errs.push(aqR.msg); demo = true; }
+  // Selbstheilung: Liefert die CAMS-Europa-Domaene nur Nullen (z. B. bei den
+  // dokumentierten Sync-Stoerungen des Modells), die globale CAMS-Domaene als
+  // Rueckfallebene probieren und deren echte Werte uebernehmen.
+  const _aqLeer = (cur) => !cur || [cur.pm2_5, cur.pm10, cur.nitrogen_dioxide, cur.ozone, cur.carbon_monoxide]
+    .every(v => v === 0 || v === null || v === undefined);
+  window.aqGlobalFallback = false;
+  if (aqR.ok && _aqLeer(AQ && AQ.current)) {
+    try {
+      const rG = await getJSON(aqUrl + "&domains=cams_global", "Luft-Global");
+      if (rG.ok && rG.j && !_aqLeer(rG.j.current)) {
+        AQ = rG.j;
+        window.aqGlobalFallback = true;
+      }
+    } catch (e) { /* Fallback ist optional */ }
+  }
   if (wR.ok) W = wR.j; else { errs.push(wR.msg); demo = true; }
   HOURLY_W = (W && W.hourly && W.hourly.time) ? W.hourly.time.map((iso, i) => ({
     iso,
