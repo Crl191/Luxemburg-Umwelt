@@ -2188,7 +2188,7 @@ function render() {
     <div style="margin-top:4px">${qChip("🛣\uFE0F travaux.public.lu \u00b7 Verkehr", "https://travaux.public.lu/fr/infos-trafic/trafic-temps-reel.html")}${qChip("📊 data.public.lu \u00b7 CITA DATEX II (CC0)", "https://data.public.lu/fr/datasets/cita-donnees-trafic-en-datex-ii/")}</div>
         <div class="exp" style="text-align:left">${EXP.verkehr}</div>
     <h3 style="margin-top:14px">📊 Verkehrsstatistik \u2013 eigenes Archiv <span class="q" onclick="window.toggleExp(this)" title="Erkl\u00e4rung anzeigen">?</span></h3>
-    <div class="hint" style="margin:6px 0">Dein Server speichert seit Aufzeichnungsbeginn <b>jede Stunde</b> einen Schnappschuss aller Autobahnwerte. Hier w\u00e4chst mit jeder Woche eine eigene Statistik: Tagesgang (Wann ist Luxemburg am staust?) und Tages-Summen. Nach einigen Monaten lassen sich Ferien-, Regen- und Feiertagseffekte ablesen \u2013 kombinierbar mit deiner Regenkurve im Verlauf.</div>
+    <div class="hint" style="margin:6px 0">Dein Server speichert seit Aufzeichnungsbeginn <b>jede Stunde</b> einen Schnappschuss aller Autobahnwerte. Hier w\u00e4chst mit jeder Woche eine eigene Statistik: Tagesgang (Wann gibt es Stau in Luxemburg?) und Tages-Summen. Nach einigen Monaten lassen sich Ferien-, Regen- und Feiertagseffekte ablesen \u2013 kombinierbar mit deiner Regenkurve im Verlauf.</div>
     <div id="verkehr-stats-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Statistik wird geladen\u2026</p></div>
     <div class="exp" style="text-align:left">Eigene Aufzeichnung: Der Server loggt st\u00fcndlich die aggregierten CITA-Werte (Geschwindigkeit und Fzg/h je Autobahn) in seine Datenbank. Gezeigt werden der mittlere Tagesgang und Tages-Summen des gew\u00e4hlten Zeitraums. Mit steigender Aufzeichnungsdauer werden auch Wochentag-, Ferien- und Wettereffekte sichtbar. Die Rohwerte bleiben auf deinem Server.</div>
   </div>`;
@@ -3933,13 +3933,13 @@ window.verkehrStatsInit = async () => {
       return `<rect x="${i * 14 + 2}" y="${30 - h}" width="10" height="${Math.max(h, 1)}" rx="2" fill="${farbe}"><title>${titel}</title></rect>`;
     }).join("");
     const stundenAchse = stunden.map((p, i) => (i % 3 === 0) ? `<text x="${i * 14 + 7}" y="40" font-size="6" fill="#94a3b8" text-anchor="middle">${p.h}</text>` : "").join("");
-    // Klartext-Antwort auf "Wann ist Luxemburg am stausten?" aus dem eigenen Archiv
+    // Klartext-Antwort auf "Wann gibt es Stau?" aus dem eigenen Archiv
     const messStunden = stunden.filter(p => p.flow !== null && p.flow !== undefined && p.speed !== null && p.speed !== undefined);
     let stauSatz = "";
     if (messStunden.length >= 6) {
       const langsam = messStunden.slice().sort((a, b) => a.speed - b.speed)[0];
       const voll = messStunden.slice().sort((a, b) => b.flow - a.flow)[0];
-      stauSatz = `\u{1F4CA} Klartext aus deinem Archiv: Am <b>langsamsten</b> rollt es um <b style="color:#f0c808">${langsam.h}:00 Uhr</b> (\u00d8 ${Math.round(langsam.speed)} km/h statt \u00fcber 90 im freien Verkehr) \u2013 der eigentliche Stau. Am <b>vollsten</b> ist es um <b style="color:#38bdf8">${voll.h}:00 Uhr</b> (${fmtZ(voll.flow)} Fzg/h). Die Balkenfarbe sagt beides auf einen Blick: gr\u00fcn = fl\u00fcssig, gelb = z\u00e4h.`;
+      stauSatz = `\u{1F4CA} Klartext aus deinem Archiv: Stau gibt es um <b style="color:#f0c808">${langsam.h}:00 Uhr</b> (\u00d8 ${Math.round(langsam.speed)} km/h statt \u00fcber 90 im freien Verkehr) \u2013 der eigentliche Stau. Am <b>vollsten</b> ist es um <b style="color:#38bdf8">${voll.h}:00 Uhr</b> (${fmtZ(voll.flow)} Fzg/h). Die Balkenfarbe sagt beides auf einen Blick: gr\u00fcn = fl\u00fcssig, gelb = z\u00e4h.`;
     }
     const tage = (d.tageswerte || []).slice(-14);
     const maxTag = Math.max(1, ...(d.tageswerte || []).map(t => t.flow || 0));
