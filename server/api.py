@@ -335,6 +335,19 @@ def _tag_oder_nacht(jetzt_utc):
     return aufgang <= stunde <= untergang
 
 
+# Militaerfluege erkennen (Typ-Codes und Rufzeichen-Praefixe, wie in der App)
+_MIL_TYP = {"F16", "F15", "F18", "F35", "EUFI", "EF2000", "TOR", "TORN", "A400M", "A4M",
+            "C130", "C130J", "C17", "A33M", "KC30", "KC135", "CN235", "C295", "C212", "DH8M", "PC9"}
+_MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "COTAM")
+
+
+def _ist_mil(a):
+    if a.get("t") in _MIL_TYP:
+        return True
+    flight = (a.get("flight") or "").strip()
+    return any(flight.startswith(p) for p in _MIL_CALL)
+
+
 def flug_logger():
     """Daemon-Thread: alle 3 Minuten den ADS-B-Feed sampeln und neue Fluege ueber
     Luxemburg zaehlen (kategorie: start/landung/ueberflug, zeit: tag/nacht).
@@ -377,6 +390,8 @@ def flug_logger():
                             _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
                             continue  # bekannter Flug, nicht doppelt zaehlen
                         _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
+                    if _ist_mil(a):
+                        kat = "mil_" + kat   # Militaerfluege separat zaehlen (Statistik)
                     neu[(kat, "nacht" if nacht else "tag")] += 1
                 if neu:
                     with closing(sqlite3.connect(DB)) as con, con:
@@ -668,11 +683,11 @@ class Handler(BaseHTTPRequestHandler):
             for tag, kat, zeit, n in zeilen:
                 t = tage_map.setdefault(tag, {"start": 0, "landung": 0, "ueberflug": 0,
                                                "nacht_start": 0, "nacht_landung": 0, "nacht_ueberflug": 0})
-                t[kat] += n
+                t[kat] = t.get(kat, 0) + n
                 if zeit == "nacht":
-                    t["nacht_" + kat] += n
+                    t["nacht_" + kat] = t.get("nacht_" + kat, 0) + n
                 m = monat_map.setdefault(tag[:7], {"start": 0, "landung": 0, "ueberflug": 0})
-                m[kat] += n
+                m[kat] = m.get(kat, 0) + n
             return self._json({
                 "tage": tage,
                 "seit": erste,
