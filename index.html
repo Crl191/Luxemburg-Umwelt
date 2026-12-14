@@ -620,6 +620,54 @@ function computeWarnings(H) {
 
 /* Popup-Warnsystem: Wetterwarnungen als farbige Karten + Popups bei kritischen
    aktuellen Messwerten (Frost, schlechte Luft, hohe UV-Strahlung, erhoehte Eigendosis) */
+/* Militaerflugzeuge am Findel: Warnmeldung mit echtem Foto bei Start/Landung.
+   Erkennung ueber militaerische Typ-Codes (ADS-B) und Rufzeichen-Praefixe.
+   Meldungen verschwinden: nach Anklicken, beim Reiter-Wechsel oder nach 15 Min. */
+const MIL_TYP = new Set(["F16","F15","F18","F35","EUFI","EF2000","TOR","TORN","A400M","A4M","C130","C130J","C17","A33M","KC30","KC135","CN235","C295","C212","DH8M","PC9"]);
+const MIL_CALL = ["GAF","BAF","RFR","RRR","MMF","NATO","RCH","USAF","CTM","COTAM"];
+const MIL_INFO = { F16:"Kampfjet F-16 Fighting Falcon", F15:"Kampfjet F-15 Eagle", F18:"Kampfjet F/A-18 Hornet", F35:"Tarnkappenjet F-35", EUFI:"Kampfjet Eurofighter Typhoon", EF2000:"Kampfjet Eurofighter Typhoon", TOR:"Kampfjet Panavia Tornado", TORN:"Kampfjet Panavia Tornado", A400M:"Militaertransporter Airbus A400M Atlas", A4M:"Militaertransporter Airbus A400M Atlas", C130:"Transporter Lockheed C-130 Hercules", C130J:"Transporter C-130J Super Hercules", C17:"Transporter Boeing C-17 Globemaster III", A33M:"Tanker Airbus A330 MRTT (NATO-Flotte Eindhoven)", KC30:"Tanker Airbus A330 MRTT", KC135:"Tanker Boeing KC-135", CN235:"Transporter CASA/Airbus CN-235", C295:"Transporter Airbus C-295", C212:"Transporter CASA C-212", DH8M:"Seeaufklaerer de Havilland Dash 8", PC9:"Schulflugzeug Pilatus PC-9" };
+window.militaerWarns = [];
+window.militaerGelesen = {};
+window.milGelesen = (hex) => {
+  window.militaerGelesen[hex] = true;
+  window.militaerWarns = (window.militaerWarns || []).filter(m => m.hex !== hex);
+  refreshWarns();
+};
+window.flugWarnCheck = async () => {
+  try {
+    const r = await fetch(verlaufServer() + "/flights", { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return;
+    const d = await r.json();
+    const FIN = { lat: 49.6263, lon: 6.2114 };
+    const istMil = (a) => MIL_TYP.has(a.t) || MIL_CALL.some(p => ((a.flight || "").trim()).startsWith(p));
+    const vorher = {};
+    (window.militaerWarns || []).forEach(m => vorher[m.hex] = m);
+    const beweg = (d.ac || [])
+      .filter(a => a.lat && a.lon && typeof a.alt_baro === "number" && a.alt_baro < 3000 && Math.abs(a.baro_rate || 0) > 200)
+      .map(a => ({ ...a, dist: Math.hypot((a.lon - FIN.lon) * 71, (a.lat - FIN.lat) * 111), rate: a.baro_rate || 0 }))
+      .filter(a => a.dist < 9)
+      .filter(istMil)
+      .slice(0, 3);
+    const jetzt = Date.now();
+    window.militaerWarns = beweg
+      .filter(a => !window.militaerGelesen[a.hex])
+      .map(a => ({ ...a, seit: vorher[a.hex] ? vorher[a.hex].seit : jetzt, bildGeladen: vorher[a.hex] ? vorher[a.hex].bildGeladen : undefined, bild: vorher[a.hex] ? vorher[a.hex].bild : undefined, fotograf: vorher[a.hex] ? vorher[a.hex].fotograf : undefined, link: vorher[a.hex] ? vorher[a.hex].link : undefined }))
+      .filter(a => jetzt - a.seit < 15 * 60e3)
+      .map(a => ({ ...a, phase: a.rate > 0 ? "startet" : "landet" }));
+    window.militaerWarns.forEach(a => {
+      if (!a.hex || a.bildGeladen) return;
+      a.bildGeladen = true;
+      fetch(verlaufServer() + "/flugbild?hex=" + a.hex, { signal: AbortSignal.timeout(8000) })
+        .then(r2 => r2.ok ? r2.json() : null)
+        .then(j => {
+          const p = j && j.photos && j.photos[0];
+          if (p) { a.bild = p.thumbnail_large.src; a.fotograf = p.photographer; a.link = p.link; refreshWarns(); }
+        }).catch(() => {});
+    });
+    refreshWarns();
+  } catch (e) { /* Flugwarnung ist optional - ohne Feed laeuft die App normal weiter */ }
+};
+
 function refreshWarns() {
   const wb = $("warnbox");
   if (!wb) return;
@@ -646,6 +694,12 @@ function refreshWarns() {
     icon: "🌊", txt: `Hochwasser-Alarm Stufe ${f.stufe}: ${f.river} bei ${f.city} (${Math.round(f.v)} cm)`,
     when: "AGE-Pegel, live (15-Min-Takt)", col: f.col
   }));
+  // --- Militaerische Starts/Landungen am Findel (mit Foto) ---
+  (window.militaerWarns || []).forEach(m => items.push({
+    icon: "\u{1F6E1}\uFE0F", mil: m,
+    txt: `Milit\u00e4rflug ${m.phase} am Findel: ${MIL_INFO[m.t] || m.t || "unbekannter Typ"}${m.r ? " \u00b7 " + m.r : ""}`,
+    when: `${((m.flight || "").trim()) ? "Rufzeichen " + (m.flight || "").trim() + " \u00b7 " : ""}live am Findel \u00b7 zum Ausblenden anklicken`, col: "#f87171"
+  }));
   // --- Server-Traffic nahe am Monatslimit ---
   (function () {
     const t = window.trafficInfo;
@@ -664,6 +718,11 @@ function refreshWarns() {
   wb.style.padding = "0";
   wb.innerHTML = `<div style="font-weight:700;color:#fca5a5;margin:2px 0 8px">⚠️ Achtung – ${items.length} aktuelle Hinweise</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px">` + items.map(w =>
+      w.mil ? `<div onclick="window.milGelesen('${w.mil.hex}')" title="Meldung als gelesen markieren und ausblenden" style="background:${w.col}1c;border:1px solid ${w.col}66;color:${w.col};padding:10px 14px;border-radius:12px;min-width:180px;flex:1 1 220px;max-width:360px;cursor:pointer">
+        ${w.mil.bild ? `<a href="${w.mil.link}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" title="Foto: ${w.mil.fotograf || "Planespotters"}"><img src="${w.mil.bild}" alt="Foto ${w.mil.r || w.mil.t || "Militärflug"}" loading="lazy" style="width:100%;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px"></a>` : `<div style="font-size:1.25rem;line-height:1">${w.icon}</div>`}
+        <div style="font-weight:700;margin-top:4px">${w.icon} ${w.txt}</div>
+        <div style="font-size:.78rem;opacity:.75;margin-top:2px">${w.when}</div>
+      </div>` :
       `<div style="background:${w.col}1c;border:1px solid ${w.col}66;color:${w.col};padding:10px 14px;border-radius:12px;min-width:180px;flex:1 1 220px;max-width:360px">
         <div style="font-size:1.25rem;line-height:1">${w.icon}</div>
         <div style="font-weight:700;margin-top:4px">${w.txt}</div>
@@ -4026,6 +4085,7 @@ $("tabs").addEventListener("click", (e) => {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === e.target));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === e.target.dataset.p));
   if (window.topcardsTab) window.topcardsTab();
+  if ((window.militaerWarns || []).length) { window.militaerWarns.forEach(m => window.militaerGelesen[m.hex] = true); window.militaerWarns = []; setTimeout(refreshWarns, 10); }
   if (e.target.dataset.p === "p-erde") {
     renderErde(false);
     // Karte erst jetzt initialisieren (Panel ist sichtbar -> korrekte Groesse, Luxemburg passt genau)
@@ -4099,6 +4159,8 @@ startAutoRefresh();
 renderErde(false);
 fetchFloodWarns();
 renderAstro();
+window.flugWarnCheck();
+setInterval(window.flugWarnCheck, 60e3);
 </script>
 </body>
 </html>
