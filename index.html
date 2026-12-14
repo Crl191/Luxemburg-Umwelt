@@ -427,7 +427,7 @@ async function loadRadar(lat, lon) {
           <input id="rvkeyInput" type="password" placeholder="RainViewer API-Key" style="flex:1;min-width:200px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:.85rem">
           <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern &amp; laden</button>
         </div>
-        <p class="hint" style="font-size:.75rem;margin-top:6px">Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich und wird nur lokal in deinem Browser gespeichert. Ohne Key nutze einfach die minutengenaue Regen-Nowcast oben.</p>
+        <p class="hint" style="font-size:.75rem;margin-top:6px">Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich und wird nur lokal in deinem Browser gespeichert. Ohne Key nutze einfach die minutengenaue Regen-Nowcast oben.</p>
       </details>`;
     return;
   }
@@ -466,7 +466,7 @@ async function loadRadar(lat, lon) {
           <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern</button>
           <button onclick="if (confirm('RainViewer-Key löschen und Karte ausblenden?')) { localStorage.removeItem('rvkey'); loadRadar(${lat}, ${lon}); }" style="border-color:#7f1d1d;color:#fca5a5">Key entfernen</button>
         </div>
-        <div class="hint" style="font-size:.75rem;margin-top:4px">Falls das Radar „API key required“ meldet: Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich. Er wird nur lokal in deinem Browser gespeichert und beim Laden übergeben.</div>`;
+        <div class="hint" style="font-size:.75rem;margin-top:4px">Falls das Radar „API key required“ meldet: Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich. Er wird nur lokal in deinem Browser gespeichert und beim Laden übergeben.</div>`;
       const framesDiv = $("radarFrames");
       let degraded = false;
       const fallback = () => {
@@ -507,7 +507,7 @@ async function loadRadar(lat, lon) {
         <input id="rvkeyInput" type="password" placeholder="RainViewer API-Key" style="flex:1;min-width:200px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:.85rem">
         <button onclick="localStorage.setItem('rvkey', document.getElementById('rvkeyInput').value.trim()); loadRadar(${lat}, ${lon});">Key speichern</button>
       </div>
-      <p class="hint" style="font-size:.75rem;margin-top:6px">Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api/" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich und wird nur lokal gespeichert.</p>`;
+      <p class="hint" style="font-size:.75rem;margin-top:6px">Ein kostenloser Key ist auf <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noreferrer">rainviewer.com/api</a> erhältlich und wird nur lokal gespeichert.</p>`;
   }
 }
 
@@ -1130,7 +1130,7 @@ async function renderAstro() {
       <h3>☀️ Sonne aktuell – Weltraumwetter &amp; Polarlicht-Chance ${q(EXP.sonne)}</h3>
       <div id="sonne-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> NOAA-Weltraumwetter wird geladen…</p></div>
       <div style="text-align:center;margin-top:10px">
-        <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0304.png" alt="Aktuelle Sonne (SDO 304 Å)" style="max-width:340px;width:100%;border-radius:12px;border:1px solid #334155" onerror="this.style.display='none';document.getElementById('sdo-cap').style.display='none'"/>
+        <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0304.jpg" alt="Aktuelle Sonne (SDO 304 Å)" style="max-width:340px;width:100%;border-radius:12px;border:1px solid #334155" onerror="this.style.display='none';document.getElementById('sdo-cap').style.display='none'"/>
         <div id="sdo-cap" class="hint" style="font-size:.78rem;margin-top:6px">Aktuelles Sonnenbild (NASA SDO, 304 Å): dunkle Flecken = Sonnenflecken, helle Zonen = aktive Regionen</div>
       </div>
       <div style="margin-top:8px">
@@ -1145,9 +1145,9 @@ async function renderAstro() {
         <div id="issmap" style="height:270px;border-radius:12px;border:1px solid #334155;margin:8px 0;background:#0b1120"></div>
         <div id="iss-box" style="margin-top:6px"><p style="color:#94a3b8"><span class="spin">🔄</span> ISS-Position wird ermittelt…</p></div>
         <div style="margin-top:8px">
-          ${chip("🛰️ ISS live verfolgen", "https://wheretheiss.at/w/25544")}
+          ${chip("🛰️ ISS live verfolgen", "https://wheretheiss.at/")}
           ${chip("👀 NASA-Sichtungen (Luxemburg)", "https://iss-sts.hqmce.nasa.gov/")}
-          ${chip("🗺️ NASA Live-Karte", "https://spotthestation.nasa.gov/tracking_map.cfm")}
+          ${chip("🗺️ NASA Live-Karte", "https://spotthestation.nasa.gov/")}
         </div>
         <div style="font-weight:600;margin:12px 0 4px;font-size:.95rem">🛰️ Weitere Satelliten: Tiangong &amp; Hubble ${q(EXP.flotte)}</div>
         <div id="satfleet-box"><p style="color:#94a3b8"><span class="spin">🔄</span> Satelliten-Positionen werden ermittelt…</p></div>
@@ -1545,7 +1545,7 @@ async function renderAstro() {
       } catch (e) { /* beide Wege versagt */ }
     }
     if (!j) {
-      box.innerHTML = `<div class="hint">ISS-Daten momentan nicht erreichbar. <a href="https://wheretheiss.at/w/25544" target="_blank" rel="noreferrer" style="color:#7dd3fc">Live-Karte \u00f6ffnen \u2197</a></div>`;
+      box.innerHTML = `<div class="hint">ISS-Daten momentan nicht erreichbar. <a href="https://wheretheiss.at/" target="_blank" rel="noreferrer" style="color:#7dd3fc">Live-Karte \u00f6ffnen \u2197</a></div>`;
       return;
     }
     box.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
