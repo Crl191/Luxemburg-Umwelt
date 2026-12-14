@@ -3937,9 +3937,23 @@ window.flugInit = async () => {
       acs.forEach(a => {
         const name = ((a.flight || "").trim() || a.r || a.hex.toUpperCase());
         const gs = a.gs !== undefined ? Math.round(a.gs * 1.852).toLocaleString("de-LU") + " km/h" : "\u2013";
-        L.marker([a.lat, a.lon], { icon: flugIcon(farbe(a.alt_baro), a.track || 0), zIndexOffset: 300 })
-          .bindPopup(`<b style="color:#7dd3fc">\u2708\uFE0F ${name}</b>${a.t ? " \u00b7 " + a.t : ""}<br>${fmtAlt(a.alt_baro)}<br>Tempo: <b>${gs}</b> \u00b7 Kurs ${Math.round(a.track || 0)}\u00b0 \u00b7 ${distDir(a.lat, a.lon)}<br><span style="color:#64748b;font-size:.8rem">ADS-B via adsb.lol (freier Feed)</span>`)
+        const mk = L.marker([a.lat, a.lon], { icon: flugIcon(farbe(a.alt_baro), a.track || 0), zIndexOffset: 300 })
+          .bindPopup(`<div id="flugbild-${a.hex}" style="display:none"></div><b style="color:#7dd3fc">\u2708\uFE0F ${name}</b>${a.t ? " \u00b7 " + a.t : ""}<br>${fmtAlt(a.alt_baro)}<br>Tempo: <b>${gs}</b> \u00b7 Kurs ${Math.round(a.track || 0)}\u00b0 \u00b7 ${distDir(a.lat, a.lon)}<br><span style="color:#64748b;font-size:.8rem">ADS-B via adsb.lol (freier Feed)</span>`)
           .addTo(window.flugMarker);
+        mk.on("popupopen", () => {
+          const el = document.getElementById("flugbild-" + a.hex);
+          if (!el || el.dataset.geladen) return;
+          el.dataset.geladen = "1";
+          fetch(verlaufServer() + "/flugbild?hex=" + a.hex, { signal: AbortSignal.timeout(8000) })
+            .then(r2 => r2.ok ? r2.json() : null)
+            .then(j => {
+              const p = j && j.photos && j.photos[0];
+              if (p) {
+                el.innerHTML = `<a href="${p.link}" target="_blank" rel="noreferrer" title="Foto: ${p.photographer || "Planespotters"}"><img src="${p.thumbnail_large.src}" alt="Foto ${a.r || a.hex}" loading="lazy" style="width:100%;max-width:220px;height:130px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px"></a>`;
+                el.style.display = "block";
+              }
+            }).catch(() => {});
+        });
       });
       const items = acs.slice(0, 30).map(a => {
         const name = ((a.flight || "").trim() || a.r || a.hex.toUpperCase());
