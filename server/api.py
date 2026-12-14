@@ -340,8 +340,8 @@ def flug_logger():
                     if alt_f is not None and alt_f < 8000:
                         # Findel-Umkreis ~18 km und unter ~2400 m im Steig-/Sinkflug erkennen
                         # (groesser gewaehlt, weil der Logger nur alle 3 Minuten sampelt)
-                        dlat = abs(lat - FINDEL[0]) * 111
-                        dlon = abs(lon - FINDEL[1]) * 71
+                        dlat = abs(lat - FINDEL[0])
+                        dlon = abs(lon - FINDEL[1])
                         if dlat < 0.16 and dlon < 0.25:
                             kat = "landung" if rate < -250 else ("start" if rate > 250 else "ueberflug")
                     with _FLUG_LOCK:
