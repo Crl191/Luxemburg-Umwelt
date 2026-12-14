@@ -3933,6 +3933,14 @@ window.verkehrStatsInit = async () => {
       return `<rect x="${i * 14 + 2}" y="${30 - h}" width="10" height="${Math.max(h, 1)}" rx="2" fill="${farbe}"><title>${titel}</title></rect>`;
     }).join("");
     const stundenAchse = stunden.map((p, i) => (i % 3 === 0) ? `<text x="${i * 14 + 7}" y="40" font-size="6" fill="#94a3b8" text-anchor="middle">${p.h}</text>` : "").join("");
+    // Klartext-Antwort auf "Wann ist Luxemburg am stausten?" aus dem eigenen Archiv
+    const messStunden = stunden.filter(p => p.flow !== null && p.flow !== undefined && p.speed !== null && p.speed !== undefined);
+    let stauSatz = "";
+    if (messStunden.length >= 6) {
+      const langsam = messStunden.slice().sort((a, b) => a.speed - b.speed)[0];
+      const voll = messStunden.slice().sort((a, b) => b.flow - a.flow)[0];
+      stauSatz = `\u{1F4CA} Klartext aus deinem Archiv: Am <b>langsamsten</b> rollt es um <b style="color:#f0c808">${langsam.h}:00 Uhr</b> (\u00d8 ${Math.round(langsam.speed)} km/h statt \u00fcber 90 im freien Verkehr) \u2013 der eigentliche Stau. Am <b>vollsten</b> ist es um <b style="color:#38bdf8">${voll.h}:00 Uhr</b> (${fmtZ(voll.flow)} Fzg/h). Die Balkenfarbe sagt beides auf einen Blick: gr\u00fcn = fl\u00fcssig, gelb = z\u00e4h.`;
+    }
     const tage = (d.tageswerte || []).slice(-14);
     const maxTag = Math.max(1, ...(d.tageswerte || []).map(t => t.flow || 0));
     const tagesListe = tage.map(t => {
@@ -3942,6 +3950,7 @@ window.verkehrStatsInit = async () => {
     const stundenErfasst = stunden.filter(p => p.flow !== null && p.flow !== undefined).length;
     box.innerHTML = `
       <div style="color:#94a3b8;font-size:.82rem;margin-bottom:6px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 ${fmtZ(d.zeilen)} Messungen${stundenErfasst < 20 ? " \u00b7 noch nicht alle Tagesstunden erfasst" : ""}</div>
+      ${stauSatz ? `<div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:.82rem;color:#e2e8f0">${stauSatz}</div>` : ""}
       <div style="font-weight:600;margin:8px 0 2px">Tagesgang (Mittel \u00fcber alle Tage, Farbe = \u00d8 Geschwindigkeit)</div>
       <svg viewBox="0 0 340 44" preserveAspectRatio="none" style="width:100%;max-width:520px;height:84px;display:block;margin:4px 0">${balken}${stundenAchse}</svg>
       ${tage.length ? `<div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${tage.length} Tage, alle Autobahnen)</div>${tagesListe}` : `<p style="color:#94a3b8">Tages-Summen folgen, sobald der erste volle Tag aufgezeichnet ist.</p>`}`;
