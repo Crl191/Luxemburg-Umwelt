@@ -3458,7 +3458,27 @@ async function renderErde(force) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const obs = j.results || [];
-      if (!obs.length) {
+      // Zweitquelle: GBIF - enthaelt die amtlichen Recorder-Lux-Daten des Naturmusee.
+      // iNaturalist-Datensatz ausfiltern (der ist schon direkt in dieser Liste).
+      const amt = [];
+      try {
+        const url2 = "https://api.gbif.org/v1/occurrence/search?scientificName=Canis%20lupus" +
+          "&geometry=" + encodeURIComponent("POLYGON((5.7 49.4,6.6 49.4,6.6 50.2,5.7 50.2,5.7 49.4))") +
+          "&limit=30&occurrenceStatus=present";
+        const r2 = await withTimeout(url2, 12000);
+        if (r2.ok) {
+          const j2 = await r2.json();
+          const seit = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+          (j2.results || []).forEach(o => {
+            if (o.datasetKey === "50c9509d-22c7-4a22-a47d-8c48425ef4a7") return;  // iNaturalist
+            const d = (o.eventDate || "").slice(0, 10);
+            if (!d || d < seit) return;
+            amt.push({ datum: d, ort: ((o.locality || "") || o.country || "").slice(0, 24), link: "https://www.gbif.org/occurrence/" + o.key });
+          });
+          amt.sort((a, b) => b.datum.localeCompare(a.datum));
+        }
+      } catch (e2) { /* GBIF-Zweitquelle ist optional */ }
+      if (!obs.length && !amt.length) {
         if (status) status.innerHTML = `✅ Aktuell keine Wolf-Meldungen auf inaturalist.lu (letzte 60 Tage, 80 km um ${cl.name}) – sobald jemand ein Foto meldet, erscheint es hier innerhalb von Minuten.`;
         if (listEl) listEl.innerHTML = "";
         return;
@@ -3477,8 +3497,14 @@ async function renderErde(force) {
           <span style="color:#94a3b8;font-size:.72rem">${(o.observed_on || "").slice(0, 10)}${o.place_guess ? " · " + o.place_guess.slice(0, 20) : ""}</span></div>
         </a>`;
       }).join("");
+      if (amt.length) {
+        listEl.innerHTML += amt.slice(0, 4).map(a => `<a href="${a.link}" target="_blank" rel="noreferrer" style="display:block;text-decoration:none;background:#172554;border:1px solid #1e3a8a;border-radius:10px;padding:7px 8px;margin-top:6px">
+          <b style="color:#bfdbfe;font-size:.78rem;display:block">🏛️ Amtlicher Fund · Naturmusée/GBIF</b>
+          <span style="color:#94a3b8;font-size:.72rem">${a.datum}${a.ort ? " · " + a.ort : ""}</span>
+        </a>`).join("");
+      }
       const unbest = obs.filter(o => o.quality_grade !== "research").length;
-      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${obs.length}</b> Wolf-Meldungen der letzten 60 Tage auf inaturalist.lu, davon <b style="color:#fbbf24">${unbest} unbestätigt</b> und <b style="color:#4ade80">${obs.length - unbest} Community-geprüft</b> – kein amtlicher Nachweis`;
+      if (status) status.innerHTML = `✅ <b style="color:#e2e8f0">${obs.length}</b> Wolf-Meldungen der letzten 60 Tage auf inaturalist.lu, davon <b style="color:#fbbf24">${unbest} unbestätigt</b> und <b style="color:#4ade80">${obs.length - unbest} Community-geprüft</b> ${amt.length ? " · 🏛️ <b style=\"color:#bfdbfe\">" + amt.length + "</b> amtliche Funde (GBIF/Naturmusée, 12 Monate)" : ""} – Bürger-Meldungen sind kein amtlicher Nachweis`;
     } catch (e) {
       if (status) status.innerHTML = `⚠️ Live-Verdachtsmeldungen nicht ladbar (${e.message}). Direkt zur Plattform: <a href="https://www.inaturalist.lu" target="_blank" rel="noreferrer" style="color:#7dd3fc">inaturalist.lu ↗</a>`;
       if (listEl) listEl.innerHTML = "";
