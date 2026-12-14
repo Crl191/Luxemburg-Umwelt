@@ -261,6 +261,7 @@ def rc_ts(now=None):
 # --- Flug-Proxy (adsb.lol, freier ADS-B-Feed): 60 km um Luxemburg, 12 s im Speicher cachen ---
 _FLIGHTS_CACHE = {"ts": 0.0, "body": None}
 _FLUG_BILD = {}   # hex -> (zeit, json) Foto-Cache, 24 h
+_FLUG_ROUTE = {}  # callsign -> (zeit, json) Routen-Cache, 6 h
 _FLIGHTS_LOCK = threading.Lock()
 _FLIGHTS_TTL = 120
 FLIGHTS_URL = "https://api.adsb.lol/v2/lat/49.6116/lon/6.1319/dist/60"
@@ -341,8 +342,8 @@ _MIL_TYP = {"F16", "F15", "F18", "F35", "EUFI", "EF2000", "TOR", "TORN", "A400M"
 _MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "COTAM")
 
 
-_RETT_TYP = {"H135", "H145", "EC35", "H155"}   # Rettungshubschrauber-Typen (ohne klar Rufzeichen)
-_RETT_CALL = ("RESCUE", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
+_RETT_TYP = {"H135", "H145", "EC35", "EC45", "H155"}   # Rettungshubschrauber-Typen (ohne klar Rufzeichen)
+_RETT_CALL = ("RESCUE", "AIRESC", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
 _POL_CALL = ("POLICE", "POLIZEI")
 
 
@@ -656,6 +657,30 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             self._track("/flights", len(body))
             return None
+        if u.path == "/flugroute":
+            q = parse_qs(u.query)
+            call = (q.get("call") or [""])[0].strip().upper()
+            lat = (q.get("lat") or ["49.63"])[0]
+            lon = (q.get("lon") or ["6.21"])[0]
+            if not call or not all(c.isalnum() for c in call):
+                return self._json({"error": "call noetig"}, 400)
+            import time as _t
+            eintrag = _FLUG_ROUTE.get(call)
+            if eintrag and _t.time() - eintrag[0] < 21600:
+                return self._json(eintrag[1])
+            try:
+                daten = json.dumps({"planes": [{"callsign": call, "lat": float(lat), "lng": float(lon)}]}).encode()
+                req = urllib.request.Request("https://api.adsb.lol/api/0/routeset", data=daten,
+                                             headers={"Content-Type": "application/json", "User-Agent": "hupu-flug/1.0"}, method="POST")
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    body = json.loads(r.read().decode("utf-8", "replace"))
+            except Exception as ex:
+                return self._json({"error": str(ex)})
+            _FLUG_ROUTE[call] = (_t.time(), body)
+            if len(_FLUG_ROUTE) > 2000:
+                aeltestes = min(_FLUG_ROUTE, key=lambda k: _FLUG_ROUTE[k][0])
+                _FLUG_ROUTE.pop(aeltestes, None)
+            return self._json(body)
         if u.path == "/flugbild":
             q = parse_qs(u.query)
             hexid = (q.get("hex") or [""])[0].strip().lower()
