@@ -4085,24 +4085,32 @@ window.flugStatsInit = async () => {
       const dd = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
       t14.push(tagMap[dd] || { tag: dd, start: 0, landung: 0, ueberflug: 0 });
     }
-    const maxT = Math.max(1, ...t14.map(t => (t.start || 0) + (t.landung || 0) + (t.ueberflug || 0)));
+    const maxT = Math.max(1, ...t14.map(t => (t.start || 0) + (t.landung || 0)));
     const tagBalken = t14.map((t, i) => {
-      const gs = t.start || 0, gl = t.landung || 0, gu = t.ueberflug || 0;
-      const hs = Math.round(70 * gs / maxT), hl = Math.round(70 * gl / maxT), hu = Math.round(70 * gu / maxT);
+      const gs = t.start || 0, gl = t.landung || 0;
+      const hs = Math.round(70 * gs / maxT), hl = Math.round(70 * gl / maxT);
       const x = i * 24 + 3, y0 = 78;
-      return `<rect x="${x}" y="${y0 - hs - hl - hu}" width="18" height="${Math.max(hu, 0)}" rx="2" fill="#94a3b8" opacity=".8"><title>${t.tag}: ${fmtZ(gu)} \u00dcberfl\u00fcger</title></rect>` +
-        `<rect x="${x}" y="${y0 - hs - hl}" width="18" height="${hl}" fill="#38bdf8"><title>${t.tag}: ${fmtZ(gl)} Landungen</title></rect>` +
+      return `<rect x="${x}" y="${y0 - hs - hl}" width="18" height="${hl}" fill="#38bdf8"><title>${t.tag}: ${fmtZ(gl)} Landungen</title></rect>` +
         `<rect x="${x}" y="${y0 - hs}" width="18" height="${hs}" rx="2" fill="#4ade80"><title>${t.tag}: ${fmtZ(gs)} Starts</title></rect>` +
+        `<text x="${x + 9}" y="${y0 + 12}" font-size="9" fill="#94a3b8" text-anchor="middle">${new Date(t.tag + "T12:00").getDate()}.</text>`;
+    }).join("");
+    // Ueberfluege: eigene 14-Tage-Balkenreihe
+    const maxU = Math.max(1, ...t14.map(t => t.ueberflug || 0));
+    const ueberBalken = t14.map((t, i) => {
+      const gu = t.ueberflug || 0;
+      const hu = Math.round(70 * gu / maxU);
+      const x = i * 24 + 3, y0 = 78;
+      return `<rect x="${x}" y="${y0 - hu}" width="18" height="${hu}" rx="2" fill="#94a3b8"><title>${t.tag}: ${fmtZ(gu)} \u00dcberfl\u00fcge</title></rect>` +
         `<text x="${x + 9}" y="${y0 + 12}" font-size="9" fill="#94a3b8" text-anchor="middle">${new Date(t.tag + "T12:00").getDate()}.</text>`;
     }).join("");
     // Monatsvergleich: gestapelte horizontale Balken (letzte 12 Monate)
     const m12 = monate.slice(-12);
-    const maxM = Math.max(1, ...m12.map(m => (m.start || 0) + (m.landung || 0) + (m.ueberflug || 0)));
+    const maxM = Math.max(1, ...m12.map(m => (m.start || 0) + (m.landung || 0)));
     const monatZeilen = m12.map(mo => {
-      const gs = mo.start || 0, gl = mo.landung || 0, gu = mo.ueberflug || 0, tot = gs + gl + gu;
-      const ps = 100 * gs / maxM, pl = 100 * gl / maxM, pu = 100 * gu / maxM;
+      const gs = mo.start || 0, gl = mo.landung || 0, tot = gs + gl;
+      const ps = 100 * gs / maxM, pl = 100 * gl / maxM;
       const name = new Date(mo.monat + "-01T12:00").toLocaleDateString("de-LU", { month: "long", year: "numeric" });
-      return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:120px;color:#94a3b8;font-size:.78rem">${name}</span><div style="flex:1;height:12px;background:#1e293b;border-radius:6px;overflow:hidden;display:flex" title="${name}: ${fmtZ(gs)} Starts \u00b7 ${fmtZ(gl)} Landungen \u00b7 ${fmtZ(gu)} \u00dcberfl\u00fcger"><div style="width:${ps}%;background:#4ade80"></div><div style="width:${pl}%;background:#38bdf8"></div><div style="width:${pu}%;background:#94a3b8;opacity:.8"></div></div><span style="color:#e2e8f0;font-size:.78rem;min-width:56px;text-align:right">${fmtZ(tot)}</span></div>`;
+      return `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:120px;color:#94a3b8;font-size:.78rem">${name}</span><div style="flex:1;height:12px;background:#1e293b;border-radius:6px;overflow:hidden;display:flex" title="${name}: ${fmtZ(gs)} Starts \u00b7 ${fmtZ(gl)} Landungen"><div style="width:${ps}%;background:#4ade80"></div><div style="width:${pl}%;background:#38bdf8"></div></div><span style="color:#e2e8f0;font-size:.78rem;min-width:56px;text-align:right">${fmtZ(tot)}</span></div>`;
     }).join("") || `<p style="color:#94a3b8">Monatswerte folgen, sobald der erste Monat vollst\u00e4ndig aufgezeichnet ist.</p>`;
     // Jahres-Summen (Vergleichsjahre, sobald vorhanden)
     const jahre = {};
@@ -4112,8 +4120,8 @@ window.flugStatsInit = async () => {
       jahre[j].start += mo.start || 0; jahre[j].landung += mo.landung || 0; jahre[j].ueberflug += mo.ueberflug || 0;
     });
     const jahrZeilen = Object.entries(jahre).sort().map(([j, v]) => {
-      const tot = v.start + v.landung + v.ueberflug;
-      return `<div style="display:flex;justify-content:space-between;gap:8px;border:1px solid #263449;border-radius:10px;padding:8px 12px;margin:4px 0"><b style="color:#e2e8f0">${j}</b><span style="color:#94a3b8;font-size:.85rem">\u2b06 ${fmtZ(v.start)} Starts \u00b7 \u2b07 ${fmtZ(v.landung)} Landungen \u00b7 \u2194 ${fmtZ(v.ueberflug)} \u00dcberfl\u00fcger</span><b style="color:#7dd3fc">${fmtZ(tot)}</b></div>`;
+      const tot = v.start + v.landung;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;border:1px solid #263449;border-radius:10px;padding:8px 12px;margin:4px 0"><b style="color:#e2e8f0">${j}</b><span style="color:#94a3b8;font-size:.85rem">\u2b06 ${fmtZ(v.start)} Starts \u00b7 \u2b07 ${fmtZ(v.landung)} Landungen</span><b style="color:#7dd3fc">${fmtZ(tot)}</b></div>`;
     }).join("");
     // Fokus Starts & Landungen: heutige Werte + Stundenprofil
     const heuteIso = new Date().toISOString().slice(0, 10);
@@ -4139,8 +4147,14 @@ window.flugStatsInit = async () => {
         <svg viewBox="0 0 340 60" preserveAspectRatio="none" style="width:100%;max-width:520px;height:66px;display:block">${pBalken}</svg>
         <div style="color:#94a3b8;font-size:.75rem">Tagesprofil aller aufgezeichneten Tage: ⬆ Starts · ⬇ Landungen je Stunde (nur Flughafenbewegungen, ohne Überflieger)</div>
       </div>
+      <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px;margin:8px 0">
+        <div style="font-weight:600;margin:2px 0 6px">✈️ Überflüge über Luxemburg <span style="font-weight:400;color:#94a3b8;font-size:.78rem">– eigene Statistik, nur Durchzüge ohne Findel-Bewegung</span></div>
+        <div style="font-size:.95rem;margin:4px 0">Heute: ↔ <b style="color:#94a3b8">${fmtZ(heuteT.ueberflug || 0)}</b> Überflüge · gesamte Aufzeichnung: ${fmtZ(sUeber)}</div>
+        <svg viewBox="0 0 336 92" preserveAspectRatio="none" style="width:100%;max-width:560px;height:110px;display:block;margin:4px 0">${ueberBalken}</svg>
+        <div style="color:#94a3b8;font-size:.75rem">Tages-Summen der letzten 14 Tage – reiner Luftraum-Durchzug, separate Zählung unabhängig von Starts/Landungen.</div>
+      </div>
       <div style="color:#94a3b8;font-size:.82rem;margin-bottom:8px">Aufzeichnung seit <b style="color:#e2e8f0">${seit}</b> \u00b7 insgesamt in diesem Zeitraum: \u2b06 <b style="color:#4ade80">${fmtZ(sStart)}</b> Starts \u00b7 \u2b07 <b style="color:#38bdf8">${fmtZ(sLand)}</b> Landungen \u00b7 \u2194 <b style="color:#94a3b8">${fmtZ(sUeber)}</b> \u00dcberfl\u00fcger \u2013 davon bei Nacht (echter Sonnenstand, nicht Uhrzeit): \u2b06 ${fmtZ(nStart)} Starts \u00b7 \u2b07 ${fmtZ(nLand)} Landungen \u00b7 \u2194 ${fmtZ(nUeber)} \u00dcberfl\u00fcge${sMil ? " \u00b7 \u{1F6E1}\uFE0F " + fmtZ(sMil) + " Milit\u00e4rfl\u00fcge" : ""}</div>
-      <div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte 14 Tage, gestapelt: \u2b06 Starts \u00b7 \u2b07 Landungen \u00b7 \u2194 \u00dcberflieger)${tage.length < 14 ? " \u2013 Aufzeichnung läuft erst seit " + tage.length + " Tag" + (tage.length === 1 ? "" : "en") : ""}</div>
+      <div style="font-weight:600;margin:10px 0 2px">Tages-Summen Starts & Landungen (letzte 14 Tage, gestapelt: \u2b06 Starts \u00b7 \u2b07 Landungen)${tage.length < 14 ? " \u2013 Aufzeichnung läuft erst seit " + tage.length + " Tag" + (tage.length === 1 ? "" : "en") : ""}</div>
       <svg viewBox="0 0 336 92" preserveAspectRatio="none" style="width:100%;max-width:560px;height:110px;display:block;margin:4px 0">${tagBalken}</svg>
       <div style="font-weight:600;margin:12px 0 2px">Monatsvergleich${m12.length > 1 ? " (letzte " + m12.length + " Monate)" : " (seit Aufzeichnungsbeginn)"}</div>
       ${monatZeilen}
