@@ -4056,7 +4056,7 @@ window.flugStatsInit = async () => {
     const sStart = sum(tage, "start"), sLand = sum(tage, "landung"), sUeber = sum(tage, "ueberflug");
     const sMil = tage.reduce((s, x) => s + (x.mil_start || 0) + (x.mil_landung || 0) + (x.mil_ueberflug || 0), 0);
     // Jahresarchiv: Militaer-, Rettungs- und Polizeifluege je Kalenderjahr
-    const SONDER_KATS = [["mil", "\u{1F6E1}\uFE0F Milit\u00e4r"], ["rescue", "\u{1F691}\uFE0F Rettung"], ["police", "\u{1F69A} Polizei"]];
+    const SONDER_KATS = [["mil", "\u{1F6E1}\uFE0F Milit\u00e4r"], ["rescue", "\u{1F691}\uFE0F Rettung"], ["police", "\u{1F69A} Polizei"], ["heli", "\u{1F681} Zivile Hubschrauber"]];
     const jahrSonder = {};
     monate.forEach(mo => {
       const j = mo.monat.slice(0, 4);
@@ -4144,6 +4144,7 @@ window.flugStatsInit = async () => {
         <div style="font-size:.85rem;margin:2px 0 6px;color:#fca5a5">🛡️ Militär heute: ⬆ ${fmtZ(heuteT.mil_start || 0)} Starts · ⬇ ${fmtZ(heuteT.mil_landung || 0)} Landungen${(heuteT.mil_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.mil_ueberflug) + " Überflüge" : ""}</div>
         <div style="font-size:.85rem;margin:2px 0;color:#fb923c">🚑 Rettung heute: ⬆ ${fmtZ(heuteT.rescue_start || 0)} Starts · ⬇ ${fmtZ(heuteT.rescue_landung || 0)} Landungen${(heuteT.rescue_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.rescue_ueberflug) + " Überflüge" : ""}</div>
         <div style="font-size:.85rem;margin:2px 0 6px;color:#93c5fd">🚔 Polizei heute: ⬆ ${fmtZ(heuteT.police_start || 0)} Starts · ⬇ ${fmtZ(heuteT.police_landung || 0)} Landungen${(heuteT.police_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.police_ueberflug) + " Überflüge" : ""}</div>
+        <div style="font-size:.85rem;margin:2px 0 6px;color:#a5b4c4">🚁 Zivile Hubschrauber heute: ⬆ ${fmtZ(heuteT.heli_start || 0)} Starts · ⬇ ${fmtZ(heuteT.heli_landung || 0)} Landungen${(heuteT.heli_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.heli_ueberflug) + " Überflüge" : ""}</div>
         <svg viewBox="0 0 340 60" preserveAspectRatio="none" style="width:100%;max-width:520px;height:66px;display:block">${pBalken}</svg>
         <div style="color:#94a3b8;font-size:.75rem">Tagesprofil aller aufgezeichneten Tage: ⬆ Starts · ⬇ Landungen je Stunde (nur Flughafenbewegungen, ohne Überflieger)</div>
       </div>
