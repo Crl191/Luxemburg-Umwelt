@@ -341,11 +341,22 @@ _MIL_TYP = {"F16", "F15", "F18", "F35", "EUFI", "EF2000", "TOR", "TORN", "A400M"
 _MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "COTAM")
 
 
-def _ist_mil(a):
-    if a.get("t") in _MIL_TYP:
-        return True
+_RETT_TYP = {"H135", "H145", "EC35", "H155"}   # Rettungshubschrauber-Typen (ohne klar Rufzeichen)
+_RETT_CALL = ("RESCUE", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
+_POL_CALL = ("POLICE", "POLIZEI")
+
+
+def _sonder_kat(a):
+    """'mil'/'police'/'rescue' fuer Sonderfluege, sonst None."""
+    t = a.get("t") or ""
     flight = (a.get("flight") or "").strip()
-    return any(flight.startswith(p) for p in _MIL_CALL)
+    if t in _MIL_TYP or any(flight.startswith(p) for p in _MIL_CALL):
+        return "mil"
+    if any(flight.startswith(p) for p in _POL_CALL):
+        return "police"
+    if t in _RETT_TYP or any(flight.startswith(p) for p in _RETT_CALL):
+        return "rescue"
+    return None
 
 
 def flug_logger():
@@ -390,8 +401,9 @@ def flug_logger():
                             _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
                             continue  # bekannter Flug, nicht doppelt zaehlen
                         _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
-                    if _ist_mil(a):
-                        kat = "mil_" + kat   # Militaerfluege separat zaehlen (Statistik)
+                    sonder = _sonder_kat(a)
+                    if sonder:
+                        kat = sonder + "_" + kat   # Militaer/Rettung/Polizei separat zaehlen
                     neu[(kat, "nacht" if nacht else "tag")] += 1
                 if neu:
                     with closing(sqlite3.connect(DB)) as con, con:
