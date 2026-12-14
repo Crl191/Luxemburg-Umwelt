@@ -666,20 +666,30 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/flugroute":
             q = parse_qs(u.query)
             call = (q.get("call") or [""])[0].strip().upper()
-            lat = (q.get("lat") or ["49.63"])[0]
-            lon = (q.get("lon") or ["6.21"])[0]
             if not call or not all(c.isalnum() for c in call):
                 return self._json({"error": "call noetig"}, 400)
             import time as _t
             eintrag = _FLUG_ROUTE.get(call)
             if eintrag and _t.time() - eintrag[0] < 21600:
                 return self._json(eintrag[1])
+            body = {}
             try:
-                daten = json.dumps({"planes": [{"callsign": call, "lat": float(lat), "lng": float(lon)}]}).encode()
-                req = urllib.request.Request("https://api.adsb.lol/api/0/routeset", data=daten,
-                                             headers={"Content-Type": "application/json", "User-Agent": "hupu-flug/1.0"}, method="POST")
+                # adsb.lol /routeset liefert von aussen leider nur leere Antworten;
+                # adsbdb.com ist die freie Callsign-Routendatenbank (v0-Interface)
+                req = urllib.request.Request(
+                    "https://api.adsbdb.com/v0/callsign/" + call,
+                    headers={"User-Agent": "hupu-flug/1.0"})
                 with urllib.request.urlopen(req, timeout=10) as r:
-                    body = json.loads(r.read().decode("utf-8", "replace"))
+                    roh = json.loads(r.read().decode("utf-8", "replace"))
+                fr = ((roh or {}).get("response") or {}).get("flightroute") or {}
+                for seite in ("origin", "destination"):
+                    o = fr.get(seite)
+                    if o:
+                        body[seite] = {"name": o.get("name") or o.get("municipality"),
+                                       "iata": o.get("iata_code"), "icao": o.get("icao_code"),
+                                       "city": o.get("municipality")}
+                if (fr.get("airline") or {}).get("name"):
+                    body["airline"] = fr["airline"]["name"]
             except Exception as ex:
                 return self._json({"error": str(ex)})
             _FLUG_ROUTE[call] = (_t.time(), body)
