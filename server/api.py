@@ -345,6 +345,9 @@ _MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "C
 _RETT_TYP = {"H135", "H145", "EC35", "EC45", "H155"}   # Rettungshubschrauber-Typen (ohne klar Rufzeichen)
 _RETT_CALL = ("RESCUE", "AIRESC", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
 _POL_CALL = ("POLICE", "POLIZEI")
+_HELI_TYP = {"R22", "R44", "R66", "B06", "B407", "B412", "B429", "EC35", "EC45",
+              "H120", "H125", "H130", "H135", "H145", "H155", "H160", "H175", "H225",
+              "A109", "A139", "AW139", "AS35", "AS55", "S76", "S92"}
 
 
 def _sonder_kat(a):
@@ -357,6 +360,9 @@ def _sonder_kat(a):
         return "police"
     if t in _RETT_TYP or any(flight.startswith(p) for p in _RETT_CALL):
         return "rescue"
+    # zivile Hubschrauber: ADS-B-Kategorie A7 (Rotorcraft) oder Helikopter-Typ
+    if a.get("category") in ("A7", "B1") or t in _HELI_TYP:
+        return "heli"
     return None
 
 
