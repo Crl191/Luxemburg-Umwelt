@@ -402,6 +402,10 @@ def _safe_days(q, maximum):
 
 class Handler(BaseHTTPRequestHandler):
     def _client_ip(self):
+        # Cloudflare (falls aktiv): echte Besucher-IP steht in CF-Connecting-IP
+        cf = self.headers.get("CF-Connecting-IP", "").strip()
+        if cf:
+            return cf
         fwd = self.headers.get("X-Forwarded-For", "")
         if fwd:
             # WICHTIG: die LETZTE Eintragung nehmen - nur sie stammt garantiert
