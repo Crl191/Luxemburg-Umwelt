@@ -78,6 +78,58 @@ def meteo_fetch(url):
     return body, None
 
 
+# --- Sonnenflecken: SILSO-Uccle (offizielle internationale Sonnenfleckenzahl) ---
+_SONNE_TTL = 43200  # 12 h Cache
+_SONNE_CACHE = {"t": 0.0, "data": None}
+_SONNE_LOCK = threading.Lock()
+
+
+def _silso_zeilen(datei):
+    req = urllib.request.Request("https://www.sidc.be/SILSO/DATA/" + datei,
+                                 headers={"User-Agent": "hupu-sonne/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        text = r.read().decode("utf-8", "replace")
+    aus = []
+    for z in text.splitlines():
+        f = z.split()
+        if len(f) >= 5:
+            aus.append(f)
+    return aus
+
+
+def sonne_daten():
+    """Tages-, Monats- und Jahreswerte der Sonnenfleckenzahl (SILSO, Uccle)."""
+    jetzt = datetime.now(timezone.utc).timestamp()
+    with _SONNE_LOCK:
+        if _SONNE_CACHE["data"] and jetzt - _SONNE_CACHE["t"] < _SONNE_TTL:
+            return _SONNE_CACHE["data"]
+    tage = []
+    for f in _silso_zeilen("SN_d_tot_V2.0.txt"):
+        try:
+            sn = int(f[4])
+        except ValueError:
+            continue
+        if sn >= 0:
+            tage.append({"datum": f[0] + "-" + f[1].zfill(2) + "-" + f[2].zfill(2), "sn": sn})
+    monate = []
+    for f in _silso_zeilen("SN_m_tot_V2.0.txt"):
+        try:
+            sn = float(f[3])
+        except ValueError:
+            continue
+        monate.append({"jahr": int(f[0]), "monat": int(f[1]), "sn": round(sn, 1)})
+    jahre = {}
+    for m in monate:
+        jahre.setdefault(m["jahr"], []).append(m["sn"])
+    jahresliste = [{"jahr": j, "sn": round(sum(w) / len(w), 1)}
+                   for j, w in jahre.items() if len(w) >= 12]
+    daten = {"tage": tage[-14:], "monate": monate[-36:], "jahre": jahresliste[-16:]}
+    with _SONNE_LOCK:
+        _SONNE_CACHE["t"] = jetzt
+        _SONNE_CACHE["data"] = daten
+    return daten
+
+
 # --- CITA-Verkehrszähler: DATEX-II-Echtdaten der Autobahnen um Luxemburg-Stadt ---
 # Quelle: cita.lu (Centre de gestion de la circulation), Lizenz CC0 (data.public.lu)
 _CITA_FEEDS = ("a1", "a3", "a4", "a6", "a7", "a13", "b40")
@@ -622,6 +674,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             self._track("/meteo", len(body))
             return None
+        if u.path == "/sonne":
+            if not self._access_ok(u):
+                return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
+            try:
+                return self._json(sonne_daten())
+            except Exception as ex:
+                return self._json({"error": "SILSO nicht erreichbar: " + str(ex)}, 502)
         if u.path == "/verkehr-stats":
             q = parse_qs(u.query)
             tage = min(int(q.get("days", ["30"])[0]), 366)
