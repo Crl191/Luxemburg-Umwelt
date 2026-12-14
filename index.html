@@ -3452,7 +3452,7 @@ async function renderErde(force) {
         taxonId = window.wolfTaxonId = tx.id;
       }
       const d1 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
-      const cl = window.locCur || { lat: 49.815, lon: 6.13, name: "Luxemburg-Stadt" };
+      const cl = window.locCur || { lat: 49.815, lon: 6.13, name: "Luxemburg (Landesmitte)" };
       const url = "https://api.inaturalist.org/v1/observations?taxon_id=" + taxonId +
         "&lat=" + cl.lat + "&lng=" + cl.lon + "&radius=80&d1=" + d1 + "&order=desc&order_by=observed_on&per_page=40";
       const r = await withTimeout(url, 15000);
@@ -3520,7 +3520,7 @@ async function renderErde(force) {
     const status = $("ticker-status"); const listEl = $("ticker-list");
     try {
       const d1 = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-      const cl = window.locCur || { lat: 49.815, lon: 6.13, name: "Luxemburg-Stadt" };
+      const cl = window.locCur || { lat: 49.815, lon: 6.13, name: "Luxemburg (Landesmitte)" };
       const url = "https://api.inaturalist.org/v1/observations?lat=" + cl.lat + "&lng=" + cl.lon + "&radius=45" +
         "&iconic_taxa=Animalia&photos=true&d1=" + d1 + "&order=desc&order_by=created_at&per_page=60";
       const r = await withTimeout(url, 15000);
