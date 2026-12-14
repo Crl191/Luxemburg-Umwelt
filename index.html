@@ -1075,6 +1075,17 @@ async function renderAstro() {
         ${ex(EXP.heute)}
       </div>
       <div class="card">
+        <div class="card">
+        <h3>☀️ Sonnenflecken live ${q(EXP.sonne)}</h3>
+        <div class="hint" style="margin:6px 0">Aktuelle Sonnenscheibe der NASA-Sonde SDO (alle 15 Minuten neu) – <b>dunkle Punkte = Sonnenflecken</b>. Rechts das Magnetogramm: schwarz/weiße Flecken zeigen die aktiven Regionen. Darunter die offizielle internationale Sonnenfleckenzahl (SILSO, Königliches Observatorium Uccle) als Tages-, Monats- und Jahresverlauf – dein Server holt sie alle 12 Stunden.</div>
+        <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+          <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIF.jpg" alt="Sonnenscheibe in sichtbarem Licht mit Sonnenflecken (NASA SDO HMI)" loading="lazy" style="flex:1;min-width:220px;max-width:340px;width:100%;border-radius:10px;border:1px solid #334155;display:block" onerror="this.style.display='none'">
+          <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIB.jpg" alt="Magnetogramm der Sonne (NASA SDO HMI)" loading="lazy" style="flex:1;min-width:220px;max-width:340px;width:100%;border-radius:10px;border:1px solid #334155;display:block" onerror="this.style.display='none'">
+        </div>
+        <div id="sonne-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Sonnenflecken-Statistik wird geladen…</p></div>
+        ${ex(EXP.sonne)}
+      </div>
+      <div class="card">
         <h3>${m.icon} Mond aktuell ${q(EXP.astro)}</h3>
         <div style="font-size:2.6rem;line-height:1;margin:8px 0">${m.icon}</div>
         <div><b>${m.name}</b> · ${Math.round(m.ill * 100)} % beleuchtet</div>
@@ -1933,6 +1944,7 @@ const EXP = {
   meteore: "<b>Sternschnuppen:</b> Meteorschauer entstehen, wenn die Erde jährlich durch die Staubspuren von Kometen fliegt (Geminiden: Asteroid Phaethon). In der Sternschnuppen-Nacht (Peak) sind je Stunde 50–150 Sternschnuppen sichtbar. Beste Beobachtungszeit: nach Mitternacht, wenn die Erde der Staubwolke „entgegenfährt“. Auge: 20 Minuten Dunkeladaption. Die Mondphase entscheidet über die Sichtbarkeit: Bei Vollmond überstrahlt sie die schwächeren Sternschnuppen.",
   iss: "<b>ISS:</b> Die Raumstation fliegt rund 400 km hoch mit etwa 27.600 km/h – ein Erdumlauf dauert ca. 93 Minuten, die Crew sieht 16 Sonnenauf- und -untergänge pro Tag. Die Position wird hier alle 10 Sekunden live abgerufen (wheretheiss.at). Überflüge über Luxemburg: kurz nach Abenddämmerung oder vor Morgengrauen – die ISS sieht dann aus wie ein sehr helles, gleichmäßig ziehendes „Sternchen“.",
   flotte: "<b>Satelliten-Flotte:</b> Neben der ISS umkreisen zwei weitere große Objekte die Erde: <b>Tiangong</b>, die chinesische Raumstation (etwa 380–400 km hoch, bewohnt, gelegentlich mit bloßem Auge als heller Punkt sichtbar) und das <b>Hubble-Weltraumteleskop</b> (rund 540 km hoch, seit 1990 im Einsatz – zu dunkel für das bloße Auge, aber ein Riese im Orbit). Die Positionen werden aus offiziellen Bahndaten (TLE) direkt im Browser berechnet – kein ewiges Nachladen. Starlink-Satelliten zeigt die App bewusst nicht einzeln: Sie werden häufig ersetzt, so dass ihre Bahndaten nur wenige Tage gültig wären.",
+  sonne: "<b>Sonnenflecken:</b> Die internationale Sonnenfleckenzahl (Sunspot Number) zählt Flecken und Fleckengruppen der ganzen Sonnenscheibe, gewichtet nach Größe – sie ist die weltweit verwendete Maßzahl der Sonnenaktivität seit 1749. Mehr Flecken = aktive Sonne: mehr Sonneneruptionen und Polarlichter. Die Zahl schwankt in einem ~11-Jahre-Zyklus (aktuell Zyklus 25, Maximum war 2024/25). Das Live-Bild kommt von der NASA-Sonde SDO; die Zählwerte vom Königlichen Observatorium Uccle (SILSO, Belgien) – der offiziellen Weltzentrale der Sonnenfleckenstatistik.",
   heute: "<b>Astronomie heute:</b> Der Tages-Digest fasst für das aktuelle Datum zusammen: Mondphase, aktive Sternschnuppenschauer (mit Maximum und Rate), die Sichtbarkeit der fünf klassischen Planeten am Abend- oder Morgenhimmel sowie den nächsten Jahres-Fixpunkt (Tag-Nacht-Gleiche oder Sonnenwende). Alles wird lokal im Browser berechnet – keine einzige externe Anfrage. Die Planeten-Karte liefert Teleskop-Timing für Luxemburg-Stadt: aktueller Höhenwinkel mit Himmelsrichtung, Auf- und Untergangszeiten sowie die Kulmination (höchster Punkt – das beste Beobachtungsfenster), jeweils mit Kennzeichnung des Himmelslichts (hell, Dämmerung oder dunkel). Genauigkeit ca. ±1–2 Minuten.",
   astros: "<b>Erdastreroide:</b> Die NASA listet alle Asteroiden, die dem Erd-Mond-System nahekommen (Katalog NeoWs, Standardeinheit: 1 LD = Erde-Mond-Entfernung = 384.400 km). Die rote Markierung „potentiell gefährlich“ heißt nicht, dass ein Einschlag droht – nur, dass die Bahn künftig genau beobachtet wird. Alles über 19,5 LD Distanz ist völlig alltäglich; unter 1 LD wird es in Fachkreisen spannend.",
   kometen: "<b>Kometen aktuell:</b> Die Helligkeit von Kometen wird in Magnituden (mag) angegeben – <b>je kleiner die Zahl, desto heller</b>. Mit bloßem Auge sind unter dunklem Himmel etwa 6 mag gerade so sichtbar; 10–12 mag braucht ein Teleskop (ab 100 mm Öffnung). Kometen sind Gäs- und Staubkessel aus der Frühzeit des Sonnensystems: Nahe der Sonne verdampft Eis, es bildet sich der Schweif – deshalb werden sie im Perihel (sonnennächster Punkt) am hellsten und können von Woche zu Woche ihre Helligkeit ändern. Die Liste hier ist kuratiert (Stand: Dezember 2026); die verlinkten Live-Quellen aktualisieren sich täglich.",
@@ -3571,6 +3583,35 @@ async function renderErde(force) {
   // Naturist-Ticker alle 15 Minuten frisch laden (reine DOM-Aktualisierung, keine Leaflet-Karte)
   if (!window.tickerTimer) { window.tickerTimer = true; setInterval(() => { try { window.tickerInit(); } catch (e) {} }, 15 * 60 * 1000); }
 
+// Sonnenflecken: SDO-Livebild (direkt) + SILSO-Statistik via eigenem /sonne-Endpunkt.
+  window.sonneInit = async () => {
+    const box = $("sonne-box");
+    if (!box) return;
+    try {
+      const r = await withKey(verlaufServer(), "/sonne");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      const tage = d.tage || [], monate = d.monate || [], jahre = d.jahre || [];
+      if (!tage.length && !monate.length) throw new Error("keine SILSO-Daten");
+      const reihe = (werte, breite, farbe, titelFn) => {
+        const max = Math.max(1, ...werte.map(v => v.sn));
+        const balken = werte.map((p, i) => {
+          const h = Math.max(1, Math.round(28 * p.sn / max));
+          return '<rect x="' + (i * breite + 2) + '" y="' + (30 - h) + '" width="' + (breite - 4) + '" height="' + h + '" rx="2" fill="' + farbe + '"><title>' + titelFn(p) + "</title></rect>";
+        }).join("");
+        return '<svg viewBox="0 0 ' + (werte.length * breite) + ' 32" preserveAspectRatio="none" style="width:100%;max-width:560px;height:32px;display:block">' + balken + "</svg>";
+      };
+      const letzter = tage[tage.length - 1];
+      const kopf = letzter ? '<div style="margin:6px 0">🌞 <b style="color:#fbbf24;font-size:1.15rem">' + letzter.sn + '</b> <span style="color:#94a3b8;font-size:.8rem">Sonnenflecken-Zahl vom ' + letzter.datum + ' (international, SILSO)</span></div>' : "";
+      box.innerHTML = kopf +
+        (tage.length ? '<div style="font-weight:600;margin:8px 0 2px">Tageswerte (letzte ' + tage.length + ' Tage)</div>' + reihe(tage, 14, "#fbbf24", p => p.datum + ": " + p.sn) : "") +
+        (monate.length ? '<div style="font-weight:600;margin:10px 0 2px">Monatsmittel (letzte ' + monate.length + ' Monate)</div>' + reihe(monate, 8, "#38bdf8", p => String(p.monat).padStart(2, "0") + "/" + p.jahr + ": " + p.sn) : "") +
+        (jahre.length ? '<div style="font-weight:600;margin:10px 0 2px">Jahresmittel (' + jahre[0].jahr + "–" + jahre[jahre.length - 1].jahr + ')</div>' + reihe(jahre, 18, "#a78bfa", p => p.jahr + ": " + p.sn) + '<div style="color:#94a3b8;font-size:.72rem;margin-top:2px">Balkenhöhe = mittlere Sonnenfleckenzahl · Überfahren zeigt die Werte · Quelle: SILSO (Uccle), via dein Server alle 12 h</div>' : "");
+    } catch (e) {
+      box.innerHTML = '<p style="color:#94a3b8">⚠️ Sonnenflecken-Statistik nicht ladbar (' + e.message + '). Direkt zur Quelle: <a href="https://www.sidc.be/SILSO" target="_blank" rel="noreferrer" style="color:#7dd3fc">SILSO ↗</a></p>';
+    }
+  };
+  setTimeout(() => { try { window.sonneInit(); } catch (e) {} }, 600);
   // Erdbeben: USGS-Katalog (offene API, CORS-faehig) mit 12s-Zeitlimit.
   // Empfindliche Schwelle M>=1, 90 Tage Rueckblick; EMSC als Zweitquelle (best-effort).
   const box = $("beben-box");
