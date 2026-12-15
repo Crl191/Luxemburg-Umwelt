@@ -3588,7 +3588,7 @@ async function renderErde(force) {
     const box = $("sonne-box");
     if (!box) return;
     try {
-      const r = await withKey(verlaufServer(), "/sonne");
+      const r = await fetch(withKey(verlaufServer(), "/sonne"));
       if (!r.ok) throw new Error("HTTP " + r.status);
       const d = await r.json();
       const tage = d.tage || [], monate = d.monate || [], jahre = d.jahre || [];
