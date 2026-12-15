@@ -4329,6 +4329,14 @@ window.flugStatsInit = async () => {
     // Fokus Starts & Landungen: heutige Werte + Stundenprofil
     const heuteIso = new Date().toISOString().slice(0, 10);
     const heuteT = tage.find(t => t.tag === heuteIso) || { start: 0, landung: 0 };
+    // Feed-Abdeckung: Stunden mit ausgefallenem Feed machen die Zaehlung
+    // unvollstaendig - sichtbar machen statt stiller Nullen.
+    const abdAlle = d.abdeckung || [];
+    const abdHeute = abdAlle.find(a => a.tag === heuteIso);
+    const lueckeHeute = (abdHeute && abdHeute.stunden_ok < abdHeute.stunden_gesamt)
+      ? abdHeute.stunden_gesamt - abdHeute.stunden_ok : 0;
+    const lueckTage = abdAlle.filter(a => a.stunden_ok < a.stunden_gesamt && a.tag !== heuteIso)
+      .map(a => a.tag.slice(8) + "." + a.tag.slice(5, 7) + ". (" + (a.stunden_gesamt - a.stunden_ok) + " Std.)");
     const prof = {};
     (d.stundenprofil || []).forEach(p => { if (p.kat === "start" || p.kat === "landung") { (prof[p.h] = prof[p.h] || {})[p.kat] = p.n; } });
     const maxP = Math.max(1, ...Object.values(prof).map(o => (o.start || 0) + (o.landung || 0)));
@@ -4343,6 +4351,7 @@ window.flugStatsInit = async () => {
     box.innerHTML = `
       <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px;margin:8px 0">
         <div style="font-weight:600;margin:2px 0 6px">🛫🛬 Starts &amp; Landungen im Fokus <span style="font-weight:400;color:#94a3b8;font-size:.78rem">– Zählung läuft seit ${seit}</span></div>
+        ${lueckeHeute ? '<div style="background:#451a03;border:1px solid #f59e0b66;color:#fcd34d;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.8rem">⚠️ Der Flug-Feed war heute in ' + lueckeHeute + ' Stunde(n) ausgefallen – die heutigen Zählwerte sind unvollständig (zu niedrig), nicht null, weil nichts flog.</div>' : ""}${lueckTage.length ? '<div style="background:#0f172a;border:1px solid #334155;color:#94a3b8;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.78rem">ℹ️ Messlücken an anderen Tagen (Feed ausgefallen): ' + lueckTage.join(" · ") + "</div>" : ""}
         <div style="font-size:.95rem;margin:4px 0">Heute: ⬆ <b style="color:#4ade80">${fmtZ(heuteT.start || 0)}</b> Starts · ⬇ <b style="color:#38bdf8">${fmtZ(heuteT.landung || 0)}</b> Landungen</div>
         <div style="font-size:.85rem;margin:2px 0 6px;color:#fca5a5">🛡️ Militär heute: ⬆ ${fmtZ(heuteT.mil_start || 0)} Starts · ⬇ ${fmtZ(heuteT.mil_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.mil_ueberflug || 0)} Überflüge</div>
         <div style="font-size:.85rem;margin:2px 0;color:#fb923c">🚑 Rettung heute: ⬆ ${fmtZ(heuteT.rescue_start || 0)} Starts · ⬇ ${fmtZ(heuteT.rescue_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.rescue_ueberflug || 0)} Überflüge</div>
