@@ -356,7 +356,8 @@ def ensure_db():
             tag TEXT, kat TEXT, zeit TEXT, n INTEGER DEFAULT 0,
             PRIMARY KEY (tag, kat, zeit)
         )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS flug_stunde (
+        con.execute("""CREATE TABLE IF NOT EXISTS feed_log (stunde TEXT PRIMARY KEY, ok INTEGER)  -- 1 = Feed frisch, 0 = Feed ausgefallen/Luecke
+                    CREATE TABLE IF NOT EXISTS flug_stunde (
             stunde TEXT, kat TEXT, n INTEGER,
             PRIMARY KEY (stunde, kat)
         )""")
@@ -499,6 +500,16 @@ def flug_logger():
     import time as _t
     while True:
         try:
+            body, fehler = flights_body()
+            # Feed-Abdeckung pro Stunde festhalten: spaeter sichtbar machen,
+            # welche Stunden keine Zaehldaten hatten (statt stiller Nullen)
+            try:
+                stunde_key = jetzt.strftime("%Y-%m-%dT%H:00:00")
+                feed_ok = 1 if (body and not fehler) else 0
+                with closing(sqlite3.connect(DB)) as con, con:
+                    con.execute("INSERT OR REPLACE INTO feed_log (stunde, ok) VALUES (?, ?)", (stunde_key, feed_ok))
+            except Exception:
+                pass
             body, fehler = flights_body()
             if body and not fehler:   # nur frische Daten zaehlen, keine Stale-Relikte doppelt
                 daten = json.loads(body)
@@ -868,6 +879,8 @@ class Handler(BaseHTTPRequestHandler):
                     (f"-{tage} days",)).fetchall()
                 profil_sql = con.execute(
                     "SELECT substr(stunde, 12, 2), kat, SUM(n) FROM flug_stunde GROUP BY 1, 2 ORDER BY 1").fetchall()
+                abdeckung = con.execute(
+                    "SELECT substr(stunde, 1, 10), SUM(ok), COUNT(*) FROM feed_log GROUP BY 1").fetchall()
                 heutestunden = con.execute(
                     "SELECT substr(stunde, 12, 2), kat, n FROM flug_stunde "
                     "WHERE stunde >= strftime('%Y-%m-%dT00:00:00', 'now') ORDER BY 1").fetchall()
@@ -886,6 +899,7 @@ class Handler(BaseHTTPRequestHandler):
                 "tageswerte": [{"tag": k, **v} for k, v in sorted(tage_map.items())],
                 "monatswerte": [{"monat": k, **v} for k, v in sorted(monat_map.items())],
                 "stundenprofil": [{"h": r[0], "kat": r[1], "n": r[2]} for r in profil_sql],
+                "abdeckung": [{"tag": a[0], "stunden_ok": a[1], "stunden_gesamt": a[2]} for a in abdeckung],
                 "heutestunden": [{"h": r[0], "kat": r[1], "n": r[2]} for r in heutestunden],
             })
         self._json({"error": "not found",
