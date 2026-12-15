@@ -4344,10 +4344,10 @@ window.flugStatsInit = async () => {
       <div style="border:1px solid #263449;border-radius:12px;padding:10px 12px;margin:8px 0">
         <div style="font-weight:600;margin:2px 0 6px">🛫🛬 Starts &amp; Landungen im Fokus <span style="font-weight:400;color:#94a3b8;font-size:.78rem">– Zählung läuft seit ${seit}</span></div>
         <div style="font-size:.95rem;margin:4px 0">Heute: ⬆ <b style="color:#4ade80">${fmtZ(heuteT.start || 0)}</b> Starts · ⬇ <b style="color:#38bdf8">${fmtZ(heuteT.landung || 0)}</b> Landungen</div>
-        <div style="font-size:.85rem;margin:2px 0 6px;color:#fca5a5">🛡️ Militär heute: ⬆ ${fmtZ(heuteT.mil_start || 0)} Starts · ⬇ ${fmtZ(heuteT.mil_landung || 0)} Landungen${(heuteT.mil_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.mil_ueberflug) + " Überflüge" : ""}</div>
-        <div style="font-size:.85rem;margin:2px 0;color:#fb923c">🚑 Rettung heute: ⬆ ${fmtZ(heuteT.rescue_start || 0)} Starts · ⬇ ${fmtZ(heuteT.rescue_landung || 0)} Landungen${(heuteT.rescue_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.rescue_ueberflug) + " Überflüge" : ""}</div>
-        <div style="font-size:.85rem;margin:2px 0 6px;color:#93c5fd">🚔 Polizei heute: ⬆ ${fmtZ(heuteT.police_start || 0)} Starts · ⬇ ${fmtZ(heuteT.police_landung || 0)} Landungen${(heuteT.police_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.police_ueberflug) + " Überflüge" : ""}</div>
-        <div style="font-size:.85rem;margin:2px 0 6px;color:#a5b4c4">🚁 Zivile Hubschrauber heute: ⬆ ${fmtZ(heuteT.heli_start || 0)} Starts · ⬇ ${fmtZ(heuteT.heli_landung || 0)} Landungen${(heuteT.heli_ueberflug || 0) ? " · ↔ " + fmtZ(heuteT.heli_ueberflug) + " Überflüge" : ""}</div>
+        <div style="font-size:.85rem;margin:2px 0 6px;color:#fca5a5">🛡️ Militär heute: ⬆ ${fmtZ(heuteT.mil_start || 0)} Starts · ⬇ ${fmtZ(heuteT.mil_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.mil_ueberflug || 0)} Überflüge</div>
+        <div style="font-size:.85rem;margin:2px 0;color:#fb923c">🚑 Rettung heute: ⬆ ${fmtZ(heuteT.rescue_start || 0)} Starts · ⬇ ${fmtZ(heuteT.rescue_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.rescue_ueberflug || 0)} Überflüge</div>
+        <div style="font-size:.85rem;margin:2px 0 6px;color:#93c5fd">🚔 Polizei heute: ⬆ ${fmtZ(heuteT.police_start || 0)} Starts · ⬇ ${fmtZ(heuteT.police_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.police_ueberflug || 0)} Überflüge</div>
+        <div style="font-size:.85rem;margin:2px 0 6px;color:#a5b4c4">🚁 Zivile Hubschrauber heute: ⬆ ${fmtZ(heuteT.heli_start || 0)} Starts · ⬇ ${fmtZ(heuteT.heli_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.heli_ueberflug || 0)} Überflüge</div>
         <svg viewBox="0 0 340 60" preserveAspectRatio="none" style="width:100%;max-width:520px;height:66px;display:block">${pBalken}</svg>
         <div style="color:#94a3b8;font-size:.75rem">Tagesprofil aller aufgezeichneten Tage: ⬆ Starts · ⬇ Landungen je Stunde (nur Flughafenbewegungen, ohne Überflieger)</div>
       </div>
