@@ -4164,7 +4164,7 @@ window.flugInit = async () => {
                 const p = j && (j.plausible_routes || (j.origin ? [j] : []))[0];
                 if (p && p.origin && p.destination) {
                   const f = (o) => o.name ? o.name + (o.iata ? " (" + o.iata + ")" : "") : (o.iata || o.icao || "?");
-                  rz.innerHTML = "\u2708\uFE0F " + f(p.origin) + " \u2192 " + f(p.destination);
+                  rz.innerHTML = "\u2708\uFE0F <b>" + f(p.origin) + "</b><br>\u2193<br><b>" + f(p.destination) + "</b>";
                   rz.style.display = "block";
                 }
               }).catch(() => {});
@@ -4213,7 +4213,7 @@ window.flugInit = async () => {
                   const el = fb.querySelector(`[data-route="${a.hex}"]`);
                   if (p && p.origin && p.destination && el) {
                     const f = (o) => o.name ? o.name + (o.iata ? " (" + o.iata + ")" : "") : (o.iata || o.icao || "?");
-                    el.innerHTML = "\u2708\uFE0F " + f(p.origin) + " \u2192 " + f(p.destination);
+                    el.innerHTML = "\u2708\uFE0F <b>" + f(p.origin) + "</b><br>\u2193<br><b>" + f(p.destination) + "</b>";
                     el.style.display = "block";
                   }
                 }).catch(() => {});
