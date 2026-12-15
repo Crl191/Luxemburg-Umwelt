@@ -356,8 +356,11 @@ def ensure_db():
             tag TEXT, kat TEXT, zeit TEXT, n INTEGER DEFAULT 0,
             PRIMARY KEY (tag, kat, zeit)
         )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS feed_log (stunde TEXT PRIMARY KEY, ok INTEGER)  -- 1 = Feed frisch, 0 = Feed ausgefallen/Luecke
-                    CREATE TABLE IF NOT EXISTS flug_stunde (
+        # Feed-Abdeckung: 1 = ADS-B-Feed in dieser Stunde frisch, 0 = ausgefallen
+        con.execute("""CREATE TABLE IF NOT EXISTS feed_log (
+            stunde TEXT PRIMARY KEY, ok INTEGER
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS flug_stunde (
             stunde TEXT, kat TEXT, n INTEGER,
             PRIMARY KEY (stunde, kat)
         )""")
