@@ -1077,12 +1077,17 @@ async function renderAstro() {
       <div class="card">
         <div class="card">
         <h3>☀️ Sonnenflecken live ${q(EXP.sonne)}</h3>
-        <div class="hint" style="margin:6px 0">Aktuelle Sonnenscheibe der NASA-Sonde SDO (alle 15 Minuten neu) – <b>dunkle Punkte = Sonnenflecken</b>. Rechts das Magnetogramm: schwarz/weiße Flecken zeigen die aktiven Regionen. Darunter die offizielle internationale Sonnenfleckenzahl (SILSO, Königliches Observatorium Uccle) als Tages-, Monats- und Jahresverlauf – dein Server holt sie alle 12 Stunden.</div>
+        <div class="hint" style="margin:6px 0">Aktuelle Sonnenscheibe der NASA-Sonde SDO (alle 15 Minuten neu) – <b>dunkle Punkte = Sonnenflecken</b>. Rechts das Magnetogramm: schwarz/weiße Flecken zeigen die aktiven Regionen. Das blaue Netz sind <b>Stonyhurst-Koordinaten</b> (Nord oben, Osten links), die gelben Nummern die aktiven NOAA-Regionen. Darunter die offizielle internationale Sonnenfleckenzahl (SILSO, Königliches Observatorium Uccle) als Tages-, Monats- und Jahresverlauf – dein Server holt sie alle 12 Stunden.</div>
         <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
-          <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIF.jpg" alt="Sonnenscheibe in sichtbarem Licht mit Sonnenflecken (NASA SDO HMI)" loading="lazy" style="flex:1;min-width:220px;max-width:340px;width:100%;border-radius:10px;border:1px solid #334155;display:block" onerror="this.style.display='none'">
+          <div style="position:relative;flex:1;min-width:220px;max-width:340px">
+            <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIF.jpg" alt="Sonnenscheibe in sichtbarem Licht mit Sonnenflecken (NASA SDO HMI)" loading="lazy" style="width:100%;border-radius:10px;border:1px solid #334155;display:block" onerror="this.parentNode.style.display='none'">
+            <svg id="sonne-grid" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg>
+          </div>
           <img src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIB.jpg" alt="Magnetogramm der Sonne (NASA SDO HMI)" loading="lazy" style="flex:1;min-width:220px;max-width:340px;width:100%;border-radius:10px;border:1px solid #334155;display:block" onerror="this.style.display='none'">
         </div>
+        <div style="margin:2px 0 4px"><button id="sonne-grid-btn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:2px 10px;font-size:.78rem;cursor:pointer">🌐 Netz</button> <span id="sonne-orient" class="hint" style="font-size:.72rem"></span></div>
         <div id="sonne-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Sonnenflecken-Statistik wird geladen…</p></div>
+        <div id="sonneregionen-box" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> NOAA-Regionen werden geladen…</p></div>
         ${ex(EXP.sonne)}
       </div>
       <div class="card">
@@ -1940,7 +1945,7 @@ const EXP = {
   jagd: "<b>Treibjagden („Battues“):</b> Die Naturverwaltung (ANF) veröffentlicht angekündigte Treibjagden als amtlichen Karten-Layer auf geoportail.lu (Saison etwa November bis 31. Januar, Datenbasis: Angaben der Jagdpächter). Das direkte Einbetten der Flächen in diese App würde einen Geoportail-API-Schlüssel erfordern, den das Katasteramt (ACT) nur auf formelle Anfrage und servergebunden vergibt – deshalb führt der große Button direkt zum offiziellen Kartenviewer mit vorausgewähltem Jagd-Layer. Ausnahmen, die <b>nicht</b> veröffentlicht werden: Bewegungsjagden mit bis zu 12 Schützen und kurzfristig (<15 Tage) organisierte Schwarzwild-Jagden. Der Wald bleibt an Jagdtagen auf eigene Gefahr zugänglich, das absichtliche Stören der Jagd ist verboten. Die Rechtsgrundlage ist die Großherzogliche Verordnung vom 13. März 2015 über Sicherheitsmaßnahmen bei der Jagd.",
   flussampel: "<b>Fluss-Ampel (amtliche Messwerte):</b> Die Wasserwirtschaft (AGE) veröffentlicht die gemessenen Wasserstände aller Pegelstationen über die offizielle Héichwaasser-API (heichwaasser.lu), aktualisiert alle 15 Minuten. Die Ampel nutzt genau die <b>amtlichen Alarmstufen-Schwellen</b> je Station: <b>🟢 Grün</b> = Wasserstand unter Stufe 1 (alles normal), <b>🟡 Gelb</b> = Stufe 1 erreicht (Vorsicht, Wasser steigt in kritische Bereiche – aktuelle Lagen auf inondations.lu prüfen), <b>🔴 Rot</b> = Stufe 2 erreicht (Hochwasser-Alarmierung, offizielle Verlautbarungen beachten). Der Pfeil zeigt die Tendenz seit der letzten Messung (steigend/gleich/fallend). Zeitangaben der API gelten ganzjährig in Winterzeit (WET).",
   astro: "<b>Astro-Wetter:</b> Der Sternenklar-Score (0–100) kombiniert die Wolkenprognose der kommenden Nacht (Open-Meteo, Stunde für Stunde zwischen 20 und 5 Uhr), die Sichtweite und die Mondhelligkeit: 100 = wolkenfrei, klare Luft, Neumond – perfekte Nacht. Die Mondphase wird astronomisch berechnet (synodische Periode, Basis: Referenz-Neumond 7.1.1970). Faustregel: Um den Vollmond verschwinden schwache Sterne und die Milchstraße, um den Neumond ist der Himmel am dunkelsten – Deep-Sky-Objekte nur dann.",
-  sonne: "<b>Weltraumwetter:</b> Der Kp-Index (0–9, NOAA) misst das Störungsniveau des Erdmagnetfelds. Bis Kp 3 ruhig; ab Kp 5 = geomagnetischer Sturm, dann sind <b>Polarlichter</b> auch in Mitteleuropa möglich (bei Kp 7+ sogar von Luxemburg aus!); die Sonnenwind-Geschwindigkeit liegt normal bei 300–450 km/s – steigt sie über 500, transportiert der Wind mehr Energie Richtung Erde. Das Sonnenbild zeigt die Emissionen der Chromosphäre (304 Å, ca. 50.000 °C) – dunkle Flecken = Sonnenflecken, helle Zonen = aktive Regionen. Bei erhöhtem Kp lohnt der Blick nach Norden!",
+  sonne: "<b>Weltraumwetter:</b> Der Kp-Index (0–9, NOAA) misst das Störungsniveau des Erdmagnetfelds. Bis Kp 3 ruhig; ab Kp 5 = geomagnetischer Sturm, dann sind <b>Polarlichter</b> auch in Mitteleuropa möglich (bei Kp 7+ sogar von Luxemburg aus!); die Sonnenwind-Geschwindigkeit liegt normal bei 300–450 km/s – steigt sie über 500, transportiert der Wind mehr Energie Richtung Erde. Das Sonnenbild zeigt die Emissionen der Chromosphäre (304 Å, ca. 50.000 °C) – dunkle Flecken = Sonnenflecken, helle Zonen = aktive Regionen. Bei erhöhtem Kp lohnt der Blick nach Norden! Das Netz über dem Sonnenbild zeigt <b>Stonyhurst-Koordinaten</b>: Breitenkreise und Meridiane bezogen auf den Zentralmeridian der gerade sichtbaren Scheibe, deshalb wandern die Gruppen im Netz von links (Ost) nach rechts (West), die Sonne rotiert in rund 27 Tagen einmal um sich. Die gelben Nummern markieren die aktiven NOAA-Fleckengruppen. Für Kataloge nutzt man zusätzlich <b>Carrington-Längen</b>, die mit der Sonne mitrotieren und Gruppen über mehrere Umdrehungen hinweg verfolgbar machen. B0 ist die heliografische Breite des Scheibenzentrums (−7,25° bis +7,25° im Jahreslauf), P der Winkel des Sonnen-Nordpols gegen den Himmelsnordpol (±26,4°).",
   meteore: "<b>Sternschnuppen:</b> Meteorschauer entstehen, wenn die Erde jährlich durch die Staubspuren von Kometen fliegt (Geminiden: Asteroid Phaethon). In der Sternschnuppen-Nacht (Peak) sind je Stunde 50–150 Sternschnuppen sichtbar. Beste Beobachtungszeit: nach Mitternacht, wenn die Erde der Staubwolke „entgegenfährt“. Auge: 20 Minuten Dunkeladaption. Die Mondphase entscheidet über die Sichtbarkeit: Bei Vollmond überstrahlt sie die schwächeren Sternschnuppen.",
   iss: "<b>ISS:</b> Die Raumstation fliegt rund 400 km hoch mit etwa 27.600 km/h – ein Erdumlauf dauert ca. 93 Minuten, die Crew sieht 16 Sonnenauf- und -untergänge pro Tag. Die Position wird hier alle 10 Sekunden live abgerufen (wheretheiss.at). Überflüge über Luxemburg: kurz nach Abenddämmerung oder vor Morgengrauen – die ISS sieht dann aus wie ein sehr helles, gleichmäßig ziehendes „Sternchen“.",
   flotte: "<b>Satelliten-Flotte:</b> Neben der ISS umkreisen zwei weitere große Objekte die Erde: <b>Tiangong</b>, die chinesische Raumstation (etwa 380–400 km hoch, bewohnt, gelegentlich mit bloßem Auge als heller Punkt sichtbar) und das <b>Hubble-Weltraumteleskop</b> (rund 540 km hoch, seit 1990 im Einsatz – zu dunkel für das bloße Auge, aber ein Riese im Orbit). Die Positionen werden aus offiziellen Bahndaten (TLE) direkt im Browser berechnet – kein ewiges Nachladen. Starlink-Satelliten zeigt die App bewusst nicht einzeln: Sie werden häufig ersetzt, so dass ihre Bahndaten nur wenige Tage gültig wären.",
@@ -3583,10 +3588,90 @@ async function renderErde(force) {
   // Naturist-Ticker alle 15 Minuten frisch laden (reine DOM-Aktualisierung, keine Leaflet-Karte)
   if (!window.tickerTimer) { window.tickerTimer = true; setInterval(() => { try { window.tickerInit(); } catch (e) {} }, 15 * 60 * 1000); }
 
-// Sonnenflecken: SDO-Livebild (direkt) + SILSO-Statistik via eigenem /sonne-Endpunkt.
+// Sonnenflecken: SDO-Livebild + SILSO-Statistik (/sonne) + NOAA-Regionen (/sonneregionen)
+  // mit Stonyhurst-Koordinatennetz ueber dem Intensitaetsgramm (Nord oben, Osten links).
+  // Ausrichtung: B0 = heliografische Breite des Scheibenzentrums, P = Winkel des Sonnenpols.
+  function sonneAusrichtung(d) {
+    const n = d.getTime() / 864e5 - 10957.5;
+    const L = (280.460 + 0.9856474 * n) * Math.PI / 180;
+    const g = (357.528 + 0.9856003 * n) * Math.PI / 180;
+    const lam = L + (1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * Math.PI / 180;
+    const eps = (23.439 - 0.0000004 * n) * Math.PI / 180;
+    const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+    const a0 = 286.03 * Math.PI / 180, d0 = 63.87 * Math.PI / 180, da = a0 - ra;
+    const P = Math.atan2(Math.sin(da) * Math.cos(d0), Math.cos(dec) * Math.sin(d0) - Math.sin(dec) * Math.cos(d0) * Math.cos(da)) * 180 / Math.PI;
+    const cosd = Math.sin(dec) * Math.sin(d0) + Math.cos(dec) * Math.cos(d0) * Math.cos(da);
+    const B0 = 90 - Math.acos(Math.max(-1, Math.min(1, cosd))) * 180 / Math.PI;
+    return { P: P, B0: B0 };
+  }
+  // Stonyhurst-Projektion: Breite/Laenge in Grad (Osten positiv) -> Einheitsscheibe,
+  // Nord oben. SVG-x laeuft nach rechts, Osten liegt links -> x spiegeln.
+  function sonneProj(b, l, B0r) {
+    b *= Math.PI / 180; l *= Math.PI / 180;
+    const x = Math.cos(b) * Math.sin(l);
+    const y = Math.cos(B0r) * Math.sin(b) - Math.sin(B0r) * Math.cos(b) * Math.cos(l);
+    return { x: -x, y: y };
+  }
+  // Netz zeichnen: Meridiane/Breitenkreise alle 30°, Zentralmeridian + Aequator hervorgehoben,
+  // dazu Marker der NOAA-Regionen (Stonyhurst-Position aus dem SRS).
+  function sonneNetzZeichnen(B0, regionen) {
+    const svg = $("sonne-grid"); if (!svg) return;
+    const B0r = B0 * Math.PI / 180;
+    const M = function (p) { return (50 + p.x * 49).toFixed(2) + "," + (50 - p.y * 49).toFixed(2); };
+    const bogen = function (pts, extra) {
+      return '<polyline points="' + pts.map(M).join(" ") + '" fill="none" stroke="#7dd3fc" stroke-opacity="0.55" stroke-width="0.5"' + (extra || "") + '/>';
+    };
+    let s = '<circle cx="50" cy="50" r="49" fill="none" stroke="#7dd3fc" stroke-opacity="0.8" stroke-width="0.6"/>';
+    [-60, -30, 30, 60].forEach(function (l) {
+      let pts = []; for (let b = -90; b <= 90; b += 2) pts.push(sonneProj(b, l, B0r));
+      s += bogen(pts);
+    });
+    let cm = []; for (let b = -90; b <= 90; b += 2) cm.push(sonneProj(b, 0, B0r));
+    s += '<polyline points="' + cm.map(M).join(" ") + '" fill="none" stroke="#7dd3fc" stroke-opacity="0.9" stroke-width="0.8"/>';
+    [-60, -30, 30, 60].forEach(function (b) {
+      let pts = []; for (let l = -90; l <= 90; l += 2) pts.push(sonneProj(b, l, B0r));
+      s += bogen(pts);
+    });
+    let aeq = []; for (let l = -90; l <= 90; l += 2) aeq.push(sonneProj(0, l, B0r));
+    s += '<polyline points="' + aeq.map(M).join(" ") + '" fill="none" stroke="#7dd3fc" stroke-opacity="0.9" stroke-width="0.8" stroke-dasharray="1.5 1"/>';
+    (regionen || []).forEach(function (rg) {
+      const p = sonneProj(rg.breite, rg.laenge, B0r);
+      const x = 50 + p.x * 49, y = 50 - p.y * 49;
+      s += '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="2" fill="none" stroke="#fbbf24" stroke-width="0.7"/><text x="' + (x + 2.6).toFixed(2) + '" y="' + (y + 1).toFixed(2) + '" fill="#fbbf24" font-size="4" font-weight="600">' + rg.nr + '</text>';
+    });
+    svg.innerHTML = s;
+  }
+  // NOAA SRS als Tabelle: Position (Stonyhurst), McIntosh, Fleckenzahl, Magnetklasse, Flaeche.
+  function sonneRegionenAnzeigen(d) {
+    const box = $("sonneregionen-box"); if (!box) return;
+    const reg = d.regionen || [];
+    if (!reg.length) {
+      box.innerHTML = '<div style="font-weight:600;margin:8px 0 2px">Aktive Regionen (NOAA)</div><p style="color:#94a3b8">Derzeit sind keine Fleckengruppen auf der sichtbaren Scheibe verzeichnet.</p>';
+      return;
+    }
+    const zeilen = reg.map(function (r) {
+      return '<tr><td style="padding:2px 8px 2px 0"><b style="color:#fbbf24">' + r.nr + '</b></td><td style="padding:2px 8px">' + r.loc + '</td><td style="padding:2px 8px">' + (r.zklasse || "–") + '</td><td style="padding:2px 8px">' + (r.nn != null ? r.nn : "–") + '</td><td style="padding:2px 8px">' + (r.mag || "–") + '</td><td style="padding:2px 8px;color:#94a3b8">' + (r.flaeche != null ? r.flaeche : "–") + '</td></tr>';
+    }).join("");
+    box.innerHTML = '<div style="font-weight:600;margin:8px 0 2px">Aktive Regionen (NOAA SRS, ' + (d.issued || "taeglich 00:30 UTC") + ')</div>' +
+      '<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:.82rem;white-space:nowrap"><tr style="color:#94a3b8;text-align:left"><th style="padding:2px 8px 2px 0">Nr</th><th style="padding:2px 8px">Position</th><th style="padding:2px 8px">McIntosh</th><th style="padding:2px 8px">Flecken</th><th style="padding:2px 8px">Magn.</th><th style="padding:2px 8px">Fläche</th></tr>' + zeilen + '</table></div>' +
+      '<div style="color:#94a3b8;font-size:.72rem;margin-top:4px">Position = heliografische Breite + Abstand vom Zentralmeridian (O/W, Stonyhurst). Fläche in Millionstel der Sonnenhalbkugel. Quelle: NOAA SWPC Solar Region Summary, via dein Server alle 6 h.</div>';
+  }
   window.sonneInit = async () => {
     const box = $("sonne-box");
     if (!box) return;
+    const A = sonneAusrichtung(new Date());
+    const oEl = $("sonne-orient");
+    if (oEl) oEl.textContent = "B0 " + A.B0.toFixed(1) + "° · P " + A.P.toFixed(1) + "° · Netz: Stonyhurst";
+    window.sonneNetzAn = window.sonneNetzAn !== false;
+    const btn = $("sonne-grid-btn"), svg = $("sonne-grid");
+    const netzSync = function () {
+      if (svg) svg.style.display = window.sonneNetzAn ? "" : "none";
+      if (btn) btn.textContent = window.sonneNetzAn ? "🌐 Netz ausblenden" : "🌐 Netz einblenden";
+    };
+    if (btn && !btn.dataset.bound) { btn.dataset.bound = "1"; btn.onclick = function () { window.sonneNetzAn = !window.sonneNetzAn; netzSync(); }; }
+    netzSync();
+    sonneNetzZeichnen(A.B0, window.sonneRegionen || []);
     try {
       const r = await fetch(withKey(verlaufServer(), "/sonne"));
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -3609,6 +3694,17 @@ async function renderErde(force) {
         (jahre.length ? '<div style="font-weight:600;margin:10px 0 2px">Jahresmittel (' + jahre[0].jahr + "–" + jahre[jahre.length - 1].jahr + ')</div>' + reihe(jahre, 18, "#a78bfa", p => p.jahr + ": " + p.sn) + '<div style="color:#94a3b8;font-size:.72rem;margin-top:2px">Balkenhöhe = mittlere Sonnenfleckenzahl · Überfahren zeigt die Werte · Quelle: SILSO (Uccle), via dein Server alle 12 h</div>' : "");
     } catch (e) {
       box.innerHTML = '<p style="color:#94a3b8">⚠️ Sonnenflecken-Statistik nicht ladbar (' + e.message + '). Direkt zur Quelle: <a href="https://www.sidc.be/SILSO" target="_blank" rel="noreferrer" style="color:#7dd3fc">SILSO ↗</a></p>';
+    }
+    try {
+      const rr = await fetch(withKey(verlaufServer(), "/sonneregionen"));
+      if (!rr.ok) throw new Error("HTTP " + rr.status);
+      const rd = await rr.json();
+      window.sonneRegionen = (rd.regionen || []).filter(r => r.breite !== null && r.laenge !== null);
+      sonneRegionenAnzeigen(rd);
+      sonneNetzZeichnen(A.B0, window.sonneRegionen);
+    } catch (e) {
+      const rb = $("sonneregionen-box");
+      if (rb) rb.innerHTML = '<p style="color:#94a3b8">⚠️ NOAA-Regionen nicht ladbar (' + e.message + '). Direkt: <a href="https://www.swpc.noaa.gov/products/solar-region-summary" target="_blank" rel="noreferrer" style="color:#7dd3fc">SWPC ↗</a></p>';
     }
   };
   setTimeout(() => { try { window.sonneInit(); } catch (e) {} }, 600);
