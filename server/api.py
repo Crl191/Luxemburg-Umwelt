@@ -78,6 +78,79 @@ def meteo_fetch(url):
     return body, None
 
 
+# --- Aktive Sonnenregionen: NOAA SWPC Solar Region Summary (SRS, taeglich 00:30 UTC) ---
+_SRS_URL = "https://services.swpc.noaa.gov/text/srs.txt"
+_SRS_TTL = 21600  # 6 h Cache
+_SRS_CACHE = {"t": 0.0, "data": None}
+_SRS_LOCK = threading.Lock()
+
+
+def _srs_loc(wert):
+    """'N19E37' -> (Breite, Laenge) in Grad (N/E positiv, Stonyhurst auf der Scheibe)."""
+    try:
+        i = wert.index("E") if "E" in wert else wert.index("W")
+        br = int(wert[1:i]); lo = int(wert[i + 1:])
+        if wert[0] == "S": br = -br
+        if wert[i] == "W": lo = -lo
+        return br, lo
+    except (ValueError, IndexError):
+        return None, None
+
+
+def srs_regionen():
+    """Aktive Fleckengruppen mit heliografischer Position, Carrington-Laenge, Flaeche,
+    McIntosh- und Magnetklasse; dazu H-Alpha-Plagen und rueckerwartete Regionen."""
+    jetzt = datetime.now(timezone.utc).timestamp()
+    with _SRS_LOCK:
+        if _SRS_CACHE["data"] and jetzt - _SRS_CACHE["t"] < _SRS_TTL:
+            return _SRS_CACHE["data"]
+    req = urllib.request.Request(_SRS_URL, headers={"User-Agent": "hupu-sonne/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        text = r.read().decode("utf-8", "replace")
+    regionen, plagen, rueckkehr = [], [], []
+    issued, teil = "", None
+    for z in text.splitlines():
+        z = z.strip()
+        if not z:
+            continue
+        if z.startswith(":Issued:"):
+            issued = z.split(":", 2)[2].strip()
+            continue
+        if z.startswith("IA."):
+            teil = "IA"; continue
+        if z.startswith("I."):
+            teil = "I"; continue
+        if z.startswith("II."):
+            teil = "II"; continue
+        if z.startswith("#") or z.startswith(":") or z.startswith("SRS Number") or z.startswith("Report"):
+            continue
+        f = z.split()
+        if teil == "I" and len(f) >= 3 and f[0].isdigit():
+            br, lo = _srs_loc(f[1])
+            try:
+                flaeche = int(f[3])
+            except ValueError:
+                flaeche = None
+            regionen.append({
+                "nr": f[0], "loc": f[1], "breite": br, "laenge": lo, "lo": f[2],
+                "flaeche": flaeche,
+                "zklasse": f[4] if len(f) > 4 else None,
+                "ll": int(f[5]) if len(f) > 5 and f[5].isdigit() else None,
+                "nn": int(f[6]) if len(f) > 6 and f[6].isdigit() else None,
+                "mag": " ".join(f[7:]) if len(f) > 7 else None,
+            })
+        elif teil == "IA" and len(f) >= 3 and f[0].isdigit():
+            plagen.append({"nr": f[0], "loc": f[1], "lo": f[2]})
+        elif teil == "II" and len(f) >= 3 and f[0].isdigit():
+            rueckkehr.append({"nr": f[0], "lat": f[1], "lo": f[2]})
+    daten = {"issued": issued, "regionen": regionen, "plagen": plagen,
+             "rueckkehr": rueckkehr}
+    with _SRS_LOCK:
+        _SRS_CACHE["t"] = jetzt
+        _SRS_CACHE["data"] = daten
+    return daten
+
+
 # --- Sonnenflecken: SILSO-Uccle (offizielle internationale Sonnenfleckenzahl) ---
 _SONNE_TTL = 43200  # 12 h Cache
 _SONNE_CACHE = {"t": 0.0, "data": None}
@@ -674,6 +747,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             self._track("/meteo", len(body))
             return None
+        if u.path == "/sonneregionen":
+            if not self._access_ok(u):
+                return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
+            try:
+                return self._json(srs_regionen())
+            except Exception as ex:
+                return self._json({"error": "SWPC nicht erreichbar: " + str(ex)}, 502)
         if u.path == "/sonne":
             if not self._access_ok(u):
                 return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
