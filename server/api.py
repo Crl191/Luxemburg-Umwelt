@@ -370,7 +370,7 @@ def ensure_db():
         )""")
         # Aufbewahrung 90 Tage (Datensparsamkeit)
         cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
-        con.execute("DELETE FROM sonder_log WHERE ts < ?", (cutoff,))
+            con.execute("DELETE FROM sonder_log WHERE ts < ?", (cutoff,))
             con.execute("DELETE FROM traffic WHERE day < ?", (cutoff,))
 
 
