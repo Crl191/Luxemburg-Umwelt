@@ -4336,6 +4336,12 @@ window.flugStatsInit = async () => {
     const lueckeHeute = (abdHeute && abdHeute.stunden_ok < abdHeute.stunden_gesamt)
       ? abdHeute.stunden_gesamt - abdHeute.stunden_ok : 0;
     const lueckTage = abdAlle.filter(a => a.stunden_ok < a.stunden_gesamt && a.tag !== heuteIso)
+    // Einsatzflug-Logbuch: die letzten Sonderfluege mit Rufzeichen/Typ laden
+    let sonderListe = [];
+    try {
+      const rs = await withKey(verlaufServer(), "/sonder-log");
+      if (rs.ok) sonderListe = (await rs.json()).fluege || [];
+    } catch (e) { /* Logbuch optional */ }
       .map(a => a.tag.slice(8) + "." + a.tag.slice(5, 7) + ". (" + (a.stunden_gesamt - a.stunden_ok) + " Std.)");
     const prof = {};
     (d.stundenprofil || []).forEach(p => { if (p.kat === "start" || p.kat === "landung") { (prof[p.h] = prof[p.h] || {})[p.kat] = p.n; } });
@@ -4357,6 +4363,7 @@ window.flugStatsInit = async () => {
         <div style="font-size:.85rem;margin:2px 0;color:#fb923c">🚑 Rettung heute: ⬆ ${fmtZ(heuteT.rescue_start || 0)} Starts · ⬇ ${fmtZ(heuteT.rescue_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.rescue_ueberflug || 0)} Überflüge</div>
         <div style="font-size:.85rem;margin:2px 0 6px;color:#93c5fd">🚔 Polizei heute: ⬆ ${fmtZ(heuteT.police_start || 0)} Starts · ⬇ ${fmtZ(heuteT.police_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.police_ueberflug || 0)} Überflüge</div>
         <div style="font-size:.85rem;margin:2px 0 6px;color:#a5b4c4">🚁 Zivile Hubschrauber heute: ⬆ ${fmtZ(heuteT.heli_start || 0)} Starts · ⬇ ${fmtZ(heuteT.heli_landung || 0)} Landungen · ↔ ${fmtZ(heuteT.heli_ueberflug || 0)} Überflüge</div>
+        ${sonderListe.length ? '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed #263449"><div style="font-weight:600;margin:2px 0 4px">📖 Letzte Einsatzflüge (Logbuch)</div>' + sonderListe.slice(0, 8).map(s => '<div style="display:flex;gap:8px;font-size:.8rem;padding:2px 0;color:#e2e8f0"><span style="color:#94a3b8;min-width:76px">' + s.ts.slice(11, 16) + ' Uhr · ' + s.ts.slice(8, 10) + '.' + s.ts.slice(5, 7) + '.</span><span>' + (s.kat === "mil" ? "\u{1F6E1}\uFE0F" : s.kat === "rescue" ? "\u{1F691}" : s.kat === "police" ? "\u{1F69A}" : "\u2708\uFE0F") + ' <b>' + s.call + '</b> (' + s.typ + ')</span></div>').join("") + '<div style="color:#64748b;font-size:.72rem;margin-top:4px">Rufzeichen und Typ jedes gezählten Militär-/Rettungs-/Polizeiflugs – 90 Tage auf deinem Server gespeichert</div></div>' : ""}
         <svg viewBox="0 0 340 60" preserveAspectRatio="none" style="width:100%;max-width:520px;height:66px;display:block">${pBalken}</svg>
         <div style="color:#94a3b8;font-size:.75rem">Tagesprofil aller aufgezeichneten Tage: ⬆ Starts · ⬇ Landungen je Stunde (nur Flughafenbewegungen, ohne Überflieger)</div>
       </div>
