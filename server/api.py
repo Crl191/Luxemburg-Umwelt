@@ -360,13 +360,18 @@ def ensure_db():
         con.execute("""CREATE TABLE IF NOT EXISTS feed_log (
             stunde TEXT PRIMARY KEY, ok INTEGER
         )""")
+        # Einsatzflug-Logbuch: welche Militaer-/Rettungs-/Polizeifluege (Rufzeichen, Typ)
+        con.execute("""CREATE TABLE IF NOT EXISTS sonder_log (
+            ts TEXT, kat TEXT, call TEXT, typ TEXT, hex TEXT
+        )""")
         con.execute("""CREATE TABLE IF NOT EXISTS flug_stunde (
             stunde TEXT, kat TEXT, n INTEGER,
             PRIMARY KEY (stunde, kat)
         )""")
         # Aufbewahrung 90 Tage (Datensparsamkeit)
         cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
-        con.execute("DELETE FROM traffic WHERE day < ?", (cutoff,))
+        con.execute("DELETE FROM sonder_log WHERE ts < ?", (cutoff,))
+            con.execute("DELETE FROM traffic WHERE day < ?", (cutoff,))
 
 
 def load_token():
@@ -548,9 +553,14 @@ def flug_logger():
                             continue  # bekannter Flug, nicht doppelt zaehlen
                         _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
                     sonder = _sonder_kat(a)
+                    _sonder_puffer = getattr(flug_logger, "_puffer", [])
                     if sonder:
                         kat = sonder + "_" + kat   # Militaer/Rettung/Polizei separat zaehlen
                     neu[(kat, "nacht" if nacht else "tag")] += 1
+                    if sonder:
+                        _sonder_puffer.append((jetzt.strftime("%Y-%m-%dT%H:%M"), sonder, (a.get("flight") or "").strip() or "?", (a.get("t") or "").strip() or "?", hexid))
+                _sonder_neu = list(_sonder_puffer)
+                _sonder_puffer.clear()
                 if neu:
                     with closing(sqlite3.connect(DB)) as con, con:
                         for (kat, zeit), anzahl in neu.items():
@@ -562,6 +572,8 @@ def flug_logger():
                                 "INSERT INTO flug_stunde (stunde, kat, n) VALUES (?, ?, ?) "
                                 "ON CONFLICT(stunde, kat) DO UPDATE SET n = n + excluded.n",
                                 (jetzt.strftime("%Y-%m-%dT%H:00:00"), kat, anzahl))
+                        for zeile in _sonder_neu:
+                            con.execute("INSERT INTO sonder_log (ts, kat, call, typ, hex) VALUES (?, ?, ?, ?, ?)", zeile)
         except Exception:
             pass
         # Aufrauemen: gesehene Hex-Codes aelter als 24 h entfernen (Speicher begrenzen)
@@ -768,6 +780,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(srs_regionen())
             except Exception as ex:
                 return self._json({"error": "SWPC nicht erreichbar: " + str(ex)}, 502)
+        if u.path == "/sonder-log":
+            if not self._access_ok(u):
+                return self._json({"error": "Schluessel noetig"}, 403)
+            with closing(sqlite3.connect(DB)) as con:
+                zeilen = con.execute(
+                    "SELECT ts, kat, call, typ, hex FROM sonder_log ORDER BY ts DESC LIMIT 100").fetchall()
+            return self._json({"fluege": [{"ts": z[0], "kat": z[1], "call": z[2], "typ": z[3], "hex": z[4]} for z in zeilen]})
         if u.path == "/sonne":
             if not self._access_ok(u):
                 return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
