@@ -478,7 +478,7 @@ _MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "C
 
 _RETT_TYP = {"H135", "H145", "EC35", "EC45", "H155"}   # Rettungshubschrauber-Typen (ohne klar Rufzeichen)
 _RETT_CALL = ("RESCUE", "AIRESC", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
-_POL_CALL = ("POLICE", "POLIZEI")
+_POL_CALL = ("POLICE", "POLIZEI", "LXFAA", "LXFAB")   # LXFAA/LXFAB: Polizeihubschrauber der Police Grand-Ducale (H145M, Armee-Doppelnutzung)
 _HELI_TYP = {"R22", "R44", "R66", "B06", "B407", "B412", "B429", "EC35", "EC45",
               "H120", "H125", "H130", "H135", "H145", "H155", "H160", "H175", "H225",
               "A109", "A139", "AW139", "AS35", "AS55", "S76", "S92"}
