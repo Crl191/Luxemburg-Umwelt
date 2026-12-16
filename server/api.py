@@ -452,22 +452,14 @@ def _punkt_in_lu(lat, lon):
 
 
 def _tag_oder_nacht(jetzt_utc):
-    """True = Tag: zwischen Sonnenauf- und -untergang in Luxemburg (UTC, NOAA-Gleichungen)."""
-    import math
-    n = jetzt_utc.timetuple().tm_yday
-    lat = math.radians(49.6116)
-    # Deklination und Gleichung der Zeit (NOAA-Standardformeln)
-    decl = math.radians(23.44) * math.sin(2 * math.pi * (284 + n) / 365)
-    b = 2 * math.pi * (n - 81) / 364
-    eot = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)  # Minuten
-    h0 = math.radians(-0.833)  # Sonnenrand + Refraktion am Horizont
-    cosH = (math.sin(h0) - math.sin(lat) * math.sin(decl)) / (math.cos(lat) * math.cos(decl))
-    H = math.degrees(math.acos(max(-1.0, min(1.0, cosH)))) / 15.0  # Stunden von Sonnenmittag
-    lon_h = 6.1319 / 15.0
-    stunde = jetzt_utc.hour + jetzt_utc.minute / 60.0
-    aufgang = 12.0 - H - lon_h - eot / 60.0
-    untergang = 12.0 + H - lon_h - eot / 60.0
-    return aufgang <= stunde <= untergang
+    """True = Tag: Nacht gilt per Uhrzeit von 23:00 bis 05:59 Ortszeit
+    Luxemburg (MEZ/MESZ), unabhaengig vom Sonnenstand."""
+    try:
+        from zoneinfo import ZoneInfo
+        stunde = jetzt_utc.astimezone(ZoneInfo("Europe/Luxembourg")).hour
+    except Exception:
+        stunde = (jetzt_utc.hour + 1) % 24  # Notbehelf: MEZ
+    return 6 <= stunde < 23
 
 
 # Militaerfluege erkennen (Typ-Codes und Rufzeichen-Praefixe, wie in der App)
