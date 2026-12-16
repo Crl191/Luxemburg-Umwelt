@@ -3751,7 +3751,7 @@ async function renderErde(force) {
     // GEOFON (GFZ Potsdam) als dritte Quelle - erfasst auch kleine Eifel-/Vogesen-Beben,
     // die USGS und EMSC oft nicht listen (z.B. Laacher-See-Schwarmbeben).
     try {
-      const r3 = await withTimeout("https://geofon.gfz-potsdam.de/fdsnws/event/1/query?format=geojson&latitude=" + ERDE_REF.lat + "&longitude=" + ERDE_REF.lon + "&maxradiuskm=400&starttime=" + start + "&orderby=time&limit=60", 12000);
+      const r3 = await withTimeout("https://geofon.gfz.de/fdsnws/event/1/query?format=geojson&latitude=" + ERDE_REF.lat + "&longitude=" + ERDE_REF.lon + "&maxradiuskm=400&starttime=" + start + "&orderby=time&limit=60", 12000);
       if (r3.ok) {
         const j3 = await r3.json();
         (j3.features || []).forEach(f => {
@@ -3760,7 +3760,7 @@ async function renderErde(force) {
           evs.push({
             mag: p.mag, place: p.place || "unbekannt",
             depth: Math.round(f.geometry.coordinates[2] || 0), time: p.time,
-            url: p.url || "https://geofon.gfz-potsdam.de/eqinfo/list.php", src: "GEOFON",
+            url: p.url || "https://geofon.gfz.de/eqinfo/list.php", src: "GEOFON",
             dist: distKm(f.geometry.coordinates[1], f.geometry.coordinates[0]),
           });
         });
