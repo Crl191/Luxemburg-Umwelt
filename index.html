@@ -4336,13 +4336,13 @@ window.flugStatsInit = async () => {
     const lueckeHeute = (abdHeute && abdHeute.stunden_ok < abdHeute.stunden_gesamt)
       ? abdHeute.stunden_gesamt - abdHeute.stunden_ok : 0;
     const lueckTage = abdAlle.filter(a => a.stunden_ok < a.stunden_gesamt && a.tag !== heuteIso)
+      .map(a => a.tag.slice(8) + "." + a.tag.slice(5, 7) + ". (" + (a.stunden_gesamt - a.stunden_ok) + " Std.)");
     // Einsatzflug-Logbuch: die letzten Sonderfluege mit Rufzeichen/Typ laden
     let sonderListe = [];
     try {
       const rs = await withKey(verlaufServer(), "/sonder-log");
       if (rs.ok) sonderListe = (await rs.json()).fluege || [];
     } catch (e) { /* Logbuch optional */ }
-      .map(a => a.tag.slice(8) + "." + a.tag.slice(5, 7) + ". (" + (a.stunden_gesamt - a.stunden_ok) + " Std.)");
     const prof = {};
     (d.stundenprofil || []).forEach(p => { if (p.kat === "start" || p.kat === "landung") { (prof[p.h] = prof[p.h] || {})[p.kat] = p.n; } });
     const maxP = Math.max(1, ...Object.values(prof).map(o => (o.start || 0) + (o.landung || 0)));
