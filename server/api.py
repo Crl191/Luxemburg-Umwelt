@@ -514,7 +514,14 @@ def flug_logger():
             if body and not fehler:   # nur frische Daten zaehlen, keine Stale-Relikte doppelt
                 daten = json.loads(body)
                 jetzt = datetime.now(timezone.utc)
-                tag = jetzt.strftime("%Y-%m-%d")
+                # Kalendertag nach Ortszeit Luxemburg fuehren (MEZ/MESZ), damit
+                # Fluege zwischen 00:00 und 00:59 MEZ zum richtigen Tag zaehlen
+                try:
+                    from zoneinfo import ZoneInfo
+                    jetzt_l = jetzt.astimezone(ZoneInfo("Europe/Luxembourg"))
+                except Exception:
+                    jetzt_l = jetzt + timedelta(hours=1)
+                tag = jetzt_l.strftime("%Y-%m-%d")
                 nacht = not _tag_oder_nacht(jetzt)
                 neu = defaultdict(int)
                 for a in (daten.get("ac") or []):
