@@ -628,6 +628,7 @@ const MIL_CALL = ["GAF","BAF","RFR","RRR","MMF","NATO","RCH","USAF","CTM","COTAM
 const RETT_TYP = new Set(["H135","H145","EC35","EC45","H155"]);
 const RETT_CALL = ["RESCUE","AIRESC","SAMU","CHRISTOPH","HEMS","LIFEGUARD","DRF","AIREVAC"];
 const POL_CALL = ["POLICE","POLIZEI","LXFAA","LXFAB"];   // LXFAA/LXFAB: Polizeihubschrauber der Police Grand-Ducale (H145M, Armee-Doppelnutzung)
+  const POL_HEX = new Set(["4d03f0","4d03f1"]);   // Transponder-Adressen LX-FAA/LX-FAB (Police Grand-Ducale)
 const SONDER_INFO = { rescue: "Rettungsflug/-hubschrauber", police: "Polizeihubschrauber", mil: "Milit\u00e4rflug" };
 const MIL_INFO = { F16:"Kampfjet F-16 Fighting Falcon", F15:"Kampfjet F-15 Eagle", F18:"Kampfjet F/A-18 Hornet", F35:"Tarnkappenjet F-35", EUFI:"Kampfjet Eurofighter Typhoon", EF2000:"Kampfjet Eurofighter Typhoon", TOR:"Kampfjet Panavia Tornado", TORN:"Kampfjet Panavia Tornado", A400M:"Militaertransporter Airbus A400M Atlas", A4M:"Militaertransporter Airbus A400M Atlas", C130:"Transporter Lockheed C-130 Hercules", C130J:"Transporter C-130J Super Hercules", C17:"Transporter Boeing C-17 Globemaster III", A33M:"Tanker Airbus A330 MRTT (NATO-Flotte Eindhoven)", KC30:"Tanker Airbus A330 MRTT", KC135:"Tanker Boeing KC-135", CN235:"Transporter CASA/Airbus CN-235", C295:"Transporter Airbus C-295", C212:"Transporter CASA C-212", DH8M:"Seeaufklaerer de Havilland Dash 8", PC9:"Schulflugzeug Pilatus PC-9" };
 window.militaerWarns = [];
@@ -643,7 +644,7 @@ window.flugWarnCheck = async () => {
     if (!r.ok) return;
     const d = await r.json();
     const FIN = { lat: 49.6263, lon: 6.2114 };
-    const istSonder = (a) => { const f = ((a.flight || "").trim()); if (MIL_TYP.has(a.t) || MIL_CALL.some(p => f.startsWith(p))) return "mil"; if (POL_CALL.some(p => f.startsWith(p))) return "police"; if (RETT_TYP.has(a.t) || RETT_CALL.some(p => f.startsWith(p))) return "rescue"; return null; };
+    const istSonder = (a) => { const f = ((a.flight || "").trim()); if (POL_HEX.has((a.hex || "").toLowerCase())) return "police"; if (MIL_TYP.has(a.t) || MIL_CALL.some(p => f.startsWith(p))) return "mil"; if (POL_CALL.some(p => f.startsWith(p))) return "police"; if (RETT_TYP.has(a.t) || RETT_CALL.some(p => f.startsWith(p))) return "rescue"; return null; };
     const vorher = {};
     (window.militaerWarns || []).forEach(m => vorher[m.hex] = m);
     const beweg = (d.ac || [])
