@@ -471,6 +471,9 @@ _MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "C
 _RETT_TYP = {"H135", "H145", "EC35", "EC45", "H155"}   # Rettungshubschrauber-Typen (ohne klar Rufzeichen)
 _RETT_CALL = ("RESCUE", "AIRESC", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
 _POL_CALL = ("POLICE", "POLIZEI", "LXFAA", "LXFAB")   # LXFAA/LXFAB: Polizeihubschrauber der Police Grand-Ducale (H145M, Armee-Doppelnutzung)
+_POL_HEX = {"4d03f0", "4d03f1"}   # Transponder-Adressen von LX-FAA/LX-FAB (Police Grand-Ducale, H145M)
+
+
 _HELI_TYP = {"R22", "R44", "R66", "B06", "B407", "B412", "B429", "EC35", "EC45",
               "H120", "H125", "H130", "H135", "H145", "H155", "H160", "H175", "H225",
               "A109", "A139", "AW139", "AS35", "AS55", "S76", "S92"}
@@ -480,6 +483,9 @@ def _sonder_kat(a):
     """'mil'/'police'/'rescue' fuer Sonderfluege, sonst None."""
     t = a.get("t") or ""
     flight = (a.get("flight") or "").strip()
+    # Polizeihubschrauber per Transponder-Code: robust gegen wechselnde Missionsrufzeichen
+    if (a.get("hex") or "").lower() in _POL_HEX:
+        return "police"
     if t in _MIL_TYP or any(flight.startswith(p) for p in _MIL_CALL):
         return "mil"
     if any(flight.startswith(p) for p in _POL_CALL):
