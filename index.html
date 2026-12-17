@@ -2154,7 +2154,7 @@ function rcTopCard() {
   const d = window.rcDose;
   const ok = typeof d === "number";
   return card("Strahlung", ok ? d.toFixed(2).replace(".", ",") : "–", "µSv/h",
-    ok ? doseBadge(d) : { c: "#64748b", l: "warte auf Detektor-Daten" },
+    ok ? (window.rcTs && Math.round((Date.now() - new Date(window.rcTs + ":00Z").getTime()) / 60000) >= 90 ? { c: "#f59e0b", l: "alter Wert – Sync prüfen" } : doseBadge(d)) : { c: "#64748b", l: "warte auf Detektor-Daten" },
     ok ? "RadiaCode · dein eigener Detektor · " + window.rcAlterText() : "Noch kein Wert abgerufen – wird automatisch jede Minute erneut versucht",
     EXP.gamma, ampel(ok ? d : null, 0.2, 0.6), "☢️");
 }
