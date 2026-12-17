@@ -775,6 +775,22 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/sonder-log":
             if not self._access_ok(u):
                 return self._json({"error": "Schluessel noetig"}, 403)
+            try:
+                from zoneinfo import ZoneInfo
+                tz_s = ZoneInfo("Europe/Luxembourg")
+            except Exception:
+                tz_s = timezone(timedelta(hours=1))
+            def _lu_ts(s):
+                try:
+                    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc).astimezone(tz_s).strftime("%Y-%m-%dT%H:%M")
+                except Exception:
+                    return s
+            with closing(sqlite3.connect(DB)) as con:
+                zeilen = con.execute(
+                    "SELECT ts, kat, call, typ, hex FROM sonder_log ORDER BY ts DESC LIMIT 100").fetchall()
+            return self._json({"fluege": [{"ts": _lu_ts(z[0]), "kat": z[1], "call": z[2], "typ": z[3], "hex": z[4]} for z in zeilen]})
+            if not self._access_ok(u):
+                return self._json({"error": "Schluessel noetig"}, 403)
             with closing(sqlite3.connect(DB)) as con:
                 zeilen = con.execute(
                     "SELECT ts, kat, call, typ, hex FROM sonder_log ORDER BY ts DESC LIMIT 100").fetchall()
@@ -891,13 +907,48 @@ class Handler(BaseHTTPRequestHandler):
                 zeilen = con.execute(
                     "SELECT tag, kat, zeit, n FROM flug_log WHERE tag >= date('now', ?) ORDER BY tag",
                     (f"-{tage} days",)).fetchall()
-                profil_sql = con.execute(
-                    "SELECT substr(stunde, 12, 2), kat, SUM(n) FROM flug_stunde GROUP BY 1, 2 ORDER BY 1").fetchall()
-                abdeckung = con.execute(
-                    "SELECT substr(stunde, 1, 10), SUM(ok), COUNT(*) FROM feed_log GROUP BY 1").fetchall()
-                heutestunden = con.execute(
-                    "SELECT substr(stunde, 12, 2), kat, n FROM flug_stunde "
+                # Stunden/Zeiten liegen als UTC vor - fuer die Anzeige in
+                # Ortszeit Luxemburg (MEZ/MESZ) umrechnen, Stunde fuer Stunde.
+                profil_roh = con.execute(
+                    "SELECT stunde, kat, SUM(n) FROM flug_stunde GROUP BY 1, 2").fetchall()
+                abd_roh = con.execute("SELECT stunde, ok FROM feed_log").fetchall()
+                heutestunden_roh = con.execute(
+                    "SELECT stunde, kat, n FROM flug_stunde "
                     "WHERE stunde >= strftime('%Y-%m-%dT00:00:00', 'now') ORDER BY 1").fetchall()
+            try:
+                from zoneinfo import ZoneInfo
+                tz_lu = ZoneInfo("Europe/Luxembourg")
+            except Exception:
+                tz_lu = timezone(timedelta(hours=1))
+            def _lu_stunde(s):
+                try:
+                    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc).astimezone(tz_lu)
+                except Exception:
+                    return None
+            profil_agg = {}
+            for stunde, kat, n in profil_roh:
+                lz = _lu_stunde(stunde)
+                if lz is None:
+                    continue
+                schl = "%02d" % lz.hour
+                profil_agg[(schl, kat)] = profil_agg.get((schl, kat), 0) + n
+            profil_sql = sorted(profil_agg.items())
+            abd_map = {}
+            for stunde, okn in abd_roh:
+                lz = _lu_stunde(stunde)
+                if lz is None:
+                    continue
+                d = lz.strftime("%Y-%m-%d")
+                e = abd_map.setdefault(d, [0, 0])
+                e[0] += okn
+                e[1] += 1
+            abdeckung = sorted(abd_map.items())
+            heutestunden = []
+            for stunde, kat, n in heutestunden_roh:
+                lz = _lu_stunde(stunde)
+                if lz is None:
+                    continue
+                heutestunden.append(("%02d" % lz.hour, kat, n))
             tage_map, monat_map = {}, {}
             for tag, kat, zeit, n in zeilen:
                 t = tage_map.setdefault(tag, {"start": 0, "landung": 0, "ueberflug": 0,
@@ -912,8 +963,8 @@ class Handler(BaseHTTPRequestHandler):
                 "seit": erste,
                 "tageswerte": [{"tag": k, **v} for k, v in sorted(tage_map.items())],
                 "monatswerte": [{"monat": k, **v} for k, v in sorted(monat_map.items())],
-                "stundenprofil": [{"h": r[0], "kat": r[1], "n": r[2]} for r in profil_sql],
-                "abdeckung": [{"tag": a[0], "stunden_ok": a[1], "stunden_gesamt": a[2]} for a in abdeckung],
+                "stundenprofil": [{"h": k[0], "kat": k[1], "n": v} for k, v in profil_sql],
+                "abdeckung": [{"tag": a[0], "stunden_ok": a[1][0], "stunden_gesamt": a[1][1]} for a in abdeckung],
                 "heutestunden": [{"h": r[0], "kat": r[1], "n": r[2]} for r in heutestunden],
             })
         self._json({"error": "not found",
