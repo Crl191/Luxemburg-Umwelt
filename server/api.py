@@ -560,10 +560,15 @@ def flug_logger():
                         _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
                     sonder = _sonder_kat(a)
                     if sonder:
+                        # Rettungs-/Polizeihubschrauber unter 3000 ft ohne Steig-/Sinkphase:
+                        # Tiefflug-Einsatz (Krankentransport, Suchflug) statt blutuem Ueberflug
+                        if sonder in ("rescue", "police") and kat == "ueberflug" \
+                                and alt_f is not None and alt_f < 3000:
+                            kat = "tief"
                         kat = sonder + "_" + kat   # Militaer/Rettung/Polizei separat zaehlen
                     neu[(kat, "nacht" if nacht else "tag")] += 1
                     if sonder:
-                        _sonder_puffer.append((jetzt.strftime("%Y-%m-%dT%H:%M"), sonder, (a.get("flight") or "").strip() or "?", (a.get("t") or "").strip() or "?", hexid))
+                        _sonder_puffer.append((jetzt.strftime("%Y-%m-%dT%H:%M"), sonder + ("_tief" if kat.endswith("_tief") else ""), (a.get("flight") or "").strip() or "?", (a.get("t") or "").strip() or "?", hexid))
                 _sonder_neu = list(_sonder_puffer)
                 _sonder_puffer.clear()
                 if neu:
