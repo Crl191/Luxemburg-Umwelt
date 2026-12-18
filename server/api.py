@@ -530,6 +530,7 @@ def flug_logger():
                 tag = jetzt_l.strftime("%Y-%m-%d")
                 nacht = not _tag_oder_nacht(jetzt)
                 neu = defaultdict(int)
+                _sonder_puffer = []   # Logbuch-Zeilen dieses Zyklus sammeln (nur hier initialisieren!)
                 for a in (daten.get("ac") or []):
                     lat, lon = a.get("lat"), a.get("lon")
                     hexid = a.get("hex")
@@ -558,7 +559,6 @@ def flug_logger():
                             continue  # bekannter Flug, nicht doppelt zaehlen
                         _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat)
                     sonder = _sonder_kat(a)
-                    _sonder_puffer = getattr(flug_logger, "_puffer", [])
                     if sonder:
                         kat = sonder + "_" + kat   # Militaer/Rettung/Polizei separat zaehlen
                     neu[(kat, "nacht" if nacht else "tag")] += 1
