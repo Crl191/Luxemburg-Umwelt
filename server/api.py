@@ -474,6 +474,7 @@ def _cyber_parse(roh, quelle):
     infra = ("ausfall", "outage", "st\u00f6rung", "stoerung", "panne", "server",
              "netzwerk", "network", "stromnetz", "power grid", "infrastruktur",
              "infrastructure", "internet down", "notfall-plan",
+             "serveur", "r\u00e9seau \u00e9lectrique")
              "interruption", "coupure", "d\u00e9faillance")
     artikel = []
     for block in roh.split("<item")[1:]:
@@ -483,9 +484,12 @@ def _cyber_parse(roh, quelle):
         datum = feld(block, "pubDate")
         text = (titel + " " + desc).lower()
         stufe = None
-        if any(k in text for k in stark):
+        # Wortgrenze am Anfang: 'server' soll in 'Server down' greifen,
+        # aber NICHT in 'pr\u00e9server' (Weihnachtsartikel-Fehlalarm) -
+        # Endungen bleiben erlaubt ('hack' -> 'Hackers', 'ransom' -> 'ransomware')
+        if any(_re.search("\\b" + _re.escape(k), text) for k in stark):
             stufe = "cyber"
-        elif any(k in text for k in infra):
+        elif any(_re.search("\\b" + _re.escape(k), text) for k in infra):
             stufe = "infra"
         if stufe and titel:
             artikel.append({"quelle": quelle, "stufe": stufe, "titel": titel,
