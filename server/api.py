@@ -534,7 +534,9 @@ _MIL_TYP = {"F16", "F15", "F18", "F35", "EUFI", "EF2000", "TOR", "TORN", "A400M"
 _MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "COTAM")
 
 
-_RETT_TYP = {"H135", "H145", "EC35", "EC45", "H155"}   # Rettungshubschrauber-Typen (ohne klar Rufzeichen)
+_RETT_TYP = set()   # KEINE Typklassifizierung mehr: H135/H145/EC45 sind meist zivile Maschinen
+                    # (Business, Privat, Ausbildung) - Rettung nur noch per Rufzeichen oder Hex
+_RETT_HEX = {"4d0286", "4d028c"}   # LXHSL (Air Rescue 1) und AIRESC3 der Luxembourg Air Rescue
 _RETT_CALL = ("RESCUE", "AIRESC", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
 _POL_CALL = ("POLICE", "POLIZEI", "LXFAA", "LXFAB")   # LXFAA/LXFAB: Polizeihubschrauber der Police Grand-Ducale (H145M, Armee-Doppelnutzung)
 _POL_HEX = {"4d03f0", "4d03f1"}   # Transponder-Adressen von LX-FAA/LX-FAB (Police Grand-Ducale, H145M)
@@ -556,7 +558,8 @@ def _sonder_kat(a):
         return "mil"
     if any(flight.startswith(p) for p in _POL_CALL):
         return "police"
-    if t in _RETT_TYP or any(flight.startswith(p) for p in _RETT_CALL):
+    if t in _RETT_TYP or any(flight.startswith(p) for p in _RETT_CALL) \
+            or (a.get("hex") or "").lower() in _RETT_HEX:
         return "rescue"
     # zivile Hubschrauber: ADS-B-Kategorie A7 (Rotorcraft) oder Helikopter-Typ
     if a.get("category") in ("A7", "B1") or t in _HELI_TYP:
