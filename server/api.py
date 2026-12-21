@@ -467,10 +467,14 @@ def _cyber_parse(roh, quelle):
     stark = ("cyber", "hack", "ransom", "phish", "malware", "ddos",
              "schadsoftware", "datenleck", "data breach", "data leak",
              "passwort", "password", "spyware", "scam", "cyberattack",
-             "hackerangriff", "betrug", "fraud")
+             "hackerangriff", "betrug", "fraud",
+             "cyberattaque", "piratage", "rancongiciel", "ran\u00e7ongiciel",
+             "hameconnage", "ham\u00e7onnage", "vol de donn\u00e9es",
+             "fuite de donn\u00e9es", "arnaque")
     infra = ("ausfall", "outage", "st\u00f6rung", "stoerung", "panne", "server",
              "netzwerk", "network", "stromnetz", "power grid", "infrastruktur",
-             "infrastructure", "internet down", "notfall-plan")
+             "infrastructure", "internet down", "notfall-plan",
+             "interruption", "coupure", "d\u00e9faillance")
     artikel = []
     for block in roh.split("<item")[1:]:
         titel = feld(block, "title")
@@ -497,7 +501,8 @@ def _cyber_rss_items():
     if _CYBER_CACHE["daten"] is not None and jetzt - _CYBER_CACHE["zeit"] < 900:
         return _CYBER_CACHE["daten"]
     artikel = []
-    for quelle, url in (("RTL Today", "https://today.rtl.lu/rss/luxembourg"),):
+    for quelle, url in (("RTL Today", "https://today.rtl.lu/rss/luxembourg"),
+                        ("L'essentiel", "https://partner-feeds.lessentiel.lu/rss/lessentiel-fr/luxembourg")):
         try:
             req = _ur.Request(url, headers={"User-Agent": "umwelt-hupu-cyber/1.0"})
             roh = _ur.urlopen(req, timeout=10).read().decode("utf-8", "replace")
