@@ -626,7 +626,8 @@ function computeWarnings(H) {
    Meldungen verschwinden: nach Anklicken, beim Reiter-Wechsel oder nach 15 Min. */
 const MIL_TYP = new Set(["F16","F15","F18","F35","EUFI","EF2000","TOR","TORN","A400M","A4M","C130","C130J","C17","A33M","KC30","KC135","CN235","C295","C212","DH8M","PC9"]);
 const MIL_CALL = ["GAF","BAF","RFR","RRR","MMF","NATO","RCH","USAF","CTM","COTAM"];
-const RETT_TYP = new Set(["H135","H145","EC35","EC45","H155"]);
+const RETT_TYP = new Set();   // KEINE Typklassifizierung mehr (H135/H145 meist zivil, fuelte die Karte mit Fehl-Gruen)
+  const RETT_HEX = new Set(["4d0286","4d028c"]);   // LXHSL (Air Rescue 1), AIRESC3 der Luxembourg Air Rescue
 const RETT_CALL = ["RESCUE","AIRESC","SAMU","CHRISTOPH","HEMS","LIFEGUARD","DRF","AIREVAC"];
 const POL_CALL = ["POLICE","POLIZEI","LXFAA","LXFAB"];   // LXFAA/LXFAB: Polizeihubschrauber der Police Grand-Ducale (H145M, Armee-Doppelnutzung)
   const POL_HEX = new Set(["4d03f0","4d03f1"]);   // Transponder-Adressen LX-FAA/LX-FAB (Police Grand-Ducale)
@@ -645,7 +646,7 @@ window.flugWarnCheck = async () => {
     if (!r.ok) return;
     const d = await r.json();
     const FIN = { lat: 49.6263, lon: 6.2114 };
-    const istSonder = (a) => { const f = ((a.flight || "").trim()); if (POL_HEX.has((a.hex || "").toLowerCase())) return "police"; if (MIL_TYP.has(a.t) || MIL_CALL.some(p => f.startsWith(p))) return "mil"; if (POL_CALL.some(p => f.startsWith(p))) return "police"; if (RETT_TYP.has(a.t) || RETT_CALL.some(p => f.startsWith(p))) return "rescue"; return null; };
+    const istSonder = (a) => { const f = ((a.flight || "").trim()); if (POL_HEX.has((a.hex || "").toLowerCase())) return "police"; if (MIL_TYP.has(a.t) || MIL_CALL.some(p => f.startsWith(p))) return "mil"; if (POL_CALL.some(p => f.startsWith(p))) return "police"; if (RETT_TYP.has(a.t) || RETT_CALL.some(p => f.startsWith(p)) || RETT_HEX.has((a.hex || "").toLowerCase())) return "rescue"; return null; };
     const vorher = {};
     (window.militaerWarns || []).forEach(m => vorher[m.hex] = m);
     const beweg = (d.ac || [])
