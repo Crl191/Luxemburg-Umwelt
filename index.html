@@ -679,11 +679,16 @@ window.flugWarnCheck = async () => {
 /* Cyber-Warnung: echte Angriffsmeldungen (Stufe cyber, max. 72 h alt) in die
    Haupt-Warnbox holen, bis sie angeklickt oder der Cyber-Tab geoeffnet wird */
 window.cyberGelesen = window.cyberGelesen || {};
+/* Gelesen-Stand der Cyber-Warnungen im Browser speichern (localStorage),
+   damit ein Seiten-Neuladen bereits gelesene Warnungen nicht zurueckholt */
+window.cyberGelesenHolen = () => { try { return JSON.parse(localStorage.getItem("cyberGelesen") || "{}"); } catch (e) { return {}; } };
+window.cyberGelesenSetzen = (o) => { try { localStorage.setItem("cyberGelesen", JSON.stringify(o || {})); } catch (e) {} };
 /* Klick auf eine Cyber-Warnkarte: als gelesen markieren UND sofort ausblenden */
 window.cyberWarnKlick = (el) => {
   const link = decodeURIComponent(el.dataset.link || "");
-  window.cyberGelesen = window.cyberGelesen || {};
-  if (link) window.cyberGelesen[link] = true;
+  const g = window.cyberGelesenHolen();
+  if (link) g[link] = true;
+  window.cyberGelesenSetzen(g);
   window.cyberWarns = (window.cyberWarns || []).filter(w => w.link !== link);
   refreshWarns();
 };
@@ -695,10 +700,11 @@ window.cyberWarnCheck = async () => {
     window._cyberAbgeholt = Date.now();
     const artikel = (await r.json()).artikel || [];
     const grenze = Date.now() - 72 * 3600e3;
+    const gCyber = window.cyberGelesenHolen();
     window.cyberWarns = artikel
       .filter(a => a.stufe === 'cyber' && a.link)
       .filter(a => { const z = a.datum ? new Date(a.datum).getTime() : NaN; return !isNaN(z) && z >= grenze; })
-      .filter(a => !window.cyberGelesen[a.link])
+      .filter(a => !gCyber[a.link])
       .slice(0, 3);
     refreshWarns();
   } catch (e) { /* Cyber-Warnung ist optional */ }
@@ -2259,7 +2265,7 @@ function render() {
     <div id="flug-ticker"><span style="color:#64748b;font-size:.85rem;padding:0 16px">📡 Flugdaten werden geladen…</span></div>
     <div id="flug-map" style="height:340px;max-width:560px;margin:8px auto;border-radius:12px;border:1px solid #334155;background:#0f172a"></div>
     <div id="flug-status" style="color:#94a3b8;font-size:.85rem;margin:6px 0"></div>
-    <div style="font-size:.75rem;color:#64748b;margin:0 0 4px">Flugzeug-Farben: <span style="color:#f87171">\u25cf Milit\u00e4r</span> \u00b7 <span style="color:#a78bfa">\u25cf Polizei</span> \u00b7 <span style="color:#4ade80">\u25cf Rettung</span> \u00b7 sonstige: Farbe = Flugh\u00f6he</div>
+    <div style="font-size:.75rem;color:#64748b;margin:0 0 4px">Flugzeug-Farben: <span style="color:#f87171">\u25cf Milit\u00e4r</span> \u00b7 <span style="color:#a78bfa">\u25cf Polizei</span> \u00b7 <span style="color:#f472b6">\u25cf Rettung</span> \u00b7 sonstige: Farbe = Flugh\u00f6he</div>
     <h3 style="margin-top:14px">🛫🛬 Am Findel – Starts &amp; Landungen live</h3>
     <div class="hint" style="margin:6px 0">Maschinen im Steig- oder Sinkflug rund um den Flughafen – <b>mit echtem Foto</b> des jeweiligen Flugzeugs oder Hubschraubers (Planespotters, über deinen Server gecacht) plus Typ-Beschreibung. Klick aufs Foto öffnet die Originalseite mit Fotografen-Nennung.</div>
     <div id="flug-findel" style="margin-top:8px"><p style="color:#94a3b8"><span class="spin">🔄</span> Suche Starts und Landungen…</p></div>
@@ -4184,7 +4190,7 @@ window.flugInit = async () => {
         const name = ((a.flight || "").trim() || a.r || a.hex.toUpperCase());
         const gs = a.gs !== undefined ? Math.round(a.gs * 1.852).toLocaleString("de-LU") + " km/h" : "\u2013";
         const SK = (typeof istSonder === "function") ? istSonder(a) : null;
-        const SONDER_FARBE = { mil: "#f87171", police: "#a78bfa", rescue: "#4ade80" };
+        const SONDER_FARBE = { mil: "#f87171", police: "#a78bfa", rescue: "#f472b6" };   // Rettung Pink: die Hoehenpalette nutzt selbst Gruen (10-30k ft) und Blau/Gelb/Grau
         const SK_EMOJI = { mil: "\u{1F6E1}\uFE0F", police: "\u{1F69A}", rescue: "\u{1F691}" };
         const mk = L.marker([a.lat, a.lon], { icon: flugIcon(SK ? SONDER_FARBE[SK] : farbe(a.alt_baro), a.track || 0), zIndexOffset: SK ? 400 : 300 })
           .bindPopup(`<div id="flugbild-${a.hex}" style="display:none"></div><div id="flugroute-${a.hex}" style="display:none;color:#fcd34d;font-size:.85rem;margin-bottom:4px"></div><b style="color:#7dd3fc">${SK ? SK_EMOJI[SK] + " " : ""}\u2708\uFE0F ${name}</b>${SK ? " · " + (SK === "mil" ? "Milit\u00e4r" : SK === "police" ? "Polizei" : "Rettung") : ""}${a.t ? " \u00b7 " + a.t : ""}<br>${fmtAlt(a.alt_baro)}<br>Tempo: <b>${gs}</b> \u00b7 Kurs ${Math.round(a.track || 0)}\u00b0 \u00b7 ${distDir(a.lat, a.lon)}<br><span style="color:#64748b;font-size:.8rem">ADS-B via adsb.lol (freier Feed)</span>`)
@@ -4477,7 +4483,7 @@ $("tabs").addEventListener("click", (e) => {
   if (window.topcardsTab) window.topcardsTab();
   if ((window.militaerWarns || []).length) { window.militaerWarns.forEach(m => window.militaerGelesen[m.hex] = true); window.militaerWarns = []; setTimeout(refreshWarns, 10); }
   if (e.target.dataset.p === "p-cyber") renderCyber();
-  if (e.target.dataset.p === 'p-cyber') { (window.cyberGelesen = window.cyberGelesen || {}); (window.cyberWarns || []).forEach(w => window.cyberGelesen[w.link] = true); window.cyberWarns = []; setTimeout(refreshWarns, 50); }
+  if (e.target.dataset.p === 'p-cyber') { const gTab = window.cyberGelesenHolen(); (window.cyberWarns || []).forEach(w => gTab[w.link] = true); window.cyberGelesenSetzen(gTab); window.cyberWarns = []; setTimeout(refreshWarns, 50); }
   if (e.target.dataset.p === "p-erde") {
     renderErde(false);
     // Karte erst jetzt initialisieren (Panel ist sichtbar -> korrekte Groesse, Luxemburg passt genau)
