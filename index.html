@@ -675,6 +675,26 @@ window.flugWarnCheck = async () => {
   } catch (e) { /* Flugwarnung ist optional - ohne Feed laeuft die App normal weiter */ }
 };
 
+/* Cyber-Warnung: echte Angriffsmeldungen (Stufe cyber, max. 72 h alt) in die
+   Haupt-Warnbox holen, bis sie angeklickt oder der Cyber-Tab geoeffnet wird */
+window.cyberGelesen = window.cyberGelesen || {};
+window.cyberWarnCheck = async () => {
+  try {
+    if (window._cyberAbgeholt && Date.now() - window._cyberAbgeholt < 10 * 60e3 && window.cyberWarns) { return; }
+    const r = await fetch(verlaufServer() + '/cyber-news', { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    window._cyberAbgeholt = Date.now();
+    const artikel = (await r.json()).artikel || [];
+    const grenze = Date.now() - 72 * 3600e3;
+    window.cyberWarns = artikel
+      .filter(a => a.stufe === 'cyber' && a.link)
+      .filter(a => { const z = a.datum ? new Date(a.datum).getTime() : NaN; return !isNaN(z) && z >= grenze; })
+      .filter(a => !window.cyberGelesen[a.link])
+      .slice(0, 3);
+    refreshWarns();
+  } catch (e) { /* Cyber-Warnung ist optional */ }
+};
+
 function refreshWarns() {
   const wb = $("warnbox");
   if (!wb) return;
@@ -708,6 +728,13 @@ function refreshWarns() {
     when: `${((m.flight || "").trim()) ? "Rufzeichen " + (m.flight || "").trim() + " \u00b7 " : ""}live am Findel \u00b7 zum Ausblenden anklicken`,
     col: m.sonder === "rescue" ? "#fb923c" : (m.sonder === "police" ? "#60a5fa" : "#f87171")
   }));
+  // --- Cyber-Angriffe auf Luxemburg (aus dem Cyber-News-Feed) ---
+  (window.cyberWarns || []).forEach(w => items.push({
+    icon: '\u{1F513}', cyber: w,
+    txt: `Cyber-Angriff gemeldet: ${w.titel}`,
+    when: `${w.quelle}${w.datum ? ' \u00b7 ' + w.datum : ''} \u00b7 Details im Tab \u{1F512} Cyber \u00b7 zum Ausblenden anklicken`,
+    col: '#f87171'
+  }));
   // --- Server-Traffic nahe am Monatslimit ---
   (function () {
     const t = window.trafficInfo;
@@ -730,6 +757,10 @@ function refreshWarns() {
         ${w.mil.bild ? `<a href="${w.mil.link}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" title="Foto: ${w.mil.fotograf || "Planespotters"}"><img src="${w.mil.bild}" alt="Foto ${w.mil.r || w.mil.t || "Militärflug"}" loading="lazy" style="width:100%;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px"></a>` : `<div style="font-size:1.25rem;line-height:1">${w.icon}</div>`}
         <div style="font-weight:700;margin-top:4px">${w.icon} ${w.txt}</div>
         <div style="font-size:.78rem;opacity:.75;margin-top:2px">${w.when}</div>
+      </div>` :
+      w.cyber ? `<div onclick="window.cyberGelesen['${encodeURIComponent(w.cyber.link)}']=true; refreshWarns()" title='Meldung als gelesen markieren und ausblenden' style='cursor:pointer;background:${w.col}1c;border:1px solid ${w.col}66;color:${w.col};padding:10px 14px;border-radius:12px;min-width:180px;flex:1 1 220px;max-width:360px'>
+        <div style='font-weight:700;margin-top:4px'>${w.icon} ${w.txt}</div>
+        <div style='font-size:.78rem;opacity:.75;margin-top:2px'>${w.when}</div>
       </div>` :
       `<div style="background:${w.col}1c;border:1px solid ${w.col}66;color:${w.col};padding:10px 14px;border-radius:12px;min-width:180px;flex:1 1 220px;max-width:360px">
         <div style="font-size:1.25rem;line-height:1">${w.icon}</div>
@@ -4437,6 +4468,7 @@ $("tabs").addEventListener("click", (e) => {
   if (window.topcardsTab) window.topcardsTab();
   if ((window.militaerWarns || []).length) { window.militaerWarns.forEach(m => window.militaerGelesen[m.hex] = true); window.militaerWarns = []; setTimeout(refreshWarns, 10); }
   if (e.target.dataset.p === "p-cyber") renderCyber();
+  if (e.target.dataset.p === 'p-cyber') { (window.cyberGelesen = window.cyberGelesen || {}); (window.cyberWarns || []).forEach(w => window.cyberGelesen[w.link] = true); window.cyberWarns = []; setTimeout(refreshWarns, 50); }
   if (e.target.dataset.p === "p-erde") {
     renderErde(false);
     // Karte erst jetzt initialisieren (Panel ist sichtbar -> korrekte Groesse, Luxemburg passt genau)
@@ -4511,7 +4543,9 @@ renderErde(false);
 fetchFloodWarns();
 renderAstro();
 window.flugWarnCheck();
+window.cyberWarnCheck();
 setInterval(window.flugWarnCheck, 60e3);
+setInterval(window.cyberWarnCheck, 10 * 60e3);
 </script>
 </body>
 </html>
