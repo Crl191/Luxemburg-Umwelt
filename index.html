@@ -4390,38 +4390,38 @@ window.flugStatsInit = async () => {
   }
 };
 ;async function renderCyber() {
-  const el = document.getElementById("p-cyber");
+  const el = document.getElementById('p-cyber');
   if (!el) return;
-  el.innerHTML = `<div class=\"card\" style=\"margin-top:12px\"><p style=\"color:#94a3b8\"><span class=\"spin\">🔄</span> Cyber-Meldungen werden geladen…</p></div>`;
+  el.innerHTML = `<div class='card' style='margin-top:12px'><p style='color:#94a3b8'><span class='spin'>🔄</span> Cyber-Meldungen werden geladen…</p></div>`;
   try {
-    const r = await fetch(verlaufServer() + "/cyber-news");
-    if (!r.ok) throw new Error("HTTP " + r.status);
+    const r = await fetch(verlaufServer() + '/cyber-news');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     const artikel = j.artikel || [];
     const liste = artikel.length ? artikel.slice(0, 25).map(a => `
-      <div style=\"border:1px solid #263449;border-radius:10px;padding:10px 12px;margin:8px 0\">
-        <div style=\"display:flex;justify-content:space-between;gap:8px;align-items:baseline\">
-          <b style=\"color:${a.stufe === \"cyber\" ? \"#f87171\" : \"#fbbf24\"}\">${a.stufe === \"cyber\" ? \"🔴 Cyber\" : \"🟠 Infrastruktur/Störung\"}</b>
-          <span style=\"color:#64748b;font-size:.72rem\">${a.quelle}${a.datum ? \" · \" + a.datum : \"\"}</span>
+      <div style='border:1px solid #263449;border-radius:10px;padding:10px 12px;margin:8px 0'>
+        <div style='display:flex;justify-content:space-between;gap:8px;align-items:baseline'>
+          <b style='color:${a.stufe === 'cyber' ? '#f87171' : '#fbbf24'}'>${a.stufe === 'cyber' ? '🔴 Cyber' : '🟠 Infrastruktur/Störung'}</b>
+          <span style='color:#64748b;font-size:.72rem'>${a.quelle}${a.datum ? ' · ' + a.datum : ''}</span>
         </div>
-        <a href=\"${a.link}\" target=\"_blank\" rel=\"noopener\" style=\"color:#e2e8f0;font-weight:600;margin:4px 0;display:inline-block\">${a.titel}</a>
-        <p style=\"color:#94a3b8;font-size:.82rem;margin:2px 0 0\">${a.text}</p>
-      </div>`).join(\"\") : `<p style=\"color:#4ade80;margin:6px 0\">✅ Aktuell keine Cyber- oder Infrastruktur-Meldungen im Feed — ein stiller Tag für Luxemburgs Netzwerke.</p>`;
+        <a href='${a.link}' target='_blank' rel='noopener' style='color:#e2e8f0;font-weight:600;margin:4px 0;display:inline-block'>${a.titel}</a>
+        <p style='color:#94a3b8;font-size:.82rem;margin:2px 0 0'>${a.text}</p>
+      </div>`).join('') : `<p style='color:#4ade80;margin:6px 0'>✅ Aktuell keine Cyber- oder Infrastruktur-Meldungen im Feed — ein stiller Tag für Luxemburgs Netzwerke.</p>`;
     el.innerHTML = `<h2>🔒 Cybersecurity &amp; kritische Infrastruktur — Luxemburg</h2>
-      <div class=\"card\" style=\"margin-top:12px\">
-        <div style=\"font-weight:600;margin-bottom:6px\">📰 Aktuelle Meldungen (automatisch gefiltert)</div>
+      <div class='card' style='margin-top:12px'>
+        <div style='font-weight:600;margin-bottom:6px'>📰 Aktuelle Meldungen (automatisch gefiltert)</div>
         ${liste}
-        <div class=\"hint\" style=\"font-size:.75rem;margin-top:8px\">Gefiltert aus dem RTL-Luxembourg-Newsfeed: 🔴 Cyber (Angriffe, Betrug, Datenlecks, Scams) und 🟠 Infrastruktur (IT-Störungen, Ausfälle, Netzwerk-Probleme — <b>nicht jeder Ausfall ist ein Angriff</b>). Der Server lädt den Feed mit 15-Minuten-Cache, das Tab neu öfften aktualisiert.</div>
+        <div class='hint' style='font-size:.75rem;margin-top:8px'>Gefiltert aus dem RTL-Luxembourg-Newsfeed: 🔴 Cyber (Angriffe, Betrug, Datenlecks, Scams) und 🟠 Infrastruktur (IT-Störungen, Ausfälle, Netzwerk-Probleme — <b>nicht jeder Ausfall ist ein Angriff</b>). Der Server cached den Feed 15 Minuten, Tabs neu öfften aktualisiert.</div>
       </div>
-      <div class=\"card\" style=\"margin-top:12px\">
-        <div style=\"font-weight:600;margin-bottom:6px\">🏛️ Offizielle Stellen &amp; Hilfe</div>
-        <p style=\"color:#94a3b8;font-size:.85rem;margin:4px 0\">🐾 <a href=\"https://govcert.lu\" target=\"_blank\" rel=\"noopener\" style=\"color:#7dd3fc\">GOVCERT.LU</a> — die nationale Meldestelle für Cyber-Vorfälle (auch für Unternehmen seit NIS2, Gesetz vom 5. Mai 2026).</p>
-        <p style=\"color:#94a3b8;font-size:.85rem;margin:4px 0\">🔎 <a href=\"https://www.circl.lu\" target=\"_blank\" rel=\"noopener\" style=\"color:#7dd3fc\">CIRCL</a> — Computer Incident Response Center Luxembourg: technische Warnungen und Advisories.</p>
-        <p style=\"color:#94a3b8;font-size:.85rem;margin:4px 0\">🛡️ <a href=\"https://www.bee-secure.lu\" target=\"_blank\" rel=\"noopener\" style=\"color:#7dd3fc\">BEE SECURE</a> — Hilfe für Bürger: Online-Betrug melden, phishing@besafe.lu, Hotline 8002 1234.</p>
-        <div class=\"hint\" style=\"font-size:.75rem;margin-top:8px\">Diese Sammlung ist eine Nachrichtenübersicht und ersetzt keine offiziellen Warnungen. Im Ernstfall (aktiver Angriff auf deine Systeme): GOVCERT direkt kontaktieren.</div>
+      <div class='card' style='margin-top:12px'>
+        <div style='font-weight:600;margin-bottom:6px'>🏛️ Offizielle Stellen &amp; Hilfe</div>
+        <p style='color:#94a3b8;font-size:.85rem;margin:4px 0'>🚨 <a href='https://govcert.lu' target='_blank' rel='noopener' style='color:#7dd3fc'>GOVCERT.LU</a> — die nationale Meldestelle für Cyber-Vorfälle (auch für Unternehmen seit NIS2, Gesetz vom 5. Mai 2026).</p>
+        <p style='color:#94a3b8;font-size:.85rem;margin:4px 0'>🔎 <a href='https://www.circl.lu' target='_blank' rel='noopener' style='color:#7dd3fc'>CIRCL</a> — Computer Incident Response Center Luxembourg: technische Warnungen und Advisories.</p>
+        <p style='color:#94a3b8;font-size:.85rem;margin:4px 0'>🛡️ <a href='https://www.bee-secure.lu' target='_blank' rel='noopener' style='color:#7dd3fc'>BEE SECURE</a> — Hilfe für Bürger: Online-Betrug melden, phishing@besafe.lu, Hotline 8002 1234.</p>
+        <div class='hint' style='font-size:.75rem;margin-top:8px'>Diese Sammlung ist eine Nachrichtenübersicht und ersetzt keine offiziellen Warnungen. Im Ernstfall (aktiver Angriff auf deine Systeme): GOVCERT direkt kontaktieren.</div>
       </div>`;
   } catch (e) {
-    el.innerHTML = `<div class=\"card\" style=\"margin-top:12px\"><p style=\"color:#f87171\">🔒 Cyber-Meldungen gerade nicht erreichbar (${e.message}) — der Server braucht Internetzugriff für den Feed.</p></div>`;
+    el.innerHTML = `<div class='card' style='margin-top:12px'><p style='color:#f87171'>🔒 Cyber-Meldungen gerade nicht erreichbar (${e.message}) — der Server braucht Internetzugriff für den Feed.</p></div>`;
   }
 }
 const TABS = [["p-wetter", "🌤️ Wetter"], ["p-aqi", "🏙️ Luftqualität"], ["p-uv", "☀️ UV & Strahlung"], ["p-pollen", "🌾 Pollen"], ["p-strahlung", "☢️ Radioaktivität"], ["p-erde", "🌍 Erde, Wasser & bedrohte Tierarten"], ["p-astro", "🌌 Astro"], ["p-cyber", "🔒 Cyber"], ["p-verlauf", "📈 Verlauf"]];
