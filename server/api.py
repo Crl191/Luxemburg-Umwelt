@@ -464,9 +464,10 @@ def _cyber_parse(roh, quelle):
             return ""
         t = m.group(1).strip().replace("<![CDATA[", "").replace("]]>", "")
         return _re.sub(r"<[^>]+>", " ", t).strip()
-    stark = ("cyber", "hack", "ransom", "phish", "malware", "breach", "ddos",
-             "schadsoftware", "datenleck", "passwort", "password", "spyware",
-             "scam", "angriff", "attack", "betrug", "fraud", "leak")
+    stark = ("cyber", "hack", "ransom", "phish", "malware", "ddos",
+             "schadsoftware", "datenleck", "data breach", "data leak",
+             "passwort", "password", "spyware", "scam", "cyberattack",
+             "hackerangriff", "betrug", "fraud")
     infra = ("ausfall", "outage", "st\u00f6rung", "stoerung", "panne", "server",
              "netzwerk", "network", "stromnetz", "power grid", "infrastruktur",
              "infrastructure", "internet down", "notfall-plan")
