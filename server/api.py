@@ -451,6 +451,62 @@ def _punkt_in_lu(lat, lon):
     return innen
 
 
+# --- Cyber-/Infrastruktur-Meldungen (RTL-Luxembourg-RSS, gefiltert) ---
+_CYBER_CACHE = {"zeit": 0.0, "daten": None}
+
+
+def _cyber_parse(roh, quelle):
+    """RSS-Rohtext in gefilterte Cyber-/Infrastruktur-Artikel umwandeln."""
+    import re as _re
+    def feld(block, tag):
+        m = _re.search("<" + tag + "[^>]*>(.*?)</" + tag + ">", block, _re.S)
+        if not m:
+            return ""
+        t = m.group(1).strip().replace("<![CDATA[", "").replace("]]>", "")
+        return _re.sub(r"<[^>]+>", " ", t).strip()
+    stark = ("cyber", "hack", "ransom", "phish", "malware", "breach", "ddos",
+             "schadsoftware", "datenleck", "passwort", "password", "spyware",
+             "scam", "angriff", "attack", "betrug", "fraud", "leak")
+    infra = ("ausfall", "outage", "st\u00f6rung", "stoerung", "panne", "server",
+             "netzwerk", "network", "stromnetz", "power grid", "infrastruktur",
+             "infrastructure", "internet down", "notfall-plan")
+    artikel = []
+    for block in roh.split("<item")[1:]:
+        titel = feld(block, "title")
+        link = feld(block, "link")
+        desc = feld(block, "description")
+        datum = feld(block, "pubDate")
+        text = (titel + " " + desc).lower()
+        stufe = None
+        if any(k in text for k in stark):
+            stufe = "cyber"
+        elif any(k in text for k in infra):
+            stufe = "infra"
+        if stufe and titel:
+            artikel.append({"quelle": quelle, "stufe": stufe, "titel": titel,
+                             "link": link, "datum": datum, "text": desc[:280]})
+    return artikel
+
+
+def _cyber_rss_items():
+    """Cyber-/Infrastruktur-Meldungen aus dem RTL-Luxembourg-RSS (15 Min Cache)."""
+    import time as _time
+    import urllib.request as _ur
+    jetzt = _time.time()
+    if _CYBER_CACHE["daten"] is not None and jetzt - _CYBER_CACHE["zeit"] < 900:
+        return _CYBER_CACHE["daten"]
+    artikel = []
+    for quelle, url in (("RTL Today", "https://today.rtl.lu/rss/luxembourg"),):
+        try:
+            req = _ur.Request(url, headers={"User-Agent": "umwelt-hupu-cyber/1.0"})
+            roh = _ur.urlopen(req, timeout=10).read().decode("utf-8", "replace")
+            artikel += _cyber_parse(roh, quelle)
+        except Exception:
+            continue
+    _CYBER_CACHE["zeit"] = jetzt
+    _CYBER_CACHE["daten"] = artikel[:40]
+    return _CYBER_CACHE["daten"]
+
 def _tag_oder_nacht(jetzt_utc):
     """True = Tag: Nacht gilt per Uhrzeit von 23:00 bis 05:59 Ortszeit
     Luxemburg (MEZ/MESZ), unabhaengig vom Sonnenstand."""
@@ -813,6 +869,8 @@ class Handler(BaseHTTPRequestHandler):
                 zeilen = con.execute(
                     "SELECT ts, kat, call, typ, hex FROM sonder_log ORDER BY ts DESC LIMIT 100").fetchall()
             return self._json({"fluege": [{"ts": z[0], "kat": z[1], "call": z[2], "typ": z[3], "hex": z[4]} for z in zeilen]})
+        if u.path == "/cyber-news":
+            return self._json({"artikel": _cyber_rss_items()})
         if u.path == "/sonne":
             if not self._access_ok(u):
                 return self._json({"error": "Schluessel noetig (VIEW_TOKEN nicht gesetzt? key-Parameter falsch)"}, 403)
@@ -986,7 +1044,7 @@ class Handler(BaseHTTPRequestHandler):
                 "heutestunden": [{"h": r[0], "kat": r[1], "n": r[2]} for r in heutestunden],
             })
         self._json({"error": "not found",
-                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)", "/flights (ADS-B-Proxy, 60 km um Luxemburg)", "/flug-stats?days=N (eigenes Flug-Archiv)"]}, 404)
+                    "paths": ["/health", "/history?days=N", "/radiacode?days=N", "/spectrum", "/traffic?days=N", "/neo (JPL-Proxy)", "/meteo?url= (Open-Meteo-Proxy)", "/verkehr (CITA-Autobahn-Echtdaten)", "/flights (ADS-B-Proxy, 60 km um Luxemburg)", "/flug-stats?days=N (eigenes Flug-Archiv)", "/cyber-news (Cyber-/Infrastruktur-News)"]}, 404)
 
     def do_POST(self):
         if rate_limited(self._client_ip()):
