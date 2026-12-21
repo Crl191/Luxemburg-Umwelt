@@ -678,6 +678,14 @@ window.flugWarnCheck = async () => {
 /* Cyber-Warnung: echte Angriffsmeldungen (Stufe cyber, max. 72 h alt) in die
    Haupt-Warnbox holen, bis sie angeklickt oder der Cyber-Tab geoeffnet wird */
 window.cyberGelesen = window.cyberGelesen || {};
+/* Klick auf eine Cyber-Warnkarte: als gelesen markieren UND sofort ausblenden */
+window.cyberWarnKlick = (el) => {
+  const link = decodeURIComponent(el.dataset.link || "");
+  window.cyberGelesen = window.cyberGelesen || {};
+  if (link) window.cyberGelesen[link] = true;
+  window.cyberWarns = (window.cyberWarns || []).filter(w => w.link !== link);
+  refreshWarns();
+};
 window.cyberWarnCheck = async () => {
   try {
     if (window._cyberAbgeholt && Date.now() - window._cyberAbgeholt < 10 * 60e3 && window.cyberWarns) { return; }
@@ -758,7 +766,7 @@ function refreshWarns() {
         <div style="font-weight:700;margin-top:4px">${w.icon} ${w.txt}</div>
         <div style="font-size:.78rem;opacity:.75;margin-top:2px">${w.when}</div>
       </div>` :
-      w.cyber ? `<div onclick="window.cyberGelesen['${encodeURIComponent(w.cyber.link)}']=true; refreshWarns()" title='Meldung als gelesen markieren und ausblenden' style='cursor:pointer;background:${w.col}1c;border:1px solid ${w.col}66;color:${w.col};padding:10px 14px;border-radius:12px;min-width:180px;flex:1 1 220px;max-width:360px'>
+      w.cyber ? `<div data-link="${encodeURIComponent(w.cyber.link)}" onclick="window.cyberWarnKlick(this)" title='Meldung als gelesen markieren und ausblenden' style='cursor:pointer;background:${w.col}1c;border:1px solid ${w.col}66;color:${w.col};padding:10px 14px;border-radius:12px;min-width:180px;flex:1 1 220px;max-width:360px'>
         <div style='font-weight:700;margin-top:4px'>${w.icon} ${w.txt}</div>
         <div style='font-size:.78rem;opacity:.75;margin-top:2px'>${w.when}</div>
       </div>` :
