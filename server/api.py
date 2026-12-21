@@ -474,7 +474,7 @@ def _cyber_parse(roh, quelle):
     infra = ("ausfall", "outage", "st\u00f6rung", "stoerung", "panne", "server",
              "netzwerk", "network", "stromnetz", "power grid", "infrastruktur",
              "infrastructure", "internet down", "notfall-plan",
-             "serveur", "r\u00e9seau \u00e9lectrique")
+             "serveur", "r\u00e9seau \u00e9lectrique",
              "interruption", "coupure", "d\u00e9faillance")
     artikel = []
     for block in roh.split("<item")[1:]:
