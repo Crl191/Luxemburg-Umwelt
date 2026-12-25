@@ -471,11 +471,12 @@ def _cyber_parse(roh, quelle):
              "cyberattaque", "piratage", "rancongiciel", "ran\u00e7ongiciel",
              "hameconnage", "ham\u00e7onnage", "vol de donn\u00e9es",
              "fuite de donn\u00e9es", "arnaque")
+    # Kein 'infrastructure'/'network' mehr: in Nachrichten fast immer Strassen/Bahn/Bus
+    # (Kaerjeng-Bypass-Fehlalarm), nicht IT. Nur konkrete Technik-Ausfaelle:
     infra = ("ausfall", "outage", "st\u00f6rung", "stoerung", "panne", "server",
-             "netzwerk", "network", "stromnetz", "power grid", "infrastruktur",
-             "infrastructure", "internet down", "notfall-plan",
-             "serveur", "r\u00e9seau \u00e9lectrique",
-             "interruption", "coupure", "d\u00e9faillance")
+             "serveur", "stromnetz", "power grid", "internet down",
+             "notfall-plan", "interruption", "coupure", "d\u00e9faillance",
+             "systemausfall", "it-st\u00f6rung", "it-stoerung", "system failure")
     artikel = []
     for block in roh.split("<item")[1:]:
         titel = feld(block, "title")
