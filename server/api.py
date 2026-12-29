@@ -537,7 +537,7 @@ _MIL_CALL = ("GAF", "BAF", "RFR", "RRR", "MMF", "NATO", "RCH", "USAF", "CTM", "C
 
 _RETT_TYP = set()   # KEINE Typklassifizierung mehr: H135/H145/EC45 sind meist zivile Maschinen
                     # (Business, Privat, Ausbildung) - Rettung nur noch per Rufzeichen oder Hex
-_RETT_HEX = {"4d0286", "4d028c"}   # LXHSL (Air Rescue 1) und AIRESC3 der Luxembourg Air Rescue
+_RETT_HEX = {"4d0286", "4d028c", "4d021b", "4d028b"}   # Air-Rescue-Flotte: LXHSL, AIRESC1-3 (29.12. live beobachtet)
 _RETT_CALL = ("RESCUE", "AIRESC", "SAMU", "CHRISTOPH", "HEMS", "LIFEGUARD", "DRF", "AIREVAC")
 _POL_CALL = ("POLICE", "POLIZEI", "LXFAA", "LXFAB")   # LXFAA/LXFAB: Polizeihubschrauber der Police Grand-Ducale (H145M, Armee-Doppelnutzung)
 _POL_HEX = {"4d03f0", "4d03f1"}   # Transponder-Adressen von LX-FAA/LX-FAB (Police Grand-Ducale, H145M)
