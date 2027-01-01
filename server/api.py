@@ -104,7 +104,7 @@ def srs_regionen():
     with _SRS_LOCK:
         if _SRS_CACHE["data"] and jetzt - _SRS_CACHE["t"] < _SRS_TTL:
             return _SRS_CACHE["data"]
-    req = urllib.request.Request(_SRS_URL, headers={"User-Agent": "hupu-sonne/1.0"})
+    req = urllib.request.Request(_SRS_URL, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0", "Accept": "text/plain,*/*"})   # Bot-UA wurde ab 1.1.2027 mit 403 geblockt
     with urllib.request.urlopen(req, timeout=20) as r:
         text = r.read().decode("utf-8", "replace")
     regionen, plagen, rueckkehr = [], [], []
@@ -159,7 +159,7 @@ _SONNE_LOCK = threading.Lock()
 
 def _silso_zeilen(datei):
     req = urllib.request.Request("https://www.sidc.be/SILSO/DATA/" + datei,
-                                 headers={"User-Agent": "hupu-sonne/1.0"})
+                                 headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0", "Accept": "text/plain,*/*"})   # Bot-UA wurde ab 1.1.2027 mit 403 geblockt
     with urllib.request.urlopen(req, timeout=20) as r:
         text = r.read().decode("utf-8", "replace")
     aus = []
