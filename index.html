@@ -4319,16 +4319,17 @@ window.flugStatsInit = async () => {
       const j = mo.monat.slice(0, 4);
       const e = jahrSonder[j] = jahrSonder[j] || {};
       SONDER_KATS.forEach(([kat]) => {
-        e[kat] = (e[kat] || { start: 0, landung: 0, ueberflug: 0 });
+        e[kat] = (e[kat] || { start: 0, landung: 0, ueberflug: 0, tief: 0 });
         e[kat].start += mo[kat + "_start"] || 0;
         e[kat].landung += mo[kat + "_landung"] || 0;
         e[kat].ueberflug += mo[kat + "_ueberflug"] || 0;
+        e[kat].tief += mo[kat + "_tief"] || 0;   // POLICE1-Tiefflug ueber Junglinster zaehlte sonst nirgends im Jahresarchiv
       });
     });
     const jahrArchiv = Object.entries(jahrSonder).sort().map(([j, kats]) => {
       const zeilen = SONDER_KATS.map(([kat, label]) => {
-        const v = kats[kat], tot = (v.start || 0) + (v.landung || 0) + (v.ueberflug || 0);
-        return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.82rem;padding:3px 0;border-bottom:1px dashed #263449"><span style="color:#94a3b8">${label}</span><span style="color:#e2e8f0">\u2b06 ${fmtZ(v.start || 0)} \u00b7 \u2b07 ${fmtZ(v.landung || 0)} \u00b7 \u2194 ${fmtZ(v.ueberflug || 0)}</span><b style="color:#7dd3fc;min-width:44px;text-align:right">${fmtZ(tot)}</b></div>`;
+        const v = kats[kat], tot = (v.start || 0) + (v.landung || 0) + (v.ueberflug || 0) + (v.tief || 0);
+        return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.82rem;padding:3px 0;border-bottom:1px dashed #263449"><span style="color:#94a3b8">${label}</span><span style="color:#e2e8f0">\u2b06 ${fmtZ(v.start || 0)} \u00b7 \u2b07 ${fmtZ(v.landung || 0)} \u00b7 \u2194 ${fmtZ(v.ueberflug || 0)} \u00b7 \u{1F6A8} ${fmtZ(v.tief || 0)}</span><b style="color:#7dd3fc;min-width:44px;text-align:right">${fmtZ(tot)}</b></div>`;
       }).join("");
       return `<div style="border:1px solid #263449;border-radius:12px;padding:10px 12px;margin:6px 0"><div style="font-weight:700;color:#e2e8f0;margin-bottom:4px">\u{1F4DA} ${j}</div>${zeilen}</div>`;
     }).join("");
