@@ -433,7 +433,7 @@ def flights_body():
 LU_POLY = [(49.45, 5.78), (49.72, 5.73), (50.12, 5.90), (50.19, 6.24),
            (50.17, 6.53), (49.87, 6.43), (49.62, 6.38), (49.45, 6.10)]
 FINDEL = (49.6263, 6.2114)
-_FLUG_SEEN = {}   # hex -> (ts, kat, im_kasten_tief, sonder, rufzeichen); neu = laenger 30 min unsichtbar (Terminal-Ereignisse ausgenommen)
+_FLUG_SEEN = {}   # hex -> (ts, kat, im_flughafen, sonder, rufzeichen); neu = laenger 30 min unsichtbar (Terminal-Ereignisse ausgenommen)
 _FLUG_LOCK = threading.Lock()
 
 
@@ -615,7 +615,7 @@ def flug_logger():
                     except (TypeError, ValueError):
                         alt_f = None
                     kat = "ueberflug"
-                    im_kasten_tief = False   # letzte Sichtung niedrig im Findel-Kasten?
+                    im_flughafen = False   # letzte Sichtung im ENGEN Flughafenbereich (~4 km, <2400 ft)
                     if alt_f is not None and alt_f < 8000:
                         # Findel-Umkreis ~18 km und unter ~2400 m im Steig-/Sinkflug erkennen
                         # (groesser gewaehlt, weil der Logger nur alle 3 Minuten sampelt)
@@ -623,12 +623,12 @@ def flug_logger():
                         dlon = abs(lon - FINDEL[1])
                         if dlat < 0.16 and dlon < 0.25:
                             kat = "landung" if rate < -250 else ("start" if rate > 250 else "ueberflug")
-                            im_kasten_tief = alt_f < 2400
+                            im_flughafen = dlat < 0.035 and dlon < 0.05 and alt_f < 2400
                     sonder = _sonder_kat(a)   # frueh: Heli-Feintuning braucht die Klasse vor der Zaehlung
-                    # Heli-Feintuning 1: Hubschrauber, die nach >30 min Pause NIEDRIG im
-                    # Findel-Kasten auftauchen, haben soeben vom Stuetzpunkt gestartet
+                    # Heli-Feintuning 1: Hubschrauber, die nach >30 min Pause NIEDRIG im engen
+                    # Flughafenbereich (~4 km) auftauchen, haben soeben vom Stuetzpunkt gestartet
                     # (der 3-Min-Sampler verpasst den kurzen Steigflug oft) -> Start zaehlen.
-                    if sonder in ("rescue", "police", "heli") and im_kasten_tief \
+                    if sonder in ("rescue", "police", "heli") and im_flughafen \
                             and kat == "ueberflug" and rate > -100:
                         kat = "start"
                     with _FLUG_LOCK:
@@ -639,10 +639,10 @@ def flug_logger():
                             # auch INNERHALB des 30-Min-Fensters - ein Rundflug
                             # (Start -> Einsatz -> Landung) darf alle Ereignisse liefern.
                             if kat not in ("start", "landung") or kat == vorh[1]:
-                                _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat, im_kasten_tief, sonder,
+                                _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat, im_flughafen, sonder,
                                                      (a.get("flight") or "").strip())
                                 continue  # bekannter Flug, nicht doppelt zaehlen
-                        _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat, im_kasten_tief, sonder,
+                        _FLUG_SEEN[hexid] = (jetzt.timestamp(), kat, im_flughafen, sonder,
                                              (a.get("flight") or "").strip())
                     if sonder:
                         # Rettungs-/Polizeihubschrauber unter 3000 ft ohne Steig-/Sinkphase:
@@ -655,7 +655,7 @@ def flug_logger():
                     if sonder:
                         _sonder_puffer.append((jetzt.strftime("%Y-%m-%dT%H:%M"), sonder + ("_tief" if kat.endswith("_tief") else ""), (a.get("flight") or "").strip() or "?", (a.get("t") or "").strip() or "?", hexid))
                 # Heli-Feintuning 3: Landung bei Verschwinden - Hubschrauber, dessen letzte
-                # Sichtung niedrig IM Findel-Kasten lag und der seit >12 min (4 Samples)
+                # Sichtung im engen Flughafenbereich (~4 km) lag und der seit >12 min weg ist
                 # verschwunden ist, hat am Stuetzpunkt gelandet.
                 try:
                     _jetzt_ts = jetzt.timestamp()
