@@ -4137,13 +4137,13 @@ window.verkehrStatsInit = async () => {
     if (messStunden.length >= 6) {
       const langsam = messStunden.slice().sort((a, b) => a.speed - b.speed)[0];
       const voll = messStunden.slice().sort((a, b) => b.flow - a.flow)[0];
-      stauSatz = `\u{1F4CA} Klartext aus deinem Archiv: Stau gibt es um <b style="color:#f0c808">${langsam.h}:00 Uhr</b> (\u00d8 ${Math.round(langsam.speed)} km/h statt \u00fcber 90 im freien Verkehr) \u2013 der eigentliche Stau. Am <b>vollsten</b> ist es um <b style="color:#38bdf8">${voll.h}:00 Uhr</b> (${fmtZ(voll.flow)} Fzg/h). Die Balkenfarbe sagt beides auf einen Blick: gr\u00fcn = fl\u00fcssig, gelb = z\u00e4h.`;
+      stauSatz = `\u{1F4CA} Klartext aus deinem Archiv: Stau gibt es um <b style="color:#f0c808">${langsam.h}:00 Uhr</b> (\u00d8 ${Math.round(langsam.speed)} km/h statt \u00fcber 90 im freien Verkehr) \u2013 der eigentliche Stau. Am <b>vollsten</b> ist es um <b style="color:#38bdf8">${voll.h}:00 Uhr</b> (\u00d8 ${fmtZ(voll.flow)} Fzg/h, alle Autobahnen zusammen, Tagesmittel). Die Balkenfarbe sagt beides auf einen Blick: gr\u00fcn = fl\u00fcssig, gelb = z\u00e4h.`;
     }
     const tage = (d.tageswerte || []).slice(-14);
     const maxTag = Math.max(1, ...(d.tageswerte || []).map(t => t.flow || 0));
     const tagesListe = tage.map(t => {
       const breite = Math.round(100 * (t.flow || 0) / maxTag);
-      return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0"><span style="width:70px;color:#94a3b8;font-size:.78rem">${new Date(t.tag + "T12:00").toLocaleDateString("de-LU", { weekday: "short", day: "2-digit", month: "2-digit" })}</span><div style="flex:1;height:10px;background:#1e293b;border-radius:5px;overflow:hidden"><div style="width:${breite}%;height:100%;background:#38bdf8"></div></div><span style="color:#e2e8f0;font-size:.78rem;min-width:86px;text-align:right">${fmtZ(t.flow)} Fzg/h</span></div>`;
+      return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0"><span style="width:70px;color:#94a3b8;font-size:.78rem">${new Date(t.tag + "T12:00").toLocaleDateString("de-LU", { weekday: "short", day: "2-digit", month: "2-digit" })}</span><div style="flex:1;height:10px;background:#1e293b;border-radius:5px;overflow:hidden"><div style="width:${breite}%;height:100%;background:#38bdf8"></div></div><span style="color:#e2e8f0;font-size:.78rem;min-width:86px;text-align:right">${fmtZ(t.flow)} Fzg/Tag</span></div>`;
     }).join("");
     const stundenErfasst = stunden.filter(p => p.flow !== null && p.flow !== undefined).length;
     box.innerHTML = `
@@ -4151,7 +4151,7 @@ window.verkehrStatsInit = async () => {
       ${stauSatz ? `<div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:.82rem;color:#e2e8f0">${stauSatz}</div>` : ""}
       <div style="font-weight:600;margin:8px 0 2px">Tagesgang (Mittel \u00fcber alle Tage, Farbe = \u00d8 Geschwindigkeit)</div>
       <svg viewBox="0 0 340 44" preserveAspectRatio="none" style="width:100%;max-width:520px;height:84px;display:block;margin:4px 0">${balken}${stundenAchse}</svg>
-      ${tage.length ? `<div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${tage.length} Tage, alle Autobahnen)</div>${tagesListe}` : `<p style="color:#94a3b8">Tages-Summen folgen, sobald der erste volle Tag aufgezeichnet ist.</p>`}`;
+      ${tage.length ? `<div style="font-weight:600;margin:10px 0 2px">Tages-Summen (letzte ${tage.length} Tage \u00b7 Fzg/Tag = Passagen \u00fcber alle Messstellen)</div>${tagesListe}` : `<p style="color:#94a3b8">Tages-Summen folgen, sobald der erste volle Tag aufgezeichnet ist.</p>`}`;
   } catch (e) {
     box.innerHTML = `<p style="color:#94a3b8">Statistik gerade nicht erreichbar (${e.message}).</p>`;
   }
