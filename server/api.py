@@ -896,9 +896,13 @@ class Handler(BaseHTTPRequestHandler):
             q = parse_qs(u.query)
             tage = min(int(q.get("days", ["30"])[0]), 366)
             with closing(sqlite3.connect(DB)) as con, con:
+                # Stundenprofil: erst pro Tag+Stunde summieren, dann ueber die Tage mitteln -
+                # sonst summiert SUM(flow) alle Archivtage auf einen Haufen (6 Mio statt ~300 Tsd)
                 profil = con.execute(
-                    "SELECT substr(ts, 12, 2), AVG(speed), SUM(flow) FROM verkehr_log "
-                    "WHERE ts >= datetime('now', ?) GROUP BY 1 ORDER BY 1",
+                    "SELECT h, AVG(sp), AVG(t) FROM ("
+                    "SELECT substr(ts, 1, 10) AS d, substr(ts, 12, 2) AS h, AVG(speed) AS sp, SUM(flow) AS t "
+                    "FROM verkehr_log WHERE ts >= datetime('now', ?) GROUP BY 1, 2"
+                    ") GROUP BY 1 ORDER BY 1",
                     (f"-{tage} days",)).fetchall()
                 tage_sql = con.execute(
                     "SELECT substr(ts, 1, 10), SUM(flow), AVG(speed) FROM verkehr_log "
@@ -911,7 +915,7 @@ class Handler(BaseHTTPRequestHandler):
                 "seit": erste,
                 "zeilen": n_zeilen,
                 "stundenprofil": [{"h": r[0], "speed": round(r[1], 1) if r[1] is not None else None,
-                                   "flow": r[2]} for r in profil],
+                                   "flow": round(r[2]) if r[2] is not None else None} for r in profil],
                 "tageswerte": [{"tag": r[0], "flow": r[1],
                                "speed": round(r[2], 1) if r[2] is not None else None} for r in tage_sql],
             })
