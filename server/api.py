@@ -628,12 +628,15 @@ def flug_logger():
                     # Heli-Feintuning 1: Hubschrauber, die nach >30 min Pause NIEDRIG im engen
                     # Flughafenbereich (~4 km) auftauchen, haben soeben vom Stuetzpunkt gestartet
                     # (der 3-Min-Sampler verpasst den kurzen Steigflug oft) -> Start zaehlen.
-                    if sonder in ("rescue", "police", "heli") and im_flughafen \
-                            and kat == "ueberflug" and rate > -100:
-                        kat = "start"
                     with _FLUG_LOCK:
                         vorh = _FLUG_SEEN.get(hexid)
                         bekannt = bool(vorh) and (jetzt.timestamp() - vorh[0]) < 30 * 60
+                        # Heli-Feintuning 1: NUR FRISCHE Sichtung (nach >30 min Pause) niedrig im
+                        # Flughafenbereich = Start. Ein BEKANNTER Heli, der nur zurueckkehrt,
+                        # ist im Anflug - nicht im Start (Simulation Szenario 2).
+                        if sonder in ("rescue", "police", "heli") and im_flughafen \
+                                and kat == "ueberflug" and rate > -100 and not bekannt:
+                            kat = "start"
                         if bekannt:
                             # Heli-Feintuning 2: Terminal-Ereignisse (Start/Landung) zaehlen
                             # auch INNERHALB des 30-Min-Fensters - ein Rundflug
